@@ -15754,8 +15754,8 @@ async function saveQte() {
       out.sourceOrdLineId = l.sourceOrdLineId;
       out.sourceRfqResponseId = l.sourceRfqResponseId;
     }
-    QTE_MKP_KEYS.forEach(function(k){ if (l[k]) out[k] = l[k]; });   // REQ/SPEC-QTE-007: conditional - a legacy line must never gain passThrough:false/undefined
     QTE_LINK_KEYS.forEach(function(k){ if (l[k] !== undefined && !(k === 'lid' && !l.lid)) out[k] = l[k]; });   // REQ-QTE4-006: conditional; a blank lid (AI create_quote) is not carried
+    QTE_MKP_KEYS.forEach(function(k){ if (l[k]) out[k] = l[k]; });   // REQ/SPEC-QTE-007: conditional - a legacy line must never gain passThrough:false/undefined
     return out;
   });
   var totalCBM = lines.reduce(function(s,l){ return s+(l.cbm||0); }, 0);
