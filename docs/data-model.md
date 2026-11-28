@@ -67,6 +67,8 @@ Quote (DB.qt / K.qt = 'st_qt')
   freightTreatment  optional (v2.9.107): 'separate' | 'excluded'; absent = included in line prices
   freightAmount     optional (v2.9.107): typed freight USD, only for 'separate'; absent = CBM estimate
                        (Cloud columns quotes.freight_treatment text / quotes.freight_amount numeric, migration 0011)
+  lineItems[].passThrough  optional (v2.9.108): `true` only, key absent otherwise (stored in the record's `lines` array) — per-line pass-through flag: markup 0, exempt from the no-margin acknowledgement, never printed on the customer document
+  insRate           optional: Insurance % override; a NEW quote (v2.9.108) stores 0; absent = inherit the global QR.insRate
 
 Purchase Order (DB.po / K.p = 'st_p')
   id                PK — uid()
