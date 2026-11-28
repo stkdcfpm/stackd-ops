@@ -79,6 +79,9 @@ The new per-line keys are **not** persisted automatically: `saveQte()` writes wh
 ### REQ-QTE8-011 — Existing quotes unchanged
 No migration or backfill. A quote saved before this version, and any line without `mkpSrc`/`lidPrice`, produces identical `cQte()` / `qteCustomerModel()` output over pre-existing fields (asserted against hard-coded golden values, not "before and after"). No existing quote's drift badge changes (REQ-QTE8-008). The existing test at `tests/run.js:15354-15357` and the Link-existing confirm text are unchanged.
 
+### REQ-QTE8-013 — Unticking Pass-through on a linked line (forward note from the `REQ-QTE-007` round-2 review)
+`REQ-QTE-007`'s untick leaves a blank Mkp. Once this REQ ships, a **linked** line may not be saved with a blank markup (REQ-QTE8-006), and `REQ-QTE-007` does not define unticking a linked line. Therefore: unticking Pass-through on a line that has `lid` re-runs REQ-QTE8-001/004 (derive from the catalogue, or prompt) instead of leaving a blank; unticking on an unlinked line behaves as `REQ-QTE-007` defines.
+
 ### REQ-QTE8-012 — Documentation
 `AI_SYSTEM_PROMPT` (linking brings the catalogue markup; markup on cost vs the Line Items tab's margin on price; no-price prompt; below-cost override and that there is no admin role; drift/Refresh), `docs/user-guide.md`, `docs/known-gaps.md`, version strings, `CLAUDE.md`, `STACKD_CONTEXT.md`, changelog.
 
