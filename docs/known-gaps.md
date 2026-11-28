@@ -979,3 +979,7 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 ## QTE-GAP-013 — A blank quote-level Markup % saved silently as 0 (Fixed v2.9.108)
 
 **Detail:** `saveQte()` did `+G('qf-mkp').value||0`, so clearing the field stored `markup: 0` and every inheriting line sold at landed cost with no margin — a candidate cause of the live QTE-0003 incident (unproven: the stored quote was never examined). Fixed at save time by `vQte()`. Residual, by design: `calcQte()`/`rQLT()` use `+G('qf-mkp').value`, and `+''` is `0`, so the editor's live totals treat a blank field as 0% while it is being edited; saving is what is blocked.
+
+## SEC-GAP-028 — Unescaped quote-line `rid` in inline event handlers (Open, low, v2.9.108)
+
+**Detail:** the quote editor builds `onclick`/`onchange` attributes and element ids from `l.rid` without escaping (`qteUnlink('…')`, `qteRefreshLine('…')`, and since v2.9.108 `qlPassThrough('…')`). Locally minted rids come from `uid()` (base36 only), so this is exploitable only if a line `rid` is attacker-controlled through the Cloud Data `lines` jsonb or a restored backup (`FIELD_MAPS.qt` carries no `lines`, so Sheets is not a path). Found by the v2.9.108 security-gate as a pre-existing class. Fix all sites together with a `rid` whitelist (`/^[A-Za-z0-9_-]+$/`) at load time or escaping at every site.
