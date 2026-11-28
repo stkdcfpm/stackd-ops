@@ -917,6 +917,7 @@ function saveQteSetup(rid, cost, dutyPct, markup, note) {
   mockEl('ql-dg-' + rid).checked = false;
   mockEl('ql-dutyPct-' + rid).value = String(dutyPct);
   mockEl('ql-note-' + rid).value = note || '';
+  mockEl('ql-pt-' + rid).checked = false;      // SPEC-QTE-007: the pass-through checkbox input must not leak between tests
 }
 
 test('saveQte creates version 1 on first save with correct fields', () => {
@@ -15105,6 +15106,7 @@ function qtMirror() {   // simulates a real render: mock inputs are never popula
     f('supId', l.supId || ''); f('desc', l.desc || ''); f('qty', l.qty); f('uom', l.uom || 'pcs'); f('cost', l.cost); f('cbm', l.cbm);
     f('dutyPct', l.dutyPct || 0); f('mkp', l.markup === undefined ? '' : l.markup); f('insRate', l.insRate === undefined ? '' : l.insRate); f('note', l.note || '');
     mockEl('ql-dg-' + l.rid).value = !!l.dg;
+    mockEl('ql-pt-' + l.rid).checked = !!l.passThrough;      // SPEC-QTE-007: the handler reads .checked directly
   });
 }
 function qtForm(status) {
@@ -18062,6 +18064,174 @@ test('Buyer autofill: never overwrites what the operator typed; currency untouch
   assertEqual(mockEl('if-cur').value, 'USD', 'currency not changed when editing a saved invoice');
   assertEqual(mockEl('if-cid').value, 'BUY-0007', 'but customer id still follows the buyer');
   resetListControls();
+});
+
+
+// ══ SPEC-QTE-007: quote pricing safety net (v2.9.108) ══
+console.log('\nQuote pricing safety net (SPEC-QTE-007)');
+// Every QR field the golden numbers depend on is set explicitly (other tests mutate the module-level QR) and restored.
+const QS_QR = { insRate: 0.005, lclPerCBM: 85, fcl20GP: 1800, fcl40HQ: 2800, dgSurcharge: 150, originCharges: 250, destCharges: 350, fpmAdmin: 75, fxGBPUSD: 1.27 };
+function qsWithQR(fn) { const saved = Object.assign({}, ctx.QR); Object.assign(ctx.QR, QS_QR); try { return fn(); } finally { Object.assign(ctx.QR, saved); } }
+// Legacy quote priced AT COST (the shape of the live incident, with synthetic numbers): quote markup 0, no line overrides, freight excluded, no overhead -> unit price == supplier cost
+function qsLegacyAtCost() { return { id: 'q3', num: 'QTE-9001', client: 'Example Buyer Ltd', dt: '2026-11-28', validUntil: '2099-12-31', currency: 'USD', freightMode: 'LCL', markup: 0, freightTreatment: 'excluded', originCharges: 0, destCharges: 0, fpmAdmin: 0, status: 'Draft', notes: '', linkedPOIds: [], calc_sellUSD: 'AUTO',
+  lines: [ { rid: 'a', supId: '', desc: 'Sample item A', qty: 100, uom: 'pcs', cost: 2000, cbm: 0, dg: false, dutyPct: 0 },
+           { rid: 'b', supId: '', desc: 'Sample item B', qty: 200, uom: 'pcs', cost: 2000, cbm: 0, dg: false, dutyPct: 0 },
+           { rid: 'c', supId: '', desc: 'Sample item C', qty: 50, uom: 'pcs', cost: 250, cbm: 0, dg: false, dutyPct: 0 } ] }; }
+// An ordinary legacy quote: markup 15, insurance inherited (no insRate key), overheads inherited, one per-line markup override
+function qsLegacyNormal() { return { id: 'qn', num: 'QTE-0001', client: 'Acme Ltd', dt: '2026-11-27', validUntil: '2099-12-31', currency: 'USD', freightMode: 'LCL', markup: 15, status: 'Draft', notes: '', linkedPOIds: [], calc_sellUSD: 'AUTO',
+  lines: [ { rid: 'a', supId: 's1', desc: 'Widget', qty: 10, uom: 'pcs', cost: 1000, cbm: 2, dg: false, dutyPct: 5 },
+           { rid: 'b', supId: 's1', desc: 'Gadget', qty: 5, uom: 'pcs', cost: 500, cbm: 1, dg: true, dutyPct: 0, markup: 30 } ] }; }
+// Editor fixture: header inputs set individually (NOT via qtForm(), which blanks qf-insRate), lines mirrored into the mock inputs.
+function qsEditor(lines, quoteMarkup, status) {
+  resetDB(); ctx.EI.qt = null; ctx._qdocAcks = {}; ctx.cConvertId = null;
+  ctx.DB.sup = [{ id: 's1', name: 'Sup One' }];
+  ctx.cQL = lines.map((l, i) => Object.assign({ rid: 'r' + (i + 1), supId: '', desc: 'Item ' + (i + 1), qty: 1, uom: 'pcs', cost: 100, cbm: 0, dg: false, dutyPct: 0 }, l));
+  mockEl('qf-num').value = 'QTE-0001'; mockEl('qf-client').value = 'Test Client'; mockEl('qf-dt').value = '2026-11-28'; mockEl('qf-valid').value = '';
+  mockEl('qf-cur').value = 'USD'; mockEl('qf-mode').value = 'LCL'; mockEl('qf-mkp').value = String(quoteMarkup === undefined ? 15 : quoteMarkup);
+  ['qf-origOv', 'qf-destOv', 'qf-admOv', 'qf-insRate', 'qf-frAmt'].forEach(k => { mockEl(k).value = ''; });
+  mockEl('qf-fr').value = 'included'; mockEl('qf-st').value = status || 'Draft'; mockEl('qf-nt').value = '';
+  mockEl('qf-approved-by').value = status === 'Accepted' ? 'J. Smith' : ''; mockEl('qf-approved-note').value = ''; mockEl('qt-verr').textContent = '';
+  qtMirror();
+}
+const qsW = (q) => { qcFx(q); const qq = ctx.DB.qt[0]; return ctx.qteCustWarnings(qq, ctx.qteCustomerModel(qq), { pb: '', terms: '', notes: '' }); };
+const qsKeys = (w, pre) => w.filter(x => x.k.indexOf(pre) === 0).map(x => x.k);
+
+test('SPEC-QTE-007 T-1: a non-pass-through line with effective markup exactly 0 gets an acknowledge-level "no margin" warning; Generate is blocked until it is ticked', () => {
+  const q = qsLegacyAtCost(); const w = qsW(q); const qq = ctx.DB.qt[0];
+  assertEqual(qsKeys(w, 'nm:').join(','), 'nm:0,nm:1,nm:2');
+  w.filter(x => x.k.indexOf('nm:') === 0).forEach(x => { assertEqual(x.lvl, 'ack'); assertContains(x.t, 'no margin'); });
+  assertEqual(ctx.qteCustBlocked(qq, w), true, 'blocked while unacknowledged');
+  ['nm:0', 'nm:1'].forEach(k => { ctx._qdocAcks[qq.id + '|' + k] = true; }); assertEqual(ctx.qteCustBlocked(qq, w), true, 'still blocked: one line unacknowledged');
+  ctx._qdocAcks[qq.id + '|nm:2'] = true; assertEqual(ctx.qteCustBlocked(qq, w), false, 'unblocked once all three are ticked');
+});
+test('SPEC-QTE-007 T-2: a pass-through line with markup 0 is exempt; an unflagged sibling with markup 0 still warns', () => {
+  const q = qsLegacyAtCost(); q.lines = q.lines.slice(0, 2); q.lines[0].passThrough = true; q.lines[0].markup = 0; q.lines[1].markup = 0;
+  assertEqual(qsKeys(qsW(q), 'nm:').join(','), 'nm:1');
+});
+test('SPEC-QTE-007 T-3: effective markup below 0 gets the stronger BELOW cost warning (flagged or not) and no "no margin" warning', () => {
+  const q = qsLegacyAtCost(); q.lines = q.lines.slice(0, 2); q.lines[0].markup = -10; q.lines[1].markup = -5; q.lines[1].passThrough = true;
+  const w = qsW(q); assertEqual(qsKeys(w, 'bc:').join(','), 'bc:0,bc:1'); assertEqual(qsKeys(w, 'nm:').length, 0);
+  w.filter(x => x.k.indexOf('bc:') === 0).forEach(x => { assertEqual(x.lvl, 'ack'); assertContains(x.t, 'BELOW cost'); });
+});
+test('SPEC-QTE-007 T-4: a legacy quote priced at cost (the live incident shape) warns on every line and its price is UNCHANGED (pinned pre-change literals)', () => {
+  const q = qsLegacyAtCost(); qsWithQR(() => {
+    const m = ctx.qteCustomerModel(q);
+    assertEqual(m.rows.map(r => r.U).join(','), '20,10,5'); assertEqual(m.total, 4250, 'priced at cost: total equals total cost');
+  });
+  assertEqual(qsKeys(qsW(q), 'nm:').length, 3);
+});
+test('SPEC-QTE-007 T-5: a legacy explicit-0 line warns; ticking Pass-through and re-saving clears the warning', () => {
+  qsEditor([{ markup: 0 }, { markup: 25 }], 20);
+  mockEl('ql-pt-r1').checked = true; ctx.qlPassThrough('r1'); qtMirror(); ctx.saveQte();
+  const saved = ctx.DB.qt[0]; assertEqual(saved.lines[0].passThrough, true);
+  assertEqual(qsKeys(qsW(JSON.parse(JSON.stringify(saved))), 'nm:').length, 0, 'flagged line no longer warns');
+  const q0 = qsLegacyAtCost(); q0.markup = 20; q0.lines = [{ rid: 'r1', desc: 'A', qty: 1, uom: 'pcs', cost: 100, cbm: 0, dg: false, dutyPct: 0, markup: 0 }];
+  assertEqual(qsKeys(qsW(q0), 'nm:').join(','), 'nm:0', 'the same legacy explicit-0 line, unflagged, warns');
+});
+test('SPEC-QTE-007 T-5b/5c: positive and non-numeric markup do not warn; a cost-0 + markup-0 line shows both nc: and nm:; every key is unique', () => {
+  let q = qsLegacyAtCost(); q.markup = 20; assertEqual(qsKeys(qsW(q), 'nm:').length + qsKeys(qsW(q), 'bc:').length, 0);
+  q = qsLegacyAtCost(); q.markup = 20; q.lines = q.lines.slice(0, 1); q.lines[0].markup = 'abc'; const wn = qsW(q); assertEqual(qsKeys(wn, 'nm:').length + qsKeys(wn, 'bc:').length, 0, 'NaN matches neither branch');
+  q = qsLegacyAtCost(); q.lines = q.lines.slice(0, 2); q.lines[0].cost = 0; const w = qsW(q);
+  assert(w.some(x => x.k === 'nc:0') && w.some(x => x.k === 'nm:0'), 'both the existing no-cost and the new no-margin warning on line 1');
+  assertEqual(new Set(w.map(x => x.k)).size, w.length, 'no duplicate ack keys');
+});
+test('SPEC-QTE-007 T-6: tick sets passThrough + markup 0 and re-renders the line checked with the Mkp input disabled', () => {
+  qsEditor([{}], 15); mockEl('ql-pt-r1').checked = true; ctx.qlPassThrough('r1');
+  assertEqual(ctx.cQL[0].passThrough, true); assertEqual(ctx.cQL[0].markup, 0);
+  const html = mockEl('qt-lines').innerHTML; assertContains(html, 'id="ql-pt-r1" checked'); assertContains(html, '%" disabled>', 'the disabled attribute is inside the Mkp input tag');
+});
+test('SPEC-QTE-007 T-6b: ticking syncs first (another line\'s typed value survives) and the flag survives Add line / re-render', () => {
+  qsEditor([{}, {}], 15); mockEl('ql-desc-r2').value = 'Typed after';
+  mockEl('ql-pt-r1').checked = true; ctx.qlPassThrough('r1'); assertEqual(ctx.cQL[1].desc, 'Typed after', 'line 2 typing survived the tick re-render');
+  qtMirror(); ctx.addQteLine(); qtMirror(); ctx.rQLT();
+  assertEqual(ctx.cQL.length, 3); assertEqual(ctx.cQL[0].passThrough, true); assertEqual(ctx.cQL[0].markup, 0);
+  assertContains(mockEl('qt-lines').innerHTML, 'id="ql-pt-r1" checked'); assertContains(mockEl('qt-lines').innerHTML, '%" disabled>');
+  qtMirror(); mockEl('ql-pt-r1').checked = false; ctx.qlPassThrough('r1'); qtMirror(); ctx.addQteLine();
+  assertEqual('passThrough' in ctx.cQL[0], false, 'untick then Add line: flag stays off'); assertEqual('markup' in ctx.cQL[0], false); assertEqual(ctx.cQL.length, 4);
+});
+test('SPEC-QTE-007 T-6c: a flagged line whose stored markup is NOT 0 shows the stored value, stays enabled with a note, and re-saving does not rewrite it', () => {
+  qsEditor([{ passThrough: true, markup: 20 }], 15); ctx.rQLT(); let html = mockEl('qt-lines').innerHTML;
+  assertContains(html, 'id="ql-mkp-r1" value="20"'); assertNotContains(html, '%" disabled>'); assertContains(html, 'Flagged pass-through but markup is not 0');
+  qtMirror(); ctx.saveQte(); const l = ctx.DB.qt[0].lines[0]; assertEqual(l.markup, 20, 'markup not rewritten to 0'); assertEqual(l.passThrough, true);
+  qsEditor([{ passThrough: true }], 15); ctx.rQLT(); html = mockEl('qt-lines').innerHTML; assertNotContains(html, '%" disabled>', 'blank stored markup: enabled'); assertContains(html, 'Flagged pass-through but markup is not 0');
+  let q = qsLegacyAtCost(); q.markup = 15; q.lines = [Object.assign({}, q.lines[0], { passThrough: true })]; assertEqual(qsKeys(qsW(q), 'nm:').length, 0, 'inherits 15 -> positive -> no warning');
+  q = qsLegacyAtCost(); q.markup = 0; q.lines = [Object.assign({}, q.lines[0], { passThrough: true })]; assertEqual(qsKeys(qsW(q), 'nm:').length, 0, 'inherits 0 and flagged -> exempt');
+});
+test('SPEC-QTE-007 T-7: untick (after a re-mirror) deletes passThrough and markup and renders a blank Mkp', () => {
+  qsEditor([{}], 15); mockEl('ql-pt-r1').checked = true; ctx.qlPassThrough('r1'); qtMirror();
+  assertEqual(mockEl('ql-mkp-r1').value, 0, 'the mock Mkp now reads 0 (the delete-after-sync guard is what stops it being read back)');
+  mockEl('ql-pt-r1').checked = false; ctx.qlPassThrough('r1');
+  assertEqual('passThrough' in ctx.cQL[0], false); assertEqual('markup' in ctx.cQL[0], false);
+  assertContains(mockEl('qt-lines').innerHTML, 'id="ql-mkp-r1" value=""');
+});
+test('SPEC-QTE-007 T-8: saveQte carries passThrough only when true (a plain line has no key); editQte reloads it', () => {
+  qsEditor([{}, {}], 15); mockEl('ql-pt-r1').checked = true; ctx.qlPassThrough('r1'); qtMirror(); ctx.saveQte();
+  const q = ctx.DB.qt[0]; assertEqual(q.lines[0].passThrough, true); assertEqual('passThrough' in q.lines[1], false, 'plain line must not gain passThrough:false/undefined');
+  ctx.cQL = []; ctx.editQte(q.id); assertEqual(ctx.cQL[0].passThrough, true); assertEqual('passThrough' in ctx.cQL[1], false);
+});
+test('SPEC-QTE-007 T-9: a flagged linked line keeps its flag through Unlink (QTE_MKP_KEYS is separate from QTE_LINK_KEYS)', () => {
+  qsEditor([{ lid: 'li1', lidCost: 5, lidCur: 'USD', lidRate: 1, lidUnitUSD: 5, passThrough: true, markup: 0 }], 15);
+  assertEqual(ctx.qteIsLinked(ctx.cQL[0]), true); ctx.qteUnlink('r1'); assertEqual('lid' in ctx.cQL[0], false); assertEqual(ctx.cQL[0].passThrough, true);
+  assertEqual(ctx.QTE_MKP_KEYS.indexOf('passThrough') >= 0, true); assertEqual(ctx.QTE_LINK_KEYS.indexOf('passThrough'), -1);
+});
+test('SPEC-QTE-007 T-10: the unsaved-changes snapshot changes when ONLY passThrough changes (line already has an explicit Mkp 0)', () => {
+  qsEditor([{ markup: 0 }], 15); const a = ctx.qteFormSnapshot(); ctx.cQL[0].passThrough = true; const b = ctx.qteFormSnapshot();
+  assert(a !== b, 'snapshot must differ on the flag alone'); delete ctx.cQL[0].passThrough; assertEqual(ctx.qteFormSnapshot(), a);
+});
+test('SPEC-QTE-007 T-11: the customer document never shows the flag; the internal costing sheet does (direct fixture, not via saveQte)', () => {
+  const q = qsLegacyAtCost(); q.lines[0].passThrough = true; q.lines[0].markup = 0; qcFx(q); const qq = ctx.DB.qt[0];
+  const cust = ctx.qteCustomerDocHtml(qq, { priceBasis: '', terms: '', includeNotes: false }); assertNotContains(cust.toLowerCase(), 'pass-through');
+  const getHtml = makePreviewMock(); ctx.prevQteDoc(qq); const internal = getHtml(); assertContains(internal, '(pass-through)'); assertEqual(internal.split('(pass-through)').length - 1, 1, 'only the flagged line');
+});
+test('SPEC-QTE-007 T-12: a pass-through line is never queued as a catalogue candidate; an unflagged sibling in the SAME Accepted save still is', () => {
+  qsEditor([{ supId: 's1', desc: 'Pass cost A', cost: 50 }, { supId: 's1', desc: 'Real product B', cost: 80 }], 15, 'Accepted');
+  mockEl('ql-pt-r1').checked = true; ctx.qlPassThrough('r1'); qtMirror(); ctx.saveQte();
+  assertEqual(ctx.DB.liPending.length, 1, 'exactly one candidate'); assertEqual(ctx.DB.liPending[0].desc, 'Real product B');
+});
+test('SPEC-QTE-007 T-13: a blank or non-numeric quote-level Markup % is refused with a message; an explicit 0 saves', () => {
+  ['', 'abc'].forEach(v => { qsEditor([{}], 15); mockEl('qf-mkp').value = v; ctx.saveQte(); assertEqual(ctx.DB.qt.length, 0, 'not saved for "' + v + '"'); assertContains(mockEl('qt-verr').textContent, 'Enter a markup %'); });
+  qsEditor([{}], 15); mockEl('qf-mkp').value = '0'; ctx.saveQte(); assertEqual(ctx.DB.qt.length, 1); assertEqual(ctx.DB.qt[0].markup, 0);
+});
+test('SPEC-QTE-007 T-13b/13c: a stored markup of null loads as "null" and is blocked on re-save; an ABSENT markup loads 15 and is not blocked', () => {
+  resetDB(); ctx.DB.qt = [Object.assign(qcQuote(), { markup: null })]; ctx.editQte('qc1'); assertEqual(mockEl('qf-mkp').value, 'null');
+  mockEl('qt-verr').textContent = ''; ctx.saveQte(); assertContains(mockEl('qt-verr').textContent, 'Enter a markup %'); assertEqual(ctx.DB.qt[0].markup, null, 'quote unchanged');
+  const q2 = qcQuote(); delete q2.markup; resetDB(); ctx.DB.qt = [q2]; ctx.editQte('qc1'); assertEqual(mockEl('qf-mkp').value, '15');
+});
+test('SPEC-QTE-007 T-14: a NEW quote opens with Insurance % Override 0 and saves insRate 0; the global rate is untouched', () => {
+  resetDB(); ctx.EI.qt = null; ctx.cQL = []; ctx.openQte(); assertEqual(mockEl('qf-insRate').value, '0');
+  mockEl('qf-client').value = 'New Co'; ctx.cQL = [{ rid: 'n1', supId: '', desc: 'Thing', qty: 1, uom: 'pcs', cost: 100, cbm: 0, dg: false, dutyPct: 0 }]; qtMirror();
+  qsWithQR(() => { ctx.saveQte(); assertEqual(ctx.DB.qt.length, 1, 'saved'); assertEqual(ctx.DB.qt[0].insRate, 0); assertEqual(ctx.QR.insRate, 0.005, 'QR.insRate not modified (still the explicit 0.5%)'); });
+});
+test('SPEC-QTE-007 T-14b: the AI create_quote and openConvertToQuote paths also open with Insurance % Override 0', () => {
+  resetDB(); ctx.EI.qt = null; mockEl('qf-insRate').value = '3'; ctx.handleAIAction({ action: 'create_quote', payload: { client: 'AI Client', lineItems: [{ desc: 'Pipe', qty: 1, cost: 100, uom: 'pcs' }] } });
+  assertEqual(mockEl('qf-insRate').value, '0');
+  resetDB(); ctx.DB.con = [{ id: 'c99', name: 'Lead', email: 'l@e.com', status: 'lead', source: 'manual', gdprBasis: 'pre_contract', createdAt: new Date().toISOString() }];
+  mockEl('qf-insRate').value = '3'; ctx.openConvertToQuote('c99'); assertEqual(mockEl('qf-insRate').value, '0');
+});
+test('SPEC-QTE-007 T-15: a legacy quote loads with a blank insurance field and still inherits the global rate (pinned golden)', () => {
+  resetDB(); ctx.DB.sup = [{ id: 's1', name: 'Sup One' }]; ctx.DB.qt = [qsLegacyNormal()]; ctx.editQte('qn'); assertEqual(mockEl('qf-insRate').value, '');
+  qsWithQR(() => { const c = ctx.cQte(ctx.DB.qt[0]); assertApprox(c.lineCalcs[0].ins, 5.85, 'inherited 0.5% on (1000 + 170 freight)'); assertApprox(c.sellUSD, 3044.03); });
+});
+test('SPEC-QTE-007 T-15b/15c: re-saving a legacy quote untouched adds no insRate key; a new quote with the field cleared stores none either', () => {
+  resetDB(); ctx.DB.sup = [{ id: 's1', name: 'Sup One' }]; ctx.DB.qt = [qsLegacyNormal()]; ctx.editQte('qn'); qtMirror(); ctx.saveQte();
+  assertEqual(ctx.DB.qt.length, 1); assertEqual('insRate' in ctx.DB.qt[0], false, 'legacy quote must not start storing insRate');
+  resetDB(); ctx.EI.qt = null; ctx.cQL = []; ctx.openQte(); mockEl('qf-client').value = 'New Co'; mockEl('qf-insRate').value = '';
+  ctx.cQL = [{ rid: 'n2', supId: '', desc: 'Thing', qty: 1, uom: 'pcs', cost: 100, cbm: 0, dg: false, dutyPct: 0 }]; qtMirror(); ctx.saveQte();
+  assertEqual(ctx.DB.qt.length, 1); assertEqual('insRate' in ctx.DB.qt[0], false, 'cleared field = inherit = no key');
+});
+test('SPEC-QTE-007 T-16: golden literals captured from the UNMODIFIED app — cQte and qteCustomerModel are unchanged for both legacy fixtures', () => {
+  qsWithQR(() => {
+    let q = qsLegacyAtCost(), c = ctx.cQte(q), m = ctx.qteCustomerModel(q);
+    assertApprox(c.sellUSD, 4250); assertApprox(c.totalLanded, 4250); assertEqual(c.lineCalcs.map(x => x.landed).join(','), '2000,2000,250');
+    assertEqual(m.rows.map(r => r.U).join(','), '20,10,5'); assertEqual(m.rows.map(r => r.total).join(','), '2000,2000,250'); assertEqual(m.total, 4250);
+    assertEqual(Object.keys(m).join(','), 'rows,charges,total,engineTotal,freight'); assertEqual(Object.keys(m.rows[0]).join(','), 'l,desc,uom,qty,S,U,total,noCost,zeroPrice');
+    q = qsLegacyNormal(); c = ctx.cQte(q); m = ctx.qteCustomerModel(q);
+    const near = (a, b, m) => assert(Math.abs(a - b) < 1e-6, (m || 'value') + ': expected ' + b + ' got ' + a);   // x.xx5 values: assertApprox's 2-dp rounding is unstable there
+    near(c.sellUSD, 3044.03, 'sellUSD'); near(c.totalLanded, 1963.775, 'totalLanded'); near(c.quotedTotal, 2638.775, 'quotedTotal');
+    near(c.lineCalcs[0].landed, 1225.85, 'line 1 landed'); near(c.lineCalcs[1].landed, 737.925, 'line 2 landed');
+    assertEqual(m.rows.map(r => r.U).join(','), '140.9727,191.8605'); assertEqual(m.rows.map(r => r.total).join(','), '1409.73,959.3'); assertEqual(m.total, 3044.03);
+    assertEqual(Object.keys(m).join(','), 'rows,charges,total,engineTotal,freight');
+  });
 });
 
 // ── SUMMARY ────────────────────────────────────────────────────

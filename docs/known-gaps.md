@@ -959,3 +959,27 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 ## QTE-GAP-008 — Sheets-only new quotes arrive as "Included in line prices" (Open, accepted, v2.9.107)
 
 **Detail:** `FIELD_MAPS.qt` does not carry `freightTreatment`/`freightAmount` (same class as `originCharges`/`insRate`), so a quote that exists only in the linked Sheet and is pulled as new is created as Included. An existing local quote keeps its fields through `mergePulledWithLocal()`. Migration convention note: `0009`–`0011` use no `IF NOT EXISTS`, so a re-run fails loudly (corrupts nothing). **Status:** accepted.
+
+## QTE-GAP-009 — The zero-margin / below-cost acknowledgement only fires when the customer document is generated (Open, accepted, v2.9.108)
+
+**Detail:** `qteCustWarnings()` (REQ/SPEC-QTE-007) asks the operator to acknowledge any line with no margin or priced below cost, but only inside the customer-quote dialog. A quote can still be saved, versioned, marked Accepted and converted to a Purchase Order without that dialog ever opening, and a negative quote-level markup or a legacy negative line has no gate other than this acknowledgement. Gating Accepted/PO conversion is a separate decision (`REQ-QTE-008` discusses below-cost handling).
+
+## QTE-GAP-010 — Legacy deliberate 0% lines newly warn; unticking Pass-through loses the prior markup (Open, accepted, v2.9.108)
+
+**Detail:** before v2.9.108 an explicit per-line markup of 0 was the unflagged convention for a pass-through cost. Such a line on an existing quote now shows the "no margin" acknowledgement on every generation until the line is flagged Pass-through. Unticking Pass-through blanks the line's markup (it is not restored), so a prior typed override such as 20% reverts to the quote-level markup and the price changes.
+
+## QTE-GAP-011 — The RFQ comparison still folds in 0.5% insurance; the global rate is unchanged (Open, accepted, v2.9.108)
+
+**Detail:** new quotes default the Insurance % Override to 0, but `rfqLandedGBP()` (the Order Request RFQ-comparison landed estimate) deliberately omits the quote-level argument and keeps using the global `QR.insRate` (0.5%), so the comparison view differs slightly from a new quote. `QR_DEFAULTS.insRate` was left alone on purpose: it is resolved live, so changing it (or setting it to 0 in Settings) reprices every existing quote that inherits it.
+
+## QTE-GAP-012 — AI-created and RFQ-derived quote lines keep the silent quote-level markup fallback (Open, v2.9.108)
+
+**Detail:** lines created by the AI `create_quote` action (`lid:''`) or from an RFQ response have no catalogue margin and simply inherit the quote-level Markup %. Deriving a markup from the catalogue for linked lines, with a prompt when no usable price exists, is `REQ-QTE-008` (draft, not built).
+
+## QTE-GAP-013 — A blank quote-level Markup % saved silently as 0 (Fixed v2.9.108)
+
+**Detail:** `saveQte()` did `+G('qf-mkp').value||0`, so clearing the field stored `markup: 0` and every inheriting line sold at landed cost with no margin — a candidate cause of the live QTE-0003 incident (unproven: the stored quote was never examined). Fixed at save time by `vQte()`. Residual, by design: `calcQte()`/`rQLT()` use `+G('qf-mkp').value`, and `+''` is `0`, so the editor's live totals treat a blank field as 0% while it is being edited; saving is what is blocked. A related, intended behaviour change found by the schema review: a quote whose stored markup is `null` (a nullable Cloud `quotes.markup` column, or a Sheets-pulled quote with an empty Margin cell) loads with a blank field and **cannot be re-saved until a markup is entered** — previously it silently saved 0. `saveQte()` itself always writes a markup, so only imported or externally created rows are affected.
+
+## SEC-GAP-028 — Unescaped quote-line `rid` in inline event handlers (Open, low, v2.9.108)
+
+**Detail:** the quote editor builds `onclick`/`onchange` attributes and element ids from `l.rid` without escaping (`qteUnlink('…')`, `qteRefreshLine('…')`, and since v2.9.108 `qlPassThrough('…')`). Locally minted rids come from `uid()` (base36 only), so this is exploitable only if a line `rid` is attacker-controlled through the Cloud Data `lines` jsonb or a restored backup (`FIELD_MAPS.qt` carries no `lines`, so Sheets is not a path). Found by the v2.9.108 security-gate as a pre-existing class. Fix all sites together with a `rid` whitelist (`/^[A-Za-z0-9_-]+$/`) at load time or escaping at every site.
