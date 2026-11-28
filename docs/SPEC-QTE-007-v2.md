@@ -180,3 +180,11 @@ A device still running the previous cached build will, on re-saving a quote that
 ## 8. Self-review (author — NOT independent)
 Verified against live code this session: every `index.html` anchor cited above (`openQte`, `editQte`, `rQLT` and its `colspan`/`min-width`, `syncQLFromDOM`, `qlFld`/`qlEffectiveMarkupInput`, `vQte`, `saveQte` literal/promotion/price-history, `qteFormSnapshot`, `qteCustWarnings`/`qteCustBlocked`/`qteCustRefresh`/`qteCustGenerate`, `prevQteDoc` columns), and the test helpers `saveQteSetup`, `qtFx`, `qtMirror`, `qtForm` in `tests/run.js`.
 **Not verified:** the exact golden literals (captured in Step 0 at build time); the precise mock behaviour of `disabled` and `.checked` (hence the Playwright check); whether the three `rQLT` insertion points are byte-exact (the implementer re-reads `:15516-15530` before editing); the final new-test count (~26 estimated). No independent review of this SPEC has run.
+
+---
+
+## 10. Build errata (recorded at build, not a change of design)
+- **`+''` is `0`, not `NaN`.** The REQ/SPEC say `calcQte()`/`rQLT()` read `+G('qf-mkp').value`, "which is NaN while the field is blank". It is `0`: the editor's live totals treat a blank quote-level markup as 0% while it is being edited. The saving rule is unaffected — `vQte()` blocks the save — and the known gap (QTE-GAP-013) states it correctly.
+- **Test count:** 22 new tests (several T-ids are combined: T-5b/5c, T-13b/13c, T-15b/15c); 1300 → 1322.
+- **M2** (dropping the carry list) also fails T-6c, which asserts the persisted flag.
+- **Real-browser check:** the app is behind a client-side password overlay; the check ran against a scratch copy with only that overlay removed (no network, empty storage), compared with a pre-change baseline copy for layout (table 1170 → 1186 px, row 33 → 46 px). The browser evidence is 23/23.
