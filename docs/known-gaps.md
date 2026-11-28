@@ -978,7 +978,7 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 
 ## QTE-GAP-013 — A blank quote-level Markup % saved silently as 0 (Fixed v2.9.108)
 
-**Detail:** `saveQte()` did `+G('qf-mkp').value||0`, so clearing the field stored `markup: 0` and every inheriting line sold at landed cost with no margin — a candidate cause of the live QTE-0003 incident (unproven: the stored quote was never examined). Fixed at save time by `vQte()`. Residual, by design: `calcQte()`/`rQLT()` use `+G('qf-mkp').value`, and `+''` is `0`, so the editor's live totals treat a blank field as 0% while it is being edited; saving is what is blocked.
+**Detail:** `saveQte()` did `+G('qf-mkp').value||0`, so clearing the field stored `markup: 0` and every inheriting line sold at landed cost with no margin — a candidate cause of the live QTE-0003 incident (unproven: the stored quote was never examined). Fixed at save time by `vQte()`. Residual, by design: `calcQte()`/`rQLT()` use `+G('qf-mkp').value`, and `+''` is `0`, so the editor's live totals treat a blank field as 0% while it is being edited; saving is what is blocked. A related, intended behaviour change found by the schema review: a quote whose stored markup is `null` (a nullable Cloud `quotes.markup` column, or a Sheets-pulled quote with an empty Margin cell) loads with a blank field and **cannot be re-saved until a markup is entered** — previously it silently saved 0. `saveQte()` itself always writes a markup, so only imported or externally created rows are affected.
 
 ## SEC-GAP-028 — Unescaped quote-line `rid` in inline event handlers (Open, low, v2.9.108)
 
