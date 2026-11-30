@@ -15075,6 +15075,7 @@ test('T-25: AI_SYSTEM_PROMPT distinguishes Line Item history (badge modal) from 
 
 // ── Quote lines linked to the Line Item catalogue (REQ/SPEC-QTE-004, v2.9.105) ──────────────
 console.log('\nQuote lines linked to the Line Item catalogue (SPEC-QTE-004)');
+const realAskMarkup = ctx.qteAskMarkup;   // captured at suite load, before any qtFx() stubs it (REQ/SPEC-QTE-008)
 function qtItems() { return [
   { id:'u1', sku:'USD-1', desc:'USD Widget', supId:'s1', cost:10, price:20, cur:'USD', uom:'pcs', dg:false, dims:{ l:50, w:40, h:30 } },
   { id:'g1', sku:'GBP-1', desc:'GBP Widget', supId:'s1', cost:10, price:20, cur:'GBP', uom:'pcs' },
@@ -15088,7 +15089,7 @@ function qtItems() { return [
   { id:'nd1', sku:'ND-1', desc:'No-dims Widget', supId:'s1', cost:10, price:20, cur:'USD', uom:'pcs', dg:true },
   { id:'ns1', sku:'NS-1', desc:'No-supplier Widget', supId:'gone', cost:10, price:20, cur:'USD', uom:'pcs' }
 ]; }
-let qtAskCalls = [];
+let qtAskCalls = [], qtMkCalls = [], qtMkAnswer = null;
 function qtFx(answer) {
   resetDB(); ctx.EI.qt = null; ctx.cQL = []; ctx._qpickChecked = {}; ctx._qpickMode = 'multi'; ctx._qpickRid = null;
   ctx.closeM('ov-qpick'); ctx.closeM('ov-qrate');
@@ -15097,7 +15098,10 @@ function qtFx(answer) {
   ctx.QR.fxGBPUSD = 1.27; ctx.QR.fxGBPBBD = 2.54; ctx.QR.fxGBPRMB = 9.20;
   ctx.DB.sup = [{ id: 's1', name: 'Sup One' }, { id: 's2', name: 'Sup Two' }];
   ctx.DB.li = qtItems();
-  qtAskCalls = [];
+  qtAskCalls = []; qtMkCalls = []; qtMkAnswer = null;
+  Object.keys(mockElements).forEach(k => { if (k.indexOf('ql-mkp-') === 0 || k.indexOf('ql-pt-') === 0) { mockElements[k].value = ''; mockElements[k].checked = false; } });
+  ['qmk-val','qmk-confirm','qmk-reason','qmk-err','qmk-count','qmk-item','qmk-why'].forEach(k => { mockEl(k).value = ''; mockEl(k).textContent = ''; }); mockEl('qmk-below').style.display = ''; ctx.closeM('ov-qmk');
+  ctx.qteAskMarkup = function(c) { qtMkCalls.push(c); return Promise.resolve(typeof qtMkAnswer === 'function' ? qtMkAnswer(c) : (qtMkAnswer || { action: 'cancel' })); };
   ctx.qteAskRate = function(g, sug) { qtAskCalls.push([g, sug]); return Promise.resolve(typeof answer === 'function' ? answer(g) : (answer === undefined ? null : answer)); };
 }
 function qtMirror() {   // simulates a real render: mock inputs are never populated from cQL (dg through .value — the mock has no .type)
@@ -15365,7 +15369,7 @@ test('SPEC-QTE-004 T-17: the AI prompt describes catalogue-linked quote lines', 
   assertContains(p, 'Quote lines from the catalogue: on the Quotes tab, click Add from Catalogue (or Link on an existing line) to pull in a Line Item.');
   assertContains(p, 'Cost is converted to USD and treated as a line total, so it scales with quantity until you type a cost yourself;');
   assertContains(p, 'USD, GBP and BBD items convert at the stored rates; any other currency asks you for a USD rate, which is recorded on the line.');
-  assertContains(p, 'Refresh cost updates cost and CBM only, not supplier, description, UOM or DG.');
+  assertContains(p, 'Refresh from catalogue updates cost, CBM and the snapshot and re-derives a catalogue-derived markup, but never changes a typed markup, nor the supplier, description, UOM or DG.');
   const qs = p.indexOf('## Quotes'), qe = p.indexOf('## ', qs + 5); const sect = p.slice(qs, qe);
   assertNotContains(sect, 'Unit Cost', 'the Quotes section no longer calls the quote line cost a unit cost'); assertContains(sect, 'USD line total, not per unit');
 });
@@ -18232,6 +18236,261 @@ test('SPEC-QTE-007 T-16: golden literals captured from the UNMODIFIED app — cQ
     assertEqual(m.rows.map(r => r.U).join(','), '140.9727,191.8605'); assertEqual(m.rows.map(r => r.total).join(','), '1409.73,959.3'); assertEqual(m.total, 3044.03);
     assertEqual(Object.keys(m).join(','), 'rows,charges,total,engineTotal,freight');
   });
+});
+
+// ── Catalogue-derived markup on quote lines (REQ/SPEC-QTE-008, v2.9.109) ──────────────────
+console.log('\nCatalogue-derived markup (SPEC-QTE-008)');
+function qkItems() { return [
+  { id:'k1', sku:'K1', desc:'Derive Widget', supId:'s1', cost:3, price:4, cur:'USD', uom:'pcs' },
+  { id:'k2', sku:'K2', desc:'Below Widget', supId:'s1', cost:3, price:2.5, cur:'USD', uom:'pcs' },
+  { id:'k3', sku:'K3', desc:'Equal Widget', supId:'s1', cost:3, price:3, cur:'USD', uom:'pcs' },
+  { id:'k4', sku:'K4', desc:'Rounds-equal Widget', supId:'s1', cost:3, price:2.9996, cur:'USD', uom:'pcs' },
+  { id:'k5', sku:'K5', desc:'No-price Widget', supId:'s1', cost:3, price:0, cur:'USD', uom:'pcs' },
+  { id:'k6', sku:'K6', desc:'No-cost Widget', supId:'s1', cost:0, price:4, cur:'USD', uom:'pcs' },
+  { id:'k7', sku:'K7', desc:'Six-hundred Widget', supId:'s1', cost:1, price:7, cur:'USD', uom:'pcs' },
+  { id:'k8', sku:'K8', desc:'Five-hundred Widget', supId:'s1', cost:1, price:6, cur:'USD', uom:'pcs' },
+  { id:'k9', sku:'K9', desc:'GBP Derive Widget', supId:'s1', cost:3, price:4, cur:'GBP', uom:'pcs' },
+  { id:'k10', sku:'K10', desc:'Just-over Widget', supId:'s1', cost:1, price:6.000001, cur:'USD', uom:'pcs' },
+  { id:'k11', sku:'K11', desc:'Floor Widget', supId:'s1', cost:3, price:0.00000001, cur:'USD', uom:'pcs' },
+  { id:'k12', sku:'K12', desc:'Boundary Widget', supId:'s1', cost:1, price:6.00000001, cur:'USD', uom:'pcs' }
+]; }
+function qkFx(answer) { qtFx(answer); ctx.DB.li = qkItems(); }
+const qkToasts = []; function qkToast(fn) { const o = ctx.toast; ctx.toast = m => { qkToasts.push(m); }; qkToasts.length = 0; try { return fn(); } finally { ctx.toast = o; } }
+async function qkToastA(fn) { const o = ctx.toast; ctx.toast = m => { qkToasts.push(m); }; qkToasts.length = 0; try { return await fn(); } finally { ctx.toast = o; } }
+async function qkSave(status) { qtMirror(); qtForm(status || 'Draft'); mockEl('qf-insRate').value = '0'; await ctx.saveQte(); return ctx.DB.qt[ctx.DB.qt.length - 1]; }
+function qkType(rid, v) { mockEl('ql-mkp-' + rid).value = String(v); return ctx.qlMarkupChanged(rid); }
+
+testAsync('SPEC-QTE-008 T-1: qteDeriveMarkup and qteMarkupValueCheck tables', async () => {
+  const D = ctx.qteDeriveMarkup, V = ctx.qteMarkupValueCheck, it = id => qkItems().find(x => x.id === id);
+  let d = D(it('k1')); assertEqual(d.kind, 'ok'); assertEqual(d.markup, 33.333333);
+  d = D(it('k2')); assertEqual(d.kind, 'below'); assertEqual(d.markup, -16.666667);
+  assertEqual(D(it('k3')).kind, 'ok'); assertEqual(D(it('k3')).markup, 0);
+  assertEqual(D(it('k4')).kind, 'ok'); assertEqual(D(it('k4')).markup, 0, 'thousandths-equal price gives exactly 0');
+  assertEqual(D(it('k5')).kind, 'noprice'); assertEqual(D(it('k6')).kind, 'nocost');
+  assertEqual(D(it('k7')).kind, 'over500'); d = D(it('k8')); assertEqual(d.kind, 'ok'); assertEqual(d.markup, 500);
+  assertEqual(D(it('k10')).kind, 'over500'); assertEqual(D(it('k12')).kind, 'over500', 'the literal 500.000001 boundary');
+  assertEqual(D(it('k11')).kind, 'noprice', 'a markup that would round to -100 is no price');
+  assertEqual(V(500.0000004).ok, true); assertEqual(V(500.0000004).value, 500);
+  assertEqual(V(500.0001).why, 'over'); assertEqual(V(0.0000001).why, 'zero'); assertEqual(V(-0.0000001).why, 'zero');
+  assertEqual(V(-5).why, 'neg'); assertEqual(V(NaN).why, 'nan'); assertEqual(V(12.3456789).value, 12.345679);
+});
+testAsync('SPEC-QTE-008 T-2: linking a usable item derives the markup synchronously (no await)', async () => {
+  qkFx(); ctx.qteAddFromCatalogue(['k1']);
+  const l = ctx.cQL[0];
+  assertEqual(l.markup, 33.333333); assertEqual(l.mkpSrc, 'catalogue'); assertEqual(l.lidPrice, 4, 'pair rule stamps lidPrice');
+  assertEqual(qtMkCalls.length, 0, 'no prompt for a usable price');
+  qtMirror(); ctx.syncQLFromDOM(); assertEqual(ctx.cQL[0].markup, 33.333333, 'sync round trip keeps it');
+  assert(ctx.qteGoverned(ctx.cQL[0]), 'governed');
+});
+testAsync('SPEC-QTE-008 T-3: priced at the catalogue price; GBP item gets the same markup', async () => {
+  qkFx(); await ctx.qteAddFromCatalogue(['k1', 'k9']);
+  assertEqual(ctx.cQL[0].markup, 33.333333); assertEqual(ctx.cQL[1].markup, 33.333333, 'same markup in GBP');
+  assertApprox(ctx.cQL[1].cost, 3 * 1.27, 'GBP cost is FX-converted');
+  const q = await qkSave('Draft'); const c = ctx.cQte(q);
+  const sell = i => c.lineCalcs[i].landed * (1 + ctx.qteEffectiveMargin(q.lines[i], q.markup) / 100);
+  assert(Math.abs(sell(0) - 4) < 5e-4, 'unit sell ~4.00, got ' + sell(0));
+  assert(Math.abs(sell(1) - 4 * 1.27) < 5e-3, 'GBP unit sell ~ price in USD, got ' + sell(1));
+  assertEqual(q.lines[0].priceHistory[0].markup, 33.333333, 'derived markup is what versions the line');
+});
+testAsync('SPEC-QTE-008 T-4: link-existing - typed value wins, blank derives, typed negative prompts, one confirm', async () => {
+  let asked = 0; const oc = ctx.confirm; ctx.confirm = () => { asked++; return true; };
+  try {
+    qkFx(); ctx.cQL = [{ rid: 'x', supId: 's1', desc: 'T', qty: 1, uom: 'pcs', cost: 9, cbm: 0, dg: false, dutyPct: 0, markup: 20 }]; qtMirror();
+    await ctx.qteLinkExisting('x', 'k5'); const l = ctx.cQL[0];
+    assertEqual(l.markup, 20); assertEqual(l.mkpSrc, 'manual'); assertEqual(qtMkCalls.length, 0, 'typed wins, even for a no-price item'); assertEqual(asked, 1, 'one confirm only');
+    qkFx(); ctx.cQL = [{ rid: 'x', supId: '', desc: '', qty: 1, uom: 'pcs', cost: 0, cbm: 0, dg: false, dutyPct: 0 }]; qtMirror();
+    await ctx.qteLinkExisting('x', 'k1'); assertEqual(ctx.cQL[0].markup, 33.333333); assertEqual(ctx.cQL[0].mkpSrc, 'catalogue');
+    qkFx(); qtMkAnswer = { action: 'cancel' }; ctx.cQL = [{ rid: 'x', supId: 's1', desc: 'T', qty: 1, uom: 'pcs', cost: 9, cbm: 0, dg: false, dutyPct: 0, markup: -5 }]; qtMirror();
+    await ctx.qteLinkExisting('x', 'k1'); assertEqual(qtMkCalls.length, 1); assertEqual(qtMkCalls[0].kind, 'typedneg');
+    assertEqual(ctx.cQL[0].lid, undefined, 'cancel: still unlinked'); assertEqual(ctx.cQL[0].markup, -5);
+    qtMkAnswer = { action: 'belowcost', reason: 'clearance' }; await ctx.qteLinkExisting('x', 'k1');
+    assertEqual(ctx.cQL[0].mkpSrc, 'belowcost'); assertEqual(ctx.cQL[0].belowCostReason, 'clearance'); assertEqual(ctx.cQL[0].lid, 'k1');
+    qkFx(); ctx.cQL = [{ rid: 'x', supId: 's1', desc: 'T', qty: 1, uom: 'pcs', cost: 9, cbm: 0, dg: false, dutyPct: 0, markup: 600 }]; qtMirror();
+    await qkToastA(() => ctx.qteLinkExisting('x', 'k1')); assertEqual(ctx.cQL[0].lid, undefined, '600 refused before any link'); assert(qkToasts.some(t => /above 500/.test(t)), 'toast');
+  } finally { ctx.confirm = oc; }
+});
+testAsync('SPEC-QTE-008 T-5: unusable prices prompt once per item; no silent default; real dialog texts', async () => {
+  qkFx({ action: 'cancel' }); qtMkAnswer = { action: 'value', value: 12 };
+  await ctx.qteAddFromCatalogue(['k5', 'k6', 'k7', 'k10']);
+  assertEqual(qtMkCalls.map(c => c.kind).join(','), 'noprice,nocost,over500,over500'); assertEqual(ctx.cQL.length, 4);
+  ctx.cQL.forEach(l => { assertEqual(l.markup, 12); assertEqual(l.mkpSrc, 'prompt'); });
+  qkFx(); qtMkAnswer = { action: 'cancel' };
+  await qkToastA(() => ctx.qteAddFromCatalogue(['k5', 'k1'])); assertEqual(ctx.cQL.length, 1, 'cancelled item skipped'); assertContains(qkToasts[0], 'Skipped (no markup entered): K5');
+  qkFx(); qtMkAnswer = { action: 'passthrough' }; await ctx.qteAddFromCatalogue(['k6']);
+  assertEqual(ctx.cQL[0].passThrough, true); assertEqual(ctx.cQL[0].markup, 0); assert(!('mkpSrc' in ctx.cQL[0]));
+  // real dialog
+  qkFx(); ctx.qteAskMarkup = realAskMarkup;
+  let p = ctx.qteAskMarkup({ item: 'Foo', kind: 'nocost', allowBelow: false, belowValue: null });
+  assertEqual(mockEl('qmk-why').textContent, ctx.QMK_WHY.nocost('Foo')); assertContains(mockEl('qmk-why').textContent, 'a markup would give a zero price');
+  assertEqual(mockEl('qmk-below').style.display, 'none');
+  [['-5', ctx.QMK_ERR.negNoBelow], ['0', ctx.QMK_ERR.zero], ['600', ctx.QMK_ERR.over], ['', ctx.QMK_ERR.nan], ['abc', ctx.QMK_ERR.nan]].forEach(([v, msg]) => { mockEl('qmk-val').value = v; ctx.qmkValue(); assertEqual(mockEl('qmk-err').textContent, msg, 'value ' + v); });
+  ctx.qmkCancel(); assertEqual((await p).action, 'cancel');
+  p = ctx.qteAskMarkup({ item: 'Foo', kind: 'below', allowBelow: true, belowValue: -10 }); mockEl('qmk-val').value = '-5'; ctx.qmkValue(); assertEqual(mockEl('qmk-err').textContent, ctx.QMK_ERR.negBelow); assertEqual(mockEl('qmk-below').style.display, '');
+  mockEl('qmk-val').value = '25'; ctx.qmkValue(); const r = await p; assertEqual(r.action, 'value'); assertEqual(r.value, 25);
+  // reset on every open: a retained CONFIRM / reason / error must not survive
+  p = ctx.qteAskMarkup({ item: 'A', kind: 'below', allowBelow: true, belowValue: -10 }); mockEl('qmk-confirm').value = 'CONFIRM'; mockEl('qmk-reason').value = 'x'; mockEl('qmk-err').textContent = 'stale';
+  ctx.qmkCancel(); await p;
+  p = ctx.qteAskMarkup({ item: 'B', kind: 'below', allowBelow: true, belowValue: -10 });
+  assertEqual(mockEl('qmk-confirm').value, ''); assertEqual(mockEl('qmk-reason').value, ''); assertEqual(mockEl('qmk-err').textContent, ''); assertEqual(mockEl('qmk-val').value, '');
+  ctx.qmkCancel(); await p;
+});
+testAsync('SPEC-QTE-008 T-6: below-cost override needs CONFIRM and a 1-200 char reason; priced at the catalogue price', async () => {
+  qkFx(); ctx.qteAskMarkup = realAskMarkup;
+  let p = ctx.qteAskMarkup({ item: 'Below Widget', kind: 'below', allowBelow: true, belowValue: -16.666667 });
+  mockEl('qmk-confirm').value = 'confirm'; ctx.qmkBelow(); assertEqual(mockEl('qmk-err').textContent, 'Type CONFIRM exactly to proceed.');
+  mockEl('qmk-confirm').value = 'CONFIRM'; mockEl('qmk-reason').value = '   '; ctx.qmkBelow(); assertEqual(mockEl('qmk-err').textContent, 'A reason is required.');
+  mockEl('qmk-reason').value = 'x'.repeat(201); ctx.qmkCount(); assertEqual(mockEl('qmk-count').textContent, '201 / 200'); ctx.qmkBelow(); assertContains(mockEl('qmk-err').textContent, 'longer than 200');
+  mockEl('qmk-reason').value = 'x'.repeat(200); ctx.qmkBelow(); const r = await p; assertEqual(r.action, 'belowcost'); assertEqual(r.reason.length, 200);
+  qkFx(); qtMkAnswer = { action: 'belowcost', reason: 'end of line' }; await ctx.qteAddFromCatalogue(['k2']);
+  const l = ctx.cQL[0]; assertEqual(l.markup, -16.666667); assertEqual(l.mkpSrc, 'belowcost'); assertEqual(l.belowCostReason, 'end of line'); assertEqual(qtMkCalls[0].allowBelow, true);
+  const q = await qkSave('Draft'); const c = ctx.cQte(q); const sell = c.lineCalcs[0].landed * (1 + ctx.qteEffectiveMargin(q.lines[0], q.markup) / 100);
+  assert(Math.abs(sell - 2.5) < 5e-4, 'unit sell ~ catalogue price 2.50, got ' + sell);
+  qkFx(); qtMkAnswer = { action: 'belowcost', reason: 'z' }; await ctx.qteAddFromCatalogue(['k11']); assertEqual(qtMkCalls[0].allowBelow, false, 'a price that is effectively 0 offers no below-cost');
+});
+testAsync('SPEC-QTE-008 T-7: Mkp handlers - typed negative dialog, restore, refusals', async () => {
+  qkFx(); await ctx.qteAddFromCatalogue(['k1']); const rid = ctx.cQL[0].rid; qtMirror();
+  mockEl('ql-mkp-' + rid).value = '25'; ctx.cQL[0].markup = 20; ctx.qlMarkupFocus(rid);   // DOM 25, cQL 20: a restore from cQL would be wrong
+  qtMkAnswer = { action: 'cancel' }; await qkType(rid, -5);
+  assertEqual(qtMkCalls.length, 1); assertEqual(qtMkCalls[0].kind, 'typedneg'); assertEqual(mockEl('ql-mkp-' + rid).value, '25', 'DOM restored to the pre-edit value'); assertEqual(ctx.cQL[0].markup, 25);
+  qkFx(); await ctx.qteAddFromCatalogue(['k1']); const r2 = ctx.cQL[0].rid; qtMirror(); ctx.qlMarkupFocus(r2);
+  qtMkAnswer = { action: 'value', value: 12 }; await qkType(r2, -5); assertEqual(ctx.cQL[0].markup, 12); assertEqual(ctx.cQL[0].mkpSrc, 'prompt'); assert(!('belowCostReason' in ctx.cQL[0]));
+  qtMirror(); ctx.qlMarkupFocus(r2); qtMkAnswer = { action: 'passthrough' }; await qkType(r2, -7); assertEqual(ctx.cQL[0].passThrough, true); assertEqual(ctx.cQL[0].markup, 0); assert(!('mkpSrc' in ctx.cQL[0]));
+  qkFx(); await ctx.qteAddFromCatalogue(['k1']); const r3 = ctx.cQL[0].rid; qtMirror(); ctx.qlMarkupFocus(r3);
+  qtMkAnswer = { action: 'belowcost', reason: 'why' }; await qkType(r3, -5); assertEqual(ctx.cQL[0].markup, -5); assertEqual(ctx.cQL[0].mkpSrc, 'belowcost'); assertEqual(ctx.cQL[0].belowCostReason, 'why');
+  qkFx(); await ctx.qteAddFromCatalogue(['k1']); const r4 = ctx.cQL[0].rid; qtMirror(); ctx.qlMarkupFocus(r4); qtMkCalls.length = 0;
+  for (const bad of [-100, -150]) { await qkToastA(() => qkType(r4, bad)); assertEqual(qtMkCalls.length, 0, bad + ' never reaches the dialog'); assertEqual(mockEl('ql-mkp-' + r4).value, '33.333333', 'restored'); assert(qkToasts.some(t => /above -100/.test(t))); }
+  await qkToastA(() => qkType(r4, '')); assertEqual(mockEl('ql-mkp-' + r4).value, '33.333333', 'blank refused on a governed line'); assert(qkToasts.some(t => /Enter a markup/.test(t)));
+  await qkToastA(() => qkType(r4, 600)); assertEqual(mockEl('ql-mkp-' + r4).value, '33.333333', '600 refused');
+  await qkType(r4, 40); assertEqual(ctx.cQL[0].markup, 40); assertEqual(ctx.cQL[0].mkpSrc, 'manual');
+  await qkToastA(() => qkType(r4, '')); assertEqual(mockEl('ql-mkp-' + r4).value, '40', 'repeat change restores the last committed value');
+});
+testAsync('SPEC-QTE-008 T-8: below_cost_set event - Draft logs, deduped on value+reason, renumber safe', async () => {
+  qkFx(); qtMkAnswer = { action: 'belowcost', reason: 'clearance' }; await ctx.qteAddFromCatalogue(['k2']);
+  let q = await qkSave('Draft'); const ev = () => ctx.DB.events.filter(e => e.verb === 'below_cost_set');
+  assertEqual(ev().length, 1); assertEqual(ev()[0].entityType, 'quote'); assertEqual(ev()[0].entityId, q.id); assertContains(ev()[0].summary, 'clearance');
+  assert(!('belowCostLoggedAt' in q.lines[0]), 'no stamp on the line');
+  ctx.EI.qt = q.id; ctx.editQte(q.id); qtMirror(); qtForm('Draft'); mockEl('qf-insRate').value = '0'; await ctx.saveQte(); assertEqual(ev().length, 1, 'save twice: one event');
+  ctx.cQL[0].belowCostReason = 'new reason'; qtMirror(); qtForm('Draft'); mockEl('qf-insRate').value = '0'; await ctx.saveQte(); assertEqual(ev().length, 2, 'changed reason logs');
+  ctx.cQL[0].belowCostReason = 'clearance'; qtMirror(); qtForm('Draft'); mockEl('qf-insRate').value = '0'; await ctx.saveQte(); assertEqual(ev().length, 3, 'A to B to A logs again');
+  mockEl('qf-num').value = 'QTE-9999'; qtMirror(); mockEl('qf-num').value = 'QTE-9999'; mockEl('qf-client').value = 'Test Client'; await ctx.saveQte(); assertEqual(ev().length, 3, 'an edited quote number does not duplicate');
+  qkFx(); qtMkAnswer = { action: 'belowcost', reason: 'r' }; await ctx.qteAddFromCatalogue(['k2']); qtMirror(); qtForm('Draft'); mockEl('qf-client').value = ''; await ctx.saveQte();
+  assertEqual(ev().length, 0, 'a failed validation logs nothing');
+});
+testAsync('SPEC-QTE-008 T-9: vQte per-line markup rules', async () => {
+  const chk = (setup) => { qkFx(); return setup(); };
+  const verr = () => mockEl('qt-verr').textContent;
+  const run = () => { qtMirror(); qtForm('Draft'); return ctx.vQte(); };
+  await ctx.qteAddFromCatalogue(['k1']); let rid = ctx.cQL[0].rid;
+  delete ctx.cQL[0].markup; assertEqual(run(), false, 'governed blank');
+  assertContains(verr(), 'Line 1: Enter a markup %, mark it as pass-through, or allow below cost');
+  [['abc', false], ['600', false], ['-100', false], ['-150', false], ['12', true]].forEach(([v, ok]) => { qtMirror(); mockEl('ql-mkp-' + rid).value = v; qtForm('Draft'); assertEqual(ctx.vQte(), ok, 'governed ' + v); });
+  ctx.cQL[0].passThrough = true; ctx.cQL[0].markup = 0; qtMirror(); qtForm('Draft'); assertEqual(ctx.vQte(), true, 'pass-through exempt');
+  qkFx(); ctx.cQL = [{ rid: 'p', supId: 's1', desc: 'plain', qty: 1, uom: 'pcs', cost: 5, cbm: 0, dg: false, dutyPct: 0 }]; qtMirror(); assertEqual(run(), true, 'plain blank passes');
+  mockEl('ql-mkp-p').value = '-12'; qtForm('Draft'); assertEqual(ctx.vQte(), false, 'plain negative with no reason blocked');
+  qkFx(); ctx.cQL = [{ rid: 'p', supId: 's1', desc: 'legacy', qty: 1, uom: 'pcs', cost: 5, cbm: 0, dg: false, dutyPct: 0, lid: 'k1', lidCost: 3, lidCur: 'USD', lidRate: 1, lidUnitUSD: 3 }]; qtMirror(); assertEqual(run(), true, 'legacy linked line (no lidPrice) blank passes');
+  qkFx(); ctx.cQL = [{ rid: 'n', supId: 's1', desc: 'loaded', qty: 1, uom: 'pcs', cost: 5, cbm: 0, dg: false, dutyPct: 0, markup: -8, markupLoaded: -8 }]; qtMirror(); assertEqual(run(), true, 'a loaded negative is grandfathered');
+  mockEl('ql-mkp-n').value = '-9'; qtForm('Draft'); assertEqual(ctx.vQte(), false, 'changed negative needs a reason');
+  ctx.cQL[0].belowCostReason = 'ok'; assertEqual(ctx.vQte(), true, 'with a reason it passes');
+  ctx.cQL[0].belowCostReason = 'x'.repeat(201); assertEqual(ctx.vQte(), false); assertContains(verr(), 'longer than 200 characters');
+  qkFx(); ctx.cQL = [{ rid: 'b', supId: 's1', desc: 'b', qty: 1, uom: 'pcs', cost: 5, cbm: 0, dg: false, dutyPct: 0, markup: -8, mkpSrc: 'belowcost', belowCostReason: 'why' }]; qtMirror(); ctx.qlMarkupFocus('b');
+  await qkType('b', 5); assertEqual(ctx.cQL[0].markup, 5); assertEqual(ctx.cQL[0].mkpSrc, 'manual'); assert(!('belowCostReason' in ctx.cQL[0]), 'reason removed on a typed non-negative');
+});
+testAsync('SPEC-QTE-008 T-10: persistence, Unlink and relink never change a price', async () => {
+  qkFx(); qtMkAnswer = { action: 'belowcost', reason: 'why' }; await ctx.qteAddFromCatalogue(['k1', 'k2']);
+  const q = await qkSave('Draft'); const a = q.lines[0], b = q.lines[1];
+  assertEqual(a.mkpSrc, 'catalogue'); assertEqual(a.lidPrice, 4); assertEqual(b.mkpSrc, 'belowcost'); assertEqual(b.belowCostReason, 'why');
+  ctx.editQte(q.id); assertEqual(ctx.cQL[1].markupLoaded, -16.666667); assert(!('markupLoaded' in ctx.cQL[0]));
+  // legacy line gains no key
+  qkFx(); ctx.cQL = [{ rid: 'p', supId: 's1', desc: 'plain', qty: 1, uom: 'pcs', cost: 5, cbm: 0, dg: false, dutyPct: 0 }]; const lq = await qkSave('Draft');
+  ['mkpSrc', 'belowCostReason', 'lidPrice', 'passThrough'].forEach(k => assert(!(k in lq.lines[0]), 'legacy line gains no ' + k));
+  // Unlink matrix
+  [['catalogue', 'manual'], ['prompt', 'prompt'], ['manual', 'manual'], ['belowcost', 'belowcost']].forEach(([from, to]) => {
+    qkFx(); ctx.cQL = [{ rid: 'u', supId: 's1', desc: 'u', qty: 1, uom: 'pcs', cost: 3, cbm: 0, dg: false, dutyPct: 0, markup: 12.5, mkpSrc: from, lid: 'k1', lidCost: 3, lidPrice: 4, lidCur: 'USD', lidRate: 1, lidRateSrc: 'stored', lidUnitUSD: 3 }];
+    if (from === 'belowcost') ctx.cQL[0].belowCostReason = 'r'; qtMirror(); ctx.qteUnlink('u');
+    const l = ctx.cQL[0]; assertEqual(l.mkpSrc, to, from + ' -> ' + to); assertEqual(l.markup, 12.5); assertEqual(l.cost, 3); assert(!('lidPrice' in l), 'snapshot gone');
+  });
+  qkFx(); ctx.cQL = [{ rid: 'u', supId: 's1', desc: 'u', qty: 1, uom: 'pcs', cost: 3, cbm: 0, dg: false, dutyPct: 0, markup: 12.5, mkpSrc: 'catalogue', lid: 'k1', lidCost: 3, lidPrice: 4, lidCur: 'USD', lidRate: 1, lidRateSrc: 'stored', lidUnitUSD: 3 }]; qtMirror(); ctx.rQLT();
+  assertContains(mockEl('qt-lines').innerHTML, 'title="Detach from the catalogue; the markup stays as a typed value"');
+});
+testAsync('SPEC-QTE-008 T-11: price drift only for a catalogue-derived, post-feature line', async () => {
+  const base = { rid: 'd', supId: 's1', desc: 'd', qty: 1, uom: 'pcs', cost: 3, lid: 'k1', lidCost: 3, lidCur: 'USD', lidRate: 1, lidRateSrc: 'stored', lidUnitUSD: 3, markup: 33.333333 };
+  qkFx(); ctx.DB.li.find(x => x.id === 'k1').price = 5;
+  assertEqual(ctx.qteDrift(Object.assign({}, base, { lidPrice: 4, mkpSrc: 'catalogue' })).kind, 'price');
+  assertEqual(ctx.qteDrift(Object.assign({}, base, { mkpSrc: 'catalogue' })), null, 'no lidPrice: no drift');
+  ['manual', 'prompt', 'belowcost'].forEach(s => assertEqual(ctx.qteDrift(Object.assign({}, base, { lidPrice: 4, mkpSrc: s })), null, s + ' suppressed'));
+  assertEqual(ctx.qteDrift(Object.assign({}, base, { lidPrice: 4, mkpSrc: 'catalogue', passThrough: true })), null);
+  ctx.DB.li.find(x => x.id === 'k1').cost = 4; const both = ctx.qteDrift(Object.assign({}, base, { lidPrice: 4, mkpSrc: 'catalogue' }));
+  assertEqual(both.kind, 'both'); const html = ctx.qteLineInfoHtml(Object.assign({}, base, { lidPrice: 4, mkpSrc: 'catalogue' }));
+  assertContains(html, 'Catalogue cost changed since quoted'); assertContains(html, 'Catalogue price changed since quoted'); assertContains(html, 'markup not changed'); assertContains(html, 'Refresh from catalogue');
+  qkFx(); ctx.DB.li.find(x => x.id === 'k1').cost = 4;
+  const ch = ctx.qteLineInfoHtml(Object.assign({}, base)); assertContains(ch, 'Catalogue cost changed since quoted: was '); assertContains(ch, '3.000'); assertContains(ch, '4.000'); assertNotContains(ch, 'price changed', 'cost-only text unchanged');
+});
+testAsync('SPEC-QTE-008 T-12: Refresh re-derives a catalogue markup atomically; others untouched', async () => {
+  qkFx(); await ctx.qteAddFromCatalogue(['k1']); qtMirror(); const rid = ctx.cQL[0].rid;
+  ctx.DB.li.find(x => x.id === 'k1').price = 5; await ctx.qteRefreshLine(rid);
+  assertEqual(ctx.cQL[0].markup, 66.666667); assertEqual(ctx.cQL[0].lidPrice, 5); assertEqual(ctx.cQL[0].mkpSrc, 'catalogue');
+  ctx.DB.li.find(x => x.id === 'k1').price = 0; qtMirror(); qtMkAnswer = { action: 'cancel' };
+  const before = JSON.stringify(ctx.cQL[0]); ctx.DB.li.find(x => x.id === 'k1').cost = 9;
+  await ctx.qteRefreshLine(rid); assertEqual(JSON.stringify(ctx.cQL[0]), before, 'cancelled Refresh changes nothing'); assertEqual(qtMkCalls[0].kind, 'noprice');
+  qkFx(); ctx.cQL = [{ rid: 'm', supId: 's1', desc: 'm', qty: 1, uom: 'pcs', cost: 3, cbm: 0, dg: false, dutyPct: 0, markup: 20, mkpSrc: 'manual', lid: 'k1', lidCost: 3, lidPrice: 4, lidCur: 'USD', lidRate: 1, lidRateSrc: 'stored', lidUnitUSD: 3 }]; qtMirror();
+  ctx.DB.li.find(x => x.id === 'k1').price = 9; await ctx.qteRefreshLine('m'); assertEqual(ctx.cQL[0].markup, 20, 'typed markup untouched'); assertEqual(ctx.cQL[0].lidPrice, 9, 'pair rewritten');
+  qkFx(); ctx.cQL = [{ rid: 'g', supId: 's1', desc: 'g', qty: 1, uom: 'pcs', cost: 3, cbm: 0, dg: false, dutyPct: 0, lid: 'k1', lidCost: 3, lidCur: 'USD', lidRate: 1, lidRateSrc: 'stored', lidUnitUSD: 3 }]; qtMirror();
+  await ctx.qteRefreshLine('g'); assert(!('lidPrice' in ctx.cQL[0]), 'a legacy line gains no lidPrice'); assert(!('mkpSrc' in ctx.cQL[0]));
+});
+testAsync('SPEC-QTE-008 T-13: below-cost lines are not promotion candidates', async () => {
+  qkFx(); ctx.cQL = [{ rid: 'a', supId: 's1', desc: 'Brand New Thing A', qty: 1, uom: 'pcs', cost: 5, cbm: 0, dg: false, dutyPct: 0, markup: -10, mkpSrc: 'belowcost', belowCostReason: 'r' },
+                     { rid: 'b', supId: 's1', desc: 'Brand New Thing B', qty: 1, uom: 'pcs', cost: 5, cbm: 0, dg: false, dutyPct: 0, markup: 30 }];
+  await qkSave('Accepted'); const names = ctx.DB.liPending.map(c => c.desc || (c.fields && c.fields.desc) || JSON.stringify(c));
+  assert(!names.some(n => /Thing A/.test(n)), 'below-cost line not queued'); assert(names.some(n => /Thing B/.test(n)), 'ordinary line still queued');
+});
+testAsync('SPEC-QTE-008 T-14: the unsaved-changes snapshot covers provenance', async () => {
+  qkFx(); await ctx.qteAddFromCatalogue(['k1']); qtMirror(); qtForm('Draft'); const s0 = ctx.qteFormSnapshot();
+  ctx.cQL[0].mkpSrc = 'manual'; assert(ctx.qteFormSnapshot() !== s0, 'mkpSrc'); ctx.cQL[0].mkpSrc = 'catalogue'; assertEqual(ctx.qteFormSnapshot(), s0);
+  ctx.cQL[0].belowCostReason = 'x'; assert(ctx.qteFormSnapshot() !== s0, 'belowCostReason');
+});
+testAsync('SPEC-QTE-008 T-16: Pass-through tick/untick stays synchronous and re-derives a post-feature line', async () => {
+  qkFx(); ctx.qteAddFromCatalogue(['k1']); const rid = ctx.cQL[0].rid; qtMirror();
+  mockEl('ql-pt-' + rid).checked = true; const rv = ctx.qlPassThrough(rid);
+  assertEqual(rv, undefined, 'not thenable'); const l = ctx.cQL[0];
+  assertEqual(l.passThrough, true); assertEqual(l.markup, 0); assert(!('mkpSrc' in l)); assertEqual(l.lidPrice, 4, 'snapshot kept');
+  qtMirror(); mockEl('ql-pt-' + rid).checked = false; ctx.qlPassThrough(rid);
+  assertEqual(ctx.cQL[0].markup, 33.333333, 'untick derives immediately'); assertEqual(ctx.cQL[0].mkpSrc, 'catalogue'); assert(!ctx.cQL[0].passThrough);
+  qkFx(); ctx.cQL = [{ rid: 'u', supId: 's1', desc: 'u', qty: 1, uom: 'pcs', cost: 3, cbm: 0, dg: false, dutyPct: 0, passThrough: true, markup: 0, lid: 'k5', lidCost: 3, lidPrice: 0, lidCur: 'USD', lidRate: 1, lidRateSrc: 'stored', lidUnitUSD: 3 }]; qtMirror();
+  mockEl('ql-pt-u').checked = false; ctx.qlPassThrough('u'); assert(!('markup' in ctx.cQL[0]), 'unusable snapshot: left blank'); assert(!('mkpSrc' in ctx.cQL[0]));
+  qkFx(); ctx.cQL = [{ rid: 'p', supId: 's1', desc: 'plain', qty: 1, uom: 'pcs', cost: 3, cbm: 0, dg: false, dutyPct: 0, passThrough: true, markup: 0 }]; qtMirror();
+  mockEl('ql-pt-p').checked = false; ctx.qlPassThrough('p'); assert(!('markup' in ctx.cQL[0]) && !('mkpSrc' in ctx.cQL[0]), 'a plain line behaves as REQ-QTE-007');
+});
+testAsync('SPEC-QTE-008 T-17: reason notice, cap, escaping and no leakage to customer documents', async () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assertContains(html, 'Do not enter personal data'); assertContains(html, 'id="qmk-reason"'); assert(!/id="qmk-reason"[^>]*maxlength/.test(html), 'no maxlength on the reason box');
+  qkFx(); ctx.cQL = [{ rid: 'e', supId: 's1', desc: 'E', qty: 1, uom: 'pcs', cost: 3, cbm: 0, dg: false, dutyPct: 0, markup: -5, mkpSrc: 'belowcost', belowCostReason: '"><img src=x onerror=1>SENTINEL' }]; ctx.rQLT();
+  const tag = (mockEl('qt-lines').innerHTML.match(/<input[^>]*id="ql-mkp-e"[^>]*>/) || [''])[0];
+  assertNotContains(mockEl('qt-lines').innerHTML, '<img src=x', 'reason is escaped in the title (no element injected)'); assertContains(tag, '&quot;'); assertContains(tag, 'Below-cost markup (-5.00%)');
+  qkFx(); ctx.cQL = [{ rid: 'e', supId: 's1', desc: 'E', qty: 1, uom: 'pcs', cost: 3, cbm: 0, dg: false, dutyPct: 0, markup: -5, mkpSrc: 'belowcost', belowCostReason: 'SENTINELREASON' }];
+  const q = await qkSave('Draft'); const doc = ctx.qteCustomerDocHtml(q, {}); assertNotContains(String(doc), 'SENTINELREASON', 'never on the customer document');
+});
+testAsync('SPEC-QTE-008 T-18: AI prompt and user guide describe the new behaviour', async () => {
+  const p = String(ctx.AI_SYSTEM_PROMPT);
+  ['markup on cost', 'Refresh from catalogue', 'below-cost override', 'type CONFIRM', 'there is no admin role', 'Unlink keeps the markup as a typed value', 'below_cost_set', 'do not enter personal data'].forEach(sn => assertContains(p.toLowerCase(), sn.toLowerCase(), 'prompt: ' + sn));
+  assertNotContains(p, 'Refresh cost updates cost and CBM only'); assertNotContains(p, 'unticking blanks the markup so the line inherits');
+  const g = require('fs').readFileSync(require('path').join(__dirname, '..', 'docs', 'user-guide.md'), 'utf8');
+  assertContains(g, 'Refresh from catalogue'); assertContains(g, 'CONFIRM'); assertContains(g, 'below-cost');
+});
+testAsync('SPEC-QTE-008 T-19: Mkp input attributes and titles', async () => {
+  qkFx(); await ctx.qteAddFromCatalogue(['k1']); const rid = ctx.cQL[0].rid; ctx.rQLT();
+  const tagOf = r => (mockEl('qt-lines').innerHTML.match(new RegExp('<input[^>]*id="ql-mkp-' + r + '"[^>]*>')) || [''])[0];
+  let t = tagOf(rid); ['onfocus="qlMarkupFocus', 'onchange="qlMarkupChanged', 'step="any"', 'min="-99.999999"', 'width:84px'].forEach(a => assertContains(t, a));
+  assertContains(t, '33.33% markup = 25.0% margin on price');
+  ctx.cQL[0].markup = undefined; delete ctx.cQL[0].markup; ctx.rQLT(); assertContains(tagOf(rid), 'Enter a markup %, mark it as pass-through, or allow below cost');
+  ctx.cQL[0].markup = -150; ctx.rQLT(); assert(/title="Markup %"/.test(tagOf(rid)), 'non-finite/<=-100 -> plain title');
+  ctx.cQL[0].passThrough = true; ctx.cQL[0].markup = 0; ctx.rQLT(); assertContains(tagOf(rid), 'Blank = inherit quote-level');
+  ctx.cQL[0].markup = 20; ctx.cQL[0].passThrough = false; ctx.cQL[0].mkpSrc = 'manual'; ctx.rQLT(); assertContains(tagOf(rid), 'Typed markup on landed cost: 20.00% markup = 16.7% margin on price.');
+});
+testAsync('SPEC-QTE-008 T-20: hygiene - fmtN guard unchanged, no leaked prompt stub', async () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assertEqual((src.match(/fmtN\(/g) || []).length, 17, 'fmtN( call count');
+  qtFx(); assertEqual(typeof ctx.qteAskMarkup, 'function'); assert(realAskMarkup !== ctx.qteAskMarkup, 'qtFx stubs the dialog');
+  ctx.qteAskMarkup = realAskMarkup;
 });
 
 // ── SUMMARY ────────────────────────────────────────────────────
