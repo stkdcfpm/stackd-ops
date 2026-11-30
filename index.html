@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23B8283A'/><text x='16' y='23' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='21'>S</text></svg>">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
-<title>Stackd Ops v2.9.109</title>
+<title>Stackd Ops v2.9.110</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Rajdhani:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <!-- SPEC-CLOUD-001: vendored @supabase/supabase-js UMD client (per DASH-GAP-001 precedent) — same-origin static file, version-pinned, no auto-update. Only used for Suppliers/Buyers when Cloud Data is configured in Settings. -->
 <script src="vendor/supabase-js-v2.min.js"></script>
@@ -223,7 +223,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 </div>
 
 <div id="app-shell" style="display:none;">
-<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.109</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
+<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.110</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
 <!-- ONBOARDING BANNER -->
 <div id="onboarding-bar" style="display:none;background:var(--ink);border-left:3px solid var(--gold);padding:14px 18px;margin-bottom:14px;position:relative;">
   <button onclick="dismissOnboarding()" style="position:absolute;top:8px;right:10px;background:none;border:none;color:var(--m);font-size:.7rem;cursor:pointer;line-height:1;" title="Skip">&#10005;</button>
@@ -1393,8 +1393,20 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 
       <div style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.109</span>
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.110</span>
           <span style="font-size:.5rem;color:var(--m);">Current release</span>
+        </div>
+        <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
+          <li>Fix: the <strong>P&amp;L report no longer shows a real cost of goods as zero</strong> (<code>REQ/SPEC-INV-004</code>). It used only a stored cost figure that invoices created through the form never get, so those invoices showed cost 0 and gross profit equal to revenue. It now uses the stored figure when it is a positive number, otherwise the live line cost, in both the table and the CSV.</li>
+          <li><strong>Reported gross profit and margin for periods you have already reported may drop.</strong> Use the before/after snippet in the user guide (P&amp;L report section) to see which invoices change before relying on the new numbers.</li>
+          <li>The &ldquo;no COGS data&rdquo; warning now counts invoices with no usable cost, including catalogue-linked invoices it used to miss. The report still prints $ and does not convert currencies.</li>
+        </ul>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.109</span>
+          <span style="font-size:.5rem;color:var(--m);">Previous release</span>
         </div>
         <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
           <li>New: <strong>catalogue-derived markup</strong> (<code>REQ/SPEC-QTE-008</code>) &mdash; a quote line linked to a Line Item now takes its markup from the item: (price &minus; cost) &divide; cost, applied on landed cost. The Markup cell tooltip shows the equivalent margin on price.</li>
@@ -10312,6 +10324,16 @@ function openPLReport() {
   G('ov-pl').classList.add('on');
 }
 
+// REQ-INV-004: the cost of goods the P&L report uses for one invoice. A stored calc_cogs counts only when it is a finite
+// number > 0 ('0', 0, '', null, undefined, non-numeric strings and negatives are all "absent"); otherwise the live
+// calculation. Deliberately NOT iCalc().cogs, whose truthy test keeps a stored string '0' as a real zero (saveInv() writes '0').
+function plInvCogs(inv) {
+  var s = parseFloat(inv.calc_cogs);
+  if (isFinite(s) && s > 0) return s;
+  var live = cInv(inv).cogs;
+  return isFinite(live) ? live : 0;
+}
+
 function renderPLReport() {
   var dim   = (G('pl-dim')  ? G('pl-dim').value  : 'buyer');
   var dfrom = (G('pl-from') ? G('pl-from').value : '');
@@ -10325,10 +10347,7 @@ function renderPLReport() {
     return true;
   });
 
-  var zeroCogs = invs.filter(function(inv){
-    return !(+inv.calc_cogs > 0) &&
-           !(inv.lineItems||[]).some(function(li){ return li.lid && DB.li.find(function(x){ return x.id===li.lid; }); });
-  });
+  var zeroCogs = invs.filter(function(inv){ return !(plInvCogs(inv) > 0); });   // REQ-INV-004: no usable cost, stored or live
   var warnEl = G('pl-warn');
   if (warnEl) {
     if (zeroCogs.length > 0) {
@@ -10354,7 +10373,7 @@ function renderPLReport() {
     var key = groupKey(inv);
     var c   = iCalc(inv);
     if (!groups[key]) groups[key] = { revenue:0, cogs:0, gp:0, np:0 };
-    var cogs = +inv.calc_cogs || 0;
+    var cogs = plInvCogs(inv);
     groups[key].revenue += c.grand;
     groups[key].cogs    += cogs;
     groups[key].gp      += (c.grand - cogs);
@@ -10418,7 +10437,7 @@ function exportPLCSV() {
 
   var groups = {};
   invs.forEach(function(inv){
-    var key=groupKey(inv); var c=iCalc(inv); var cogs=+inv.calc_cogs||0;
+    var key=groupKey(inv); var c=iCalc(inv); var cogs=plInvCogs(inv);
     if (!groups[key]) groups[key]={revenue:0,cogs:0,gp:0,np:0};
     groups[key].revenue+=c.grand; groups[key].cogs+=cogs;
     groups[key].gp+=(c.grand-cogs); groups[key].np+=c.np;
@@ -12929,7 +12948,7 @@ function prevCNDoc(inv) {
 // ── SETTINGS ──────────────────────────────────────────────────
 // ── AI ASSISTANT ───────────────────────────────────────────────
 var AI_SYSTEM_PROMPT = [
-  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.109).',
+  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.110).',
   'You have access to tools that can query the user\'s live portal data (invoices, payments, purchase orders, KPIs). Use them whenever a question is about specific records, balances, or figures — do not guess or say the data is unavailable. Call the appropriate tool, then answer based on the result.',
   'Answer questions about how to use the portal concisely and practically. Refer to tabs, buttons, and fields by their exact names. If something is not covered below, say so clearly.',
   '',
@@ -13196,7 +13215,7 @@ var AI_SYSTEM_PROMPT = [
   'get_invoices and get_payments both accept optional date_from and date_to params (ISO 8601, e.g. "2026-01-01"). Use these to answer period-scoped questions like "revenue in Q1 2026" (date_from: "2026-01-01", date_to: "2026-03-31") or "payments received in May" (date_from: "2026-05-01", date_to: "2026-05-31"). Both params are optional and inclusive. String lexicographic comparison on YYYY-MM-DD format is exact and correct.',
   '',
   '## Reporting panels (v2.9.35)',
-  'Aging Report (Invoices tab → [Aging]) shows outstanding invoices in buckets (Current / 0–30 / 31–60 / 61–90 / 90+ days overdue) with DSO KPI and CSV export. P&L Report (Invoices tab → [P&L]) shows Revenue, COGS, Gross Profit, Net Profit, Margin % by Buyer / Month / Quarter with date range filter and CSV export.',
+  'Aging Report (Invoices tab → [Aging]) shows outstanding invoices in buckets (Current / 0–30 / 31–60 / 61–90 / 90+ days overdue) with DSO KPI and CSV export. P&L Report (Invoices tab → [P&L]) shows Revenue, COGS, Gross Profit, Net Profit, Margin % by Buyer / Month / Quarter with date range filter and CSV export. The P&L report takes each invoice cost of goods from the stored figure when it is a positive number, otherwise from the live line cost; its no-COGS warning counts invoices with no usable cost; it prints $ and does not convert currencies.',
   '',
   '## Entity event log + Invoice edit history (v2.9.36)',
   'DB.events now receives lifecycle events for Invoice (created, status_changed, deleted, unlocked, edited), PO (created, status_changed, deleted), Payment (created, deleted), and Supplier (created, updated, deleted). When a locked invoice is unlocked and then saved, an editHistory[] entry is added to the invoice record capturing: timestamp, reason, actor (always "operator"), and a changes[] array of { field, from, to } for each tracked field that changed. editHistory is preserved in backup/restore. The 2,000-event FIFO cap on DB.events may fill faster on active portals.',
