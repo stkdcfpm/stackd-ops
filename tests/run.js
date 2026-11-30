@@ -7350,6 +7350,16 @@ test('REQ-INV-004 T-13: the AI prompt, the user guide and the changelog describe
   assertContains(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), 'Reported gross profit and margin for periods you have already reported may drop');
 });
 
+test('REQ-INV-004 T-14: absolute multi-invoice sums within one buyer group, using stored calc_* figures (coverage kept from the replaced grouping test)', () => {
+  plFx();
+  ctx.DB.inv = [plInv({ num: 'S1', buyer: 'Apex', calc_grandTotal: '5000', calc_cogs: '3000', calc_netProfit: '2000', calc_margin: '40' }),
+                plInv({ num: 'S2', buyer: 'Apex', calc_grandTotal: '10000', calc_cogs: '6000', calc_netProfit: '4000', calc_margin: '40' }),
+                plInv({ num: 'S3', buyer: 'Beta', calc_grandTotal: '2000', calc_cogs: '500', calc_netProfit: '1500', calc_margin: '75' })];
+  ctx.renderPLReport(); const by = {}; plRows().forEach(r => by[r[0]] = r);
+  assertEqual(plNum(by.Apex[1]), 15000); assertEqual(plNum(by.Apex[2]), 9000); assertEqual(plNum(by.Apex[3]), 6000); assertEqual(plNum(by.Apex[4]), 6000);
+  assertEqual(plNum(by.TOTAL[1]), 17000); assertEqual(plNum(by.TOTAL[2]), 9500); assertEqual(plNum(by.TOTAL[3]), 7500); assertEqual(plNum(by.TOTAL[4]), 7500); plFx();
+});
+
 // ── REQ-RPT-001 G-05: Entity event log ──────────────────────────
 
 test('saveInv creates invoice_created event', function() {
