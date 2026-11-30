@@ -2,7 +2,7 @@
 
 **Status:** v1 — DRAFT, not yet gated. Self-review in §9 is **not** a substitute for `requirements-gate`. Run `node scripts/check-req-citations.js docs/REQ-QTE-007-v1.md` before submission.
 **Type:** Small-to-medium change to the Quote editor and customer-quote document. `index.html` and `tests/run.js` only. **No Supabase migration** (new fields ride inside the existing `lines` jsonb, as `line.markup` already does — to be confirmed by `schema-migration-reviewer` at SPEC).
-**Priority:** revenue-correctness. Found live on a real customer quote (QTE-0003, generated 2026-11-28) whose unit prices equalled the supplier's costs exactly — no margin — and which the app let through without any warning. Outranks `REQ-AI-GAP-013` (parked).
+**Priority:** revenue-correctness. Found live on a real customer quote (QTE-XXXX, generated 2026-11-28) whose unit prices equalled the supplier's costs exactly — no margin — and which the app let through without any warning. Outranks `REQ-AI-GAP-013` (parked).
 **Builds on** `REQ/SPEC-QTE-004` (catalogue-linked quote lines, v2.9.105) and `REQ/SPEC-QTE-005` (customer quote, v2.9.106), `REQ/SPEC-QTE-006` (freight, v2.9.107).
 
 ---
@@ -24,7 +24,7 @@
 5. **Zero-margin warning:** required in its own right, **permissible for pass-through items**.
 
 ### 1.3 Design decisions (mine, for review — change any of them)
-**D1 — Formula: markup on cost, applied on landed.** `markup% = (price − cost) / cost × 100`, both in the Line Item's own currency (`li.cur`), so **no FX rate is needed to derive it** and a currency difference cannot distort it. It is applied to landed cost exactly as the engine already does. This is *markup on cost*, **not** the "margin on price" `liMgn()` shows on the Line Items tab (cost 7.16 / price 9.50 = 32.68% markup = 24.6% margin). The two numbers differ; the editor must say which it is showing. Derived value is stored at **4 dp** so that, when landed equals cost, the quote's unit price reproduces the catalogue price rather than a rounding of it; the grid displays 2 dp.
+**D1 — Formula: markup on cost, applied on landed.** `markup% = (price − cost) / cost × 100`, both in the Line Item's own currency (`li.cur`), so **no FX rate is needed to derive it** and a currency difference cannot distort it. It is applied to landed cost exactly as the engine already does. This is *markup on cost*, **not** the "margin on price" `liMgn()` shows on the Line Items tab (cost 3.00 / price 4.00 = 33.33% markup = 25.0% margin). The two numbers differ; the editor must say which it is showing. Derived value is stored at **4 dp** so that, when landed equals cost, the quote's unit price reproduces the catalogue price rather than a rounding of it; the grid displays 2 dp.
 **D2 — No engine change.** `qteEffectiveMargin()` already prefers `line.markup` over the quote-level value, so the catalogue-derived markup is simply written into `line.markup` at link time with a provenance marker. `cQte()`, `qteSellTotals()` and the customer model need no change for pricing.
 **D3 — Provenance marker `mkpSrc` (`'catalogue'|'prompt'|'manual'|'passthrough'`).** Its absence identifies a **legacy / manually-entered** line, which keeps today's behaviour exactly (blank Mkp = inherit quote-level). This is how decision 4 (existing quotes unchanged) is made structural rather than a promise: nothing is retro-fitted.
 **D4 — "Gate the link AND backstop the save"**, the repo's established shape (`INV-GAP-006`, `LI-002`): a link-time prompt is the primary gate; a save-time check is the enforcement point, because an operator can blank a line's Mkp field directly in the grid after linking.
@@ -59,7 +59,7 @@ In the quote's validation path (`saveQte()`'s existing validation), a line with 
 A per-line **Pass-through** control on the quote grid. Ticking it sets `passThrough: true`, `markup: 0`, `mkpSrc:'passthrough'`, and disables the Mkp field; unticking clears the flag and returns the line to REQ-QTE7-004/006 handling. Pass-through lines are priced at landed with zero markup, need no catalogue price, and are exempt from REQ-QTE7-004/006 and REQ-QTE7-008. The flag appears in the internal costing sheet and the editor; **it never appears on the customer-facing document** (the existing sentinel test T-2 must still pass — a pass-through line prints like any other line).
 
 ### REQ-QTE7-008 — Zero-margin guard on the customer quote
-`qteCustWarnings()` gains a per-line **acknowledge-level** warning (`lvl:'ack'`, the same mechanism the freight warnings use, so Generate is blocked until the operator ticks it) for every row whose **effective markup ≤ 0** (`qteEffectiveMargin()`), **except** `passThrough` lines. It applies to **all** quotes, legacy included — this is how a QTE-0003-shaped quote is caught — and names the line. It does not change any price. A threshold for "low but positive" margin is **out of scope**.
+`qteCustWarnings()` gains a per-line **acknowledge-level** warning (`lvl:'ack'`, the same mechanism the freight warnings use, so Generate is blocked until the operator ticks it) for every row whose **effective markup ≤ 0** (`qteEffectiveMargin()`), **except** `passThrough` lines. It applies to **all** quotes, legacy included — this is how a QTE-XXXX-shaped quote is caught — and names the line. It does not change any price. A threshold for "low but positive" margin is **out of scope**.
 
 ### REQ-QTE7-009 — Existing quotes unchanged
 No migration, backfill or recomputation. A quote saved before this version, and any line without `mkpSrc`, produces **byte-identical** `cQte()` / `qteCustomerModel()` output (asserted by test on a fixed legacy fixture). Only REQ-QTE7-008's warning is new for them.
@@ -81,8 +81,8 @@ Changing the quote-level default markup (15) or its semantics for manual lines; 
 
 | # | Given | When | Then |
 |---|---|---|---|
-| AC-1 | Line Item cost 7.16, price 9.50, cur USD | Link to a quote | `markup` = 32.6816 (4 dp), `mkpSrc:'catalogue'`, `lidPrice` 9.50; grid shows 32.68 |
-| AC-2 | AC-1 line, no freight/duty, freight treatment that leaves landed == cost, `QR.insRate`=0 | `cQte()` | Unit sell = 9.50 (within rounding) |
+| AC-1 | Line Item cost 3.00, price 4.00, cur USD | Link to a quote | `markup` = 33.3333 (4 dp), `mkpSrc:'catalogue'`, `lidPrice` 4.00; grid shows 33.33 |
+| AC-2 | AC-1 line, no freight/duty, freight treatment that leaves landed == cost, `QR.insRate`=0 | `cQte()` | Unit sell = 4.00 (within rounding) |
 | AC-3 | AC-1 line, default insurance, freight/duty entered | `cQte()` | Markup applied on **landed**; sell ≠ catalogue price; engine unchanged |
 | AC-4 | Catalogue item in GBP, quote in USD | Link | Markup identical to the same item in USD (currency-neutral); only `cost` is FX-converted |
 | AC-5 | Item price blank / 0 / cost 0 / price < cost | Link | Prompt appears; **no silent 15%**; Cancel → line not added + toast; valid value → `mkpSrc:'prompt'`; "pass-through" → AC-9 |
@@ -95,7 +95,7 @@ Changing the quote-level default markup (15) or its semantics for manual lines; 
 | AC-10b | Legacy line (no `mkpSrc`) with blank Mkp | `saveQte()` | Saves as today; inherits quote-level |
 | AC-11 | Any non-pass-through row with effective markup ≤ 0 | `qteCustWarnings()` | `ack` warning naming the line; Generate blocked until acknowledged |
 | AC-11b | Pass-through row with markup 0 | `qteCustWarnings()` | No zero-margin warning |
-| AC-11c | A QTE-0003-shaped legacy quote (markup 0, all lines) | Generate customer quote | Warning appears; **price unchanged** |
+| AC-11c | A QTE-XXXX-shaped legacy quote (markup 0, all lines) | Generate customer quote | Warning appears; **price unchanged** |
 | AC-12 | Fixed legacy quote fixture | Before/after this change | `cQte()` and `qteCustomerModel()` output byte-identical |
 | AC-13 | Legacy line round-trips through Cloud refresh | Mapping | `'mkpSrc' in line === false`, `'passThrough' in line === false` (assert the negative) |
 | AC-14 | Unlink a `'catalogue'` line | Unlink | `lid*`/`lidPrice` cleared, `markup` kept, `mkpSrc` removed; a `'manual'` line keeps `mkpSrc` |
@@ -127,7 +127,7 @@ New REQ row in `docs/requirements-tracker.md` and the Notion tracker (aggregate 
 Verified against live code this session: `qteApplyLink()` copies cost only; `qteEffectiveMargin()` prefers `line.markup`; `qteSellTotals()`/`qteCustomerModel()` use `landed × (1+m/100)`; `qf-mkp` defaults to 15; the Line Item form (`lf-c`, `lf-p`, `lf-cur`, …) and `saveLI()` hold `cost`/`price` only; `ql-mkp-<rid>` exists with `min="0"`; quote lines have no pass-through concept; `qteCustWarnings()` has no margin check; `QTE_LINK_KEYS` at `:15271`.
 
 **Not verified / weaknesses I know of:**
-1. **I could not see QTE-0003's stored record**, so *why* it had 0% markup is unproven (candidates: quote-level Markup % set to 0; per-line overrides of 0; or a freight treatment that leaves landed equal to cost). The REQ fixes the product gap and adds the guard regardless of which it was.
+1. **I could not see QTE-XXXX's stored record**, so *why* it had 0% markup is unproven (candidates: quote-level Markup % set to 0; per-line overrides of 0; or a freight treatment that leaves landed equal to cost). The REQ fixes the product gap and adds the guard regardless of which it was.
 2. Whether the new `lines` keys are carried by `FIELD_MAPS.qt` / the Sheets sync (§3, §7c) — not checked.
 3. The 500 cap on the Mkp input vs a high derived markup — handled as "unusable → prompt", not tested against real catalogue data.
 4. D1–D5 are my design choices; the operator's decisions are §1.2 only.

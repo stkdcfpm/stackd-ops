@@ -118,7 +118,7 @@ else if (effMk === 0 && !r.l.passThrough) out.push({ k: 'nm:' + i, lvl: 'ack', t
 ---
 
 ## 4. Test plan (`tests/run.js`)
-**Step 0 (before any code change): capture goldens** by running the *unmodified* app on a fixed legacy quote fixture and recording `cQte()` totals/`lineCalcs` and `qteCustomerModel()` rows/total as **hard-coded literals** in the new tests (T-16). The fixture is a QTE-0003-shaped legacy quote (3 lines, quote markup 0, no line overrides) **and** a normal legacy quote (markup 15, insurance inherited). A test cannot run "before and after"; these literals are the before.
+**Step 0 (before any code change): capture goldens** by running the *unmodified* app on a fixed legacy quote fixture and recording `cQte()` totals/`lineCalcs` and `qteCustomerModel()` rows/total as **hard-coded literals** in the new tests (T-16). The fixture is a QTE-XXXX-shaped legacy quote (3 lines, quote markup 0, no line overrides) **and** a normal legacy quote (markup 15, insurance inherited). A test cannot run "before and after"; these literals are the before.
 
 **Harness hygiene:** every new test that depends on them sets/resets `qf-insRate`, `qf-mkp`, `qf-st` and the pass-through mock input (`ql-pt-<rid>`) itself, in addition to `saveQteSetup()` (`:907`), `qtFx` (`:15094`), `qtForm` (`:15114`). `openQte()` leaves `'0'` in the module-level mock. `qtMirror()` (`:15102`) must be extended to mirror `ql-pt-<rid>` `.checked = !!l.passThrough` (the mock has no `.type`); `qtMirror()` is called before anything that syncs. `testAsync` for any async test. **No existing test is expected to change** (verified by the REQ-gate reviewer on a scratch copy: 1300/1300 after each change); the full suite is re-run after every step.
 
@@ -127,7 +127,7 @@ else if (effMk === 0 && !r.l.passThrough) out.push({ k: 'nm:' + i, lvl: 'ack', t
 | T-1 | 1 | Quote markup 0, no overrides: `qteCustWarnings` returns `nm:0`.. each `lvl:'ack'`; `qteCustBlocked` true until acknowledged (`_qdocAcks[q.id+'\|nm:0']`), then false |
 | T-2 | 2 | Line `passThrough:true`, markup 0 → no `nm:` for it; an unflagged sibling still gets `nm:` |
 | T-3 | 3 | `markup:-10` line → `bc:i`, no `nm:`; flagged negative line → still `bc:i` |
-| T-4 | 4 | QTE-0003-shaped fixture: one `nm:` per line, `qteCustomerModel` rows/total **equal the pinned literals** |
+| T-4 | 4 | QTE-XXXX-shaped fixture: one `nm:` per line, `qteCustomerModel` rows/total **equal the pinned literals** |
 | T-5 | 5 | Legacy explicit-0 line warns; `qlPassThrough` tick then re-save → warning gone |
 | T-5b | — | Positive markup → no new warning; `markup:NaN`/non-numeric → neither branch |
 | T-5c | — | Cost-0 + markup-0 line yields both `nc:` and `nm:`; all new keys distinct from the existing key list |
