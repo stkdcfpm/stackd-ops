@@ -15638,6 +15638,7 @@ async function qteLinkExisting(rid, liId) {
   var l = qlLine(rid), li = DB.li.find(function(x){ return x.id === liId; });
   if (!l || !li) return;
   var exMk = (l.passThrough || l.markup === undefined) ? undefined : +l.markup;
+  if (exMk !== undefined && !isFinite(exMk)) exMk = undefined;   // a non-numeric kept markup is treated as none
   if (exMk > 500) { toast('Markup above 500%'); return; }
   if (exMk <= -100) { toast('Markup must be above -100%'); return; }
   var nonDefault = (l.desc||'').trim() !== '' || (l.supId||'') !== '' || (+l.cost||0) > 0 || (+l.cbm||0) > 0 || !!l.dg;
