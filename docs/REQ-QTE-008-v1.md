@@ -22,8 +22,8 @@
 6. **Stale catalogue prices:** a drift notice plus a manual Refresh — never automatic. **Linked lines cannot be saved with a blank markup; legacy and plain manual lines keep blank-means-inherit.**
 
 ### 1.3 Design decisions
-**D1 — Formula: `markup% = (price − cost) / cost × 100`, applied on landed.** Both values are in the Line Item's own currency (`li.cur`), so **no FX rate is needed to derive it**. It is markup on cost, **not** the margin-on-price `liMgn()` shows on the Line Items tab (cost 7.16 / price 9.50 → 32.68% markup = 24.6% margin); the editor labels which it shows.
-**D2 — Precision (resolves B1): the derived markup is stored at 6 dp and displayed from the same stored value — there is no separate "2 dp display".** `rQLT()` renders the Mkp input from the raw `l.markup` (`index.html:15529`) and `syncQLFromDOM()` writes it straight back on every re-render, add, remove and link (`index.html:15295-15303`); a rounded display value would therefore be written back over the stored value and destroy the precision. So the input shows the stored value as is, `step` becomes `any` (the current `step="0.5"` would flag a derived 32.681564 as `:invalid`), and a `title` shows the human 2 dp figure and the margin-on-price equivalent. 6 dp bounds the unit-price error to ~5×10⁻⁹ relative, which stays inside the document's printed 4 dp up to a unit price of about 10,000; above that the document can differ from the catalogue price by a rounding amount, which this REQ accepts and states.
+**D1 — Formula: `markup% = (price − cost) / cost × 100`, applied on landed.** Both values are in the Line Item's own currency (`li.cur`), so **no FX rate is needed to derive it**. It is markup on cost, **not** the margin-on-price `liMgn()` shows on the Line Items tab (cost 3.00 / price 4.00 → 33.33% markup = 25.0% margin); the editor labels which it shows.
+**D2 — Precision (resolves B1): the derived markup is stored at 6 dp and displayed from the same stored value — there is no separate "2 dp display".** `rQLT()` renders the Mkp input from the raw `l.markup` (`index.html:15529`) and `syncQLFromDOM()` writes it straight back on every re-render, add, remove and link (`index.html:15295-15303`); a rounded display value would therefore be written back over the stored value and destroy the precision. So the input shows the stored value as is, `step` becomes `any` (the current `step="0.5"` would flag a derived 33.333333 as `:invalid`), and a `title` shows the human 2 dp figure and the margin-on-price equivalent. 6 dp bounds the unit-price error to ~5×10⁻⁹ relative, which stays inside the document's printed 4 dp up to a unit price of about 10,000; above that the document can differ from the catalogue price by a rounding amount, which this REQ accepts and states.
 **D3 — Provenance `mkpSrc` ∈ {`'catalogue'`, `'prompt'`, `'manual'`, `'belowcost'`} (resolves B3).** Its **absence** identifies a line that predates this feature or was never linked/prompted — such a line keeps today's behaviour exactly (blank Mkp = inherit quote-level). It is stamped **only** by this feature's flows, and **never** by typing on a line that has no `mkpSrc` and no `lid`: typing a markup into a plain unlinked line does **not** stamp it (so it can still be blanked back to inherit). Typing on a line that already has `lid` or `mkpSrc` stamps `'manual'`. Clearing the field on such a line is an error at save (REQ-QTE8-006), not a stamp.
 **D4 — "Gate the link AND backstop the save"** (the repo's `INV-GAP-006`/`LI-002` shape): a link-time prompt is the primary gate; `saveQte()` is the enforcement point, because the grid's Mkp can be edited directly after linking.
 **D5 — Below-cost is a separate, explicit, logged state**, using the app's existing deliberate-action pattern (`ordAdminOverride()`: type `CONFIRM`, non-blank reason, a logged event — `index.html:3610`). **There is no admin role in this app**; this is a deliberate-action gate, not access control, and any operator can complete it.
@@ -96,9 +96,9 @@ Changing the quote-level default markup (15) or its meaning for manual lines; re
 
 | # | Given | When | Then |
 |---|---|---|---|
-| AC-1 | Line Item cost 7.16, price 9.50, USD | Link | `markup` = 32.681564 (6 dp), `mkpSrc:'catalogue'`, `lidPrice` 9.50; the input shows the stored value; `title` shows 32.68% markup / 24.6% margin |
+| AC-1 | Line Item cost 3.00, price 4.00, USD | Link | `markup` = 33.333333 (6 dp), `mkpSrc:'catalogue'`, `lidPrice` 4.00; the input shows the stored value; `title` shows 33.33% markup / 25.0% margin |
 | AC-1b | AC-1, then `syncQLFromDOM()` (any add/remove/re-render) | Sync | Stored `markup` unchanged (no rounding round trip) |
-| AC-2 | AC-1 line, no freight/duty/CBM, quote insurance `0` | `cQte()` | Unit sell = 9.50 within rounding |
+| AC-2 | AC-1 line, no freight/duty/CBM, quote insurance `0` | `cQte()` | Unit sell = 4.00 within rounding |
 | AC-3 | AC-1 line, freight/duty/insurance entered | `cQte()` | Markup applied on **landed**; sell ≠ catalogue price |
 | AC-4 | GBP catalogue item, USD quote | Link | Same markup as the same item in USD; only cost is FX-converted |
 | AC-5 | Link-existing, line already has typed markup 20 | `qteLinkExisting()` | Markup stays 20, `mkpSrc:'manual'`; existing test still passes |
@@ -106,7 +106,7 @@ Changing the quote-level default markup (15) or its meaning for manual lines; re
 | AC-6 | Price blank/0, cost blank/0, or derived markup > 500 | Link | `qteAskMarkup()` prompt; **no silent 15%**; Cancel → not added + toast; value → `'prompt'`; pass-through → flag |
 | AC-6b | Price 0 | Prompt | Below-cost option **not** offered |
 | AC-6c | Batch of 3, 2 unusable | Link | One prompt per unusable item |
-| AC-7 | Price 6.00 < cost 7.16 | Link | Prompt includes **Allow below cost** |
+| AC-7 | Price 2.50 < cost 3.00 | Link | Prompt includes **Allow below cost** |
 | AC-7b | Below-cost chosen without exact `CONFIRM`, or blank reason | Submit | Refused; nothing applied |
 | AC-7c | With `CONFIRM` + reason | Submit | Negative markup, `'belowcost'`, `belowCostReason` stored; sell = catalogue price on landed |
 | AC-7d | Operator types `-12.5` (keystroke by keystroke) | Typing, then `change` | **One** prompt, on change; cancel restores the previous value; `mkpSrc` unchanged meanwhile |

@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23B8283A'/><text x='16' y='23' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='21'>S</text></svg>">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
-<title>Stackd Ops v2.9.108</title>
+<title>Stackd Ops v2.9.109</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Rajdhani:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <!-- SPEC-CLOUD-001: vendored @supabase/supabase-js UMD client (per DASH-GAP-001 precedent) — same-origin static file, version-pinned, no auto-update. Only used for Suppliers/Buyers when Cloud Data is configured in Settings. -->
 <script src="vendor/supabase-js-v2.min.js"></script>
@@ -223,7 +223,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 </div>
 
 <div id="app-shell" style="display:none;">
-<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.108</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
+<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.109</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
 <!-- ONBOARDING BANNER -->
 <div id="onboarding-bar" style="display:none;background:var(--ink);border-left:3px solid var(--gold);padding:14px 18px;margin-bottom:14px;position:relative;">
   <button onclick="dismissOnboarding()" style="position:absolute;top:8px;right:10px;background:none;border:none;color:var(--m);font-size:.7rem;cursor:pointer;line-height:1;" title="Skip">&#10005;</button>
@@ -714,7 +714,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
     <div class="card">
       <div class="ct">Privacy &amp; Data</div>
       <p style="font-size:.48rem;color:var(--m);margin-bottom:6px;">&#9432; <strong>Buyers data</strong> — Buyer records (company name, contact name, email, phone, address) are stored locally in your browser (key: <code>st_buy</code>). <strong>Legal basis:</strong> UK GDPR Art.&nbsp;6(1)(b) — contract performance (invoicing); Art.&nbsp;6(1)(c) — legal obligation (HMRC 6-year financial record retention, Companies Act 2006 s.388, VAT Notice 700/21 s.19). <strong>Retention:</strong> no automated expiry; retain for the business relationship duration and minimum 6 years thereafter. Buyer data is included in JSON backup exports — secure exported files. No external transmission in this version (Sheets sync deferred to v3.0).</p>
-      <p style="font-size:.48rem;color:var(--m);margin-bottom:6px;">&#9432; <strong>Activity event log</strong> — Stackd Ops records operational events (contact created, status changes, quote conversions) in a local activity log (<code>st_ev</code>). Event records contain entity IDs and action descriptions only — no personal names. The log is capped at 2,000 entries (FIFO); oldest entries are dropped automatically. This data is local-only, included in your JSON backup, and never transmitted externally. Legal basis: Art.6(1)(f) legitimate interests in operating the trade portal.</p>
+      <p style="font-size:.48rem;color:var(--m);margin-bottom:6px;">&#9432; <strong>Activity event log</strong> — Stackd Ops records operational events (contact created, status changes, quote conversions) in a local activity log (<code>st_ev</code>). Event records contain entity IDs and action descriptions; a below-cost quote reason is operator-entered text (do not enter personal data) and is also stored in the quote lines and synced when Cloud Data is configured. The log is capped at 2,000 entries (FIFO); oldest entries are dropped automatically. This data is local-only, included in your JSON backup, and never transmitted externally. Legal basis: Art.6(1)(f) legitimate interests in operating the trade portal.</p>
     </div>
     <div class="card">
       <div class="ct">Demo Mode</div>
@@ -1393,8 +1393,22 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 
       <div style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.108</span>
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.109</span>
           <span style="font-size:.5rem;color:var(--m);">Current release</span>
+        </div>
+        <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
+          <li>New: <strong>catalogue-derived markup</strong> (<code>REQ/SPEC-QTE-008</code>) &mdash; a quote line linked to a Line Item now takes its markup from the item: (price &minus; cost) &divide; cost, applied on landed cost. The Markup cell tooltip shows the equivalent margin on price.</li>
+          <li>An item with no cost, no usable selling price, or a markup above 500% <strong>asks you</strong> for a markup (or Pass-through) instead of silently using the quote-level default.</li>
+          <li><strong>Below cost needs a deliberate override</strong>: type CONFIRM and give a reason (200 characters, no personal data). A typed negative markup goes through the same step. The reason is stored with the quote and logged.</li>
+          <li><strong>Refresh from catalogue</strong> re-derives a catalogue-derived markup; a typed markup is never changed. An amber badge also shows when the catalogue <strong>price</strong> changed. <strong>Unlink</strong> keeps the markup as a typed value and never changes a price.</li>
+          <li>Unticking Pass-through on a linked line re-derives its markup from the catalogue snapshot. Below-cost lines are never queued as catalogue promotion candidates.</li>
+        </ul>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.108</span>
+          <span style="font-size:.5rem;color:var(--m);">Previous release</span>
         </div>
         <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
           <li>New: <strong>quote pricing safety net</strong> (<code>REQ/SPEC-QTE-007</code>) &mdash; built after a real customer quote was generated priced at the supplier&rsquo;s cost, with no margin and no warning.</li>
@@ -3120,6 +3134,26 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
       <p id="qrate-msg" style="font-size:.6rem;color:var(--m);margin-bottom:10px;"></p>
       <input type="number" id="qrate-in" step="any" min="0" style="width:100%;box-sizing:border-box;">
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button class="btn btn-g" onclick="qteRateCancel()">Cancel</button><button class="btn btn-s" onclick="qteRateOk()">Use this rate</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ov-qmk" onclick="if(event.target===this)qmkCancel()">
+  <div class="modal" style="max-width:480px;">
+    <div class="mh"><h2 id="qmk-title">Markup needed</h2><button class="mx" onclick="qmkCancel()">&#215;</button></div>
+    <div class="mb">
+      <p id="qmk-item" style="font-size:.62rem;font-weight:700;margin-bottom:4px;"></p>
+      <p id="qmk-why" style="font-size:.6rem;color:var(--m);margin-bottom:10px;"></p>
+      <input type="number" id="qmk-val" step="any" placeholder="Markup % on cost" style="width:100%;box-sizing:border-box;">
+      <p id="qmk-err" style="font-size:.58rem;color:#b00020;margin:6px 0 0;min-height:1em;"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap;"><button class="btn btn-g" id="qmk-bcancel" onclick="qmkCancel()">Cancel</button><button class="btn btn-g" id="qmk-bpt" onclick="qmkPass()">Mark as pass-through</button><button class="btn btn-s" id="qmk-bval" onclick="qmkValue()">Use this markup</button></div>
+      <div id="qmk-below" style="display:none;border-top:1px solid var(--b);margin-top:12px;padding-top:10px;">
+        <p style="font-size:.58rem;margin-bottom:6px;">Allow below cost: type <b>CONFIRM</b> and give a reason.</p>
+        <input type="text" id="qmk-confirm" placeholder="CONFIRM" style="width:100%;box-sizing:border-box;margin-bottom:6px;">
+        <textarea id="qmk-reason" rows="2" oninput="qmkCount()" placeholder="Reason" style="width:100%;box-sizing:border-box;"></textarea>
+        <div style="display:flex;justify-content:space-between;font-size:.5rem;color:var(--m);"><span>Do not enter personal data &mdash; this reason is stored with the quote, synced to Cloud Data when configured, and written to the local event log.</span><span id="qmk-count">0 / 200</span></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px;"><button class="btn btn-d" id="qmk-bbelow" onclick="qmkBelow()">Allow below cost</button></div>
+      </div>
     </div>
   </div>
 </div>
@@ -12895,7 +12929,7 @@ function prevCNDoc(inv) {
 // ── SETTINGS ──────────────────────────────────────────────────
 // ── AI ASSISTANT ───────────────────────────────────────────────
 var AI_SYSTEM_PROMPT = [
-  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.108).',
+  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.109).',
   'You have access to tools that can query the user\'s live portal data (invoices, payments, purchase orders, KPIs). Use them whenever a question is about specific records, balances, or figures — do not guess or say the data is unavailable. Call the appropriate tool, then answer based on the result.',
   'Answer questions about how to use the portal concisely and practically. Refer to tabs, buttons, and fields by their exact names. If something is not covered below, say so clearly.',
   '',
@@ -12933,13 +12967,13 @@ var AI_SYSTEM_PROMPT = [
   '## Quotes',
   'Quotes tab → + New Quote. Format: QTE-001, QTE-002 etc.',
   'Header fields: Client, Date, Valid Until, Freight Mode (LCL / FCL 20GP / FCL 40HQ), Markup %, Currency, Status (Draft / Sent / Accepted / Declined / Expired).',
-  'Quote lines from the catalogue: on the Quotes tab, click Add from Catalogue (or Link on an existing line) to pull in a Line Item. Supplier, description, UOM, DG, cost and CBM fill in automatically. Cost is converted to USD and treated as a line total, so it scales with quantity until you type a cost yourself; CBM scales the same way from the item dimensions. USD, GBP and BBD items convert at the stored rates; any other currency asks you for a USD rate, which is recorded on the line. A cost snapshot is kept, and an amber badge shows when the catalogue cost has changed since the quote was built. Refresh cost updates cost and CBM only, not supplier, description, UOM or DG. Duty % stays manual. Unlink returns a line to a plain typed line.',
+  'Quote lines from the catalogue: on the Quotes tab, click Add from Catalogue (or Link on an existing line) to pull in a Line Item. Supplier, description, UOM, DG, cost and CBM fill in automatically. Cost is converted to USD and treated as a line total, so it scales with quantity until you type a cost yourself; CBM scales the same way from the item dimensions. USD, GBP and BBD items convert at the stored rates; any other currency asks you for a USD rate, which is recorded on the line. A cost snapshot is kept, and an amber badge shows when the catalogue cost has changed since the quote was built. Linking also brings the catalogue markup on cost ((price minus cost) divided by cost, applied on the landed cost; this is not the margin on price shown on the Line Items tab): the line shows it in the Markup cell, with a tooltip giving the equivalent margin on price. If the item has no cost or no usable selling price, or the price gives a markup above 500%, a dialog asks for a markup, offers Mark as pass-through, or cancels. If the catalogue price is below cost, or a negative markup is typed, the line is only allowed with the below-cost override: type CONFIRM and give a reason of up to 200 characters; there is no admin role, and the reason must not contain personal data. A markup you type yourself is kept as a typed value. Refresh from catalogue updates cost, CBM and the snapshot and re-derives a catalogue-derived markup, but never changes a typed markup, nor the supplier, description, UOM or DG. An amber badge also shows when the catalogue price changed since quoting (the markup is not changed automatically). Duty % stays manual. Unlink keeps the markup as a typed value and never changes a price.',
   'Customer quote: in Quotes, the Customer quote button (in the quote modal or on each list row) opens a pre-send dialog and then a buyer-facing QUOTATION with a selling price per line, any origin / destination / handling charges as separate lines, a total, an optional price basis line and optional terms. By default international freight, insurance and import duty are inside the line prices. Each quote has a Freight in the customer quote setting: Included in line prices (the default), Shown as a separate line (the document then prints a Freight row, labelled Freight (estimate) until the operator types a freight amount; insurance and the DG surcharge travel with the freight, passed through at cost with no markup, and the pre-send dialog asks for a tick on an estimate), or Not included for ex-works or FOB quotes (no freight row and no Shipping line). Quotes created by the AI assistant are always Included in line prices. It never shows supplier, cost, duty or markup. The older Preview is now the Internal costing sheet and must not be sent to a client. Quote terms and price basis are set in Settings and can be edited for one document in the dialog. The document is generated from the saved quote and is not stored, so keep a copy of each PDF you send.',
   'Line items: Product description, Supplier (from catalogue), Qty, UOM, Cost (a USD line total, not per unit), CBM, DG flag (Y/N), Duty %.',
   'Rate engine: calculates freight, DG surcharge, insurance, duty, and total landed cost per line automatically. Rates are configured in Settings → Rates & FX.',
   'Overhead charges (Origin Charges, Dest Charges, FPM Admin — v2.9.68, REQ/SPEC-QTE-002): three fixed dollar amounts added to every quote\'s total, unmarked-up (added at cost, never scaled by margin). Global defaults are set in Settings → Rates & FX; each quote can override any of the three individually — three optional fields on the quote form (blank = inherit the current global default, any typed number including 0 = override just this quote). An overridden quote is unaffected by later changes to the global default for that specific field; an un-overridden quote keeps tracking the global default live. Setting a field to 0 removes that charge from just that one quote.',
   'Insurance Rate % override (v2.9.89, REQ/SPEC-QTE-003): insurance (default 0.5% of cost+freight per line, set in Settings → Rates & FX) is editable per quote AND per line, the same two-tier cascade as Margin %. The quote form has an "Insurance % Override" field (blank = inherit the global default). Each line in the editor grid also has its own "Ins %" field (blank = inherit the quote-level value, which itself may be inheriting the global default) — a line-level value always wins over the quote-level value. The editor grid and the PDF preview both show the computed Insurance $ amount as its own column/row, separate from Landed, so it is never a silent, unexplained jump between Cost and Landed. Since v2.9.108 a NEW quote starts with the Insurance % Override at 0, so a new quote adds no insurance unless a rate is entered; existing quotes are unchanged, and clearing the field means use the global rate.',
-  'Quote pricing safety net (v2.9.108, REQ/SPEC-QTE-007): the customer quote dialog now asks the operator to acknowledge any line with no margin (markup exactly 0) or priced below cost before Generate is enabled; it never changes a price and applies to every quote including old ones. Each quote line has a Pass-through checkbox in its Markup cell, for a cost passed on at cost such as customs or fees: ticking it sets the line markup to 0 and exempts the line from the no-margin acknowledgement (not from the below-cost one); unticking blanks the markup so the line inherits the quote-level markup again. Pass-through lines are never queued as catalogue promotion candidates and the flag never prints on the customer document (the internal costing sheet shows it). A blank quote-level Markup % is now an error when saving, so enter 0 if none is intended. If asked why a quote shows prices equal to supplier cost, check the quote-level Markup %, any per-line Markup overrides, and the freight treatment; the AI create_quote action and RFQ-derived lines have no catalogue margin and use the quote-level markup.',
+  'Quote pricing safety net (v2.9.108, REQ/SPEC-QTE-007): the customer quote dialog now asks the operator to acknowledge any line with no margin (markup exactly 0) or priced below cost before Generate is enabled; it never changes a price and applies to every quote including old ones. Each quote line has a Pass-through checkbox in its Markup cell, for a cost passed on at cost such as customs or fees: ticking it sets the line markup to 0 and exempts the line from the no-margin acknowledgement (not from the below-cost one); unticking a line linked under v2.9.109 re-derives its markup from the catalogue snapshot (or leaves it blank, and saving asks for a value), while a plain line goes back to inheriting the quote-level markup. Pass-through lines are never queued as catalogue promotion candidates and the flag never prints on the customer document (the internal costing sheet shows it). A blank quote-level Markup % is now an error when saving, so enter 0 if none is intended. If asked why a quote shows prices equal to supplier cost, check the quote-level Markup %, any per-line Markup overrides, and the freight treatment; the AI create_quote action and RFQ-derived lines have no catalogue margin and use the quote-level markup.',
   'FX conversion: sell price shown in both USD and GBP using the configured GBP/USD rate.',
   'Quote line price versioning: each quote line retains its price history. Click the clock icon on a quote line to view previous versions. A new version is created on save only when cost, duty %, insurance % or markup % has changed.',
   'Convert to PO: only available when quote status is Accepted. Set the status dropdown to Accepted — the Convert to PO button appears automatically. Clicking it creates one PO per distinct supplier on the quote\'s lines (v2.9.44 — fixes PO-GAP-001, which previously misattributed every line to the first supplier on a multi-supplier quote); the quote modal title then shows a "PO RAISED" badge and the button is hidden. Each PO carries the Quote ID for traceability; PO numbers get a -1/-2 suffix when a quote splits across multiple suppliers.',
@@ -13135,8 +13169,8 @@ var AI_SYSTEM_PROMPT = [
   '',
   '## Activity Event Log (DB.events)',
   'DB.events is a local-only array of operational event records stored in localStorage key st_ev. It is NOT synced to Google Sheets and is never transmitted externally.',
-  'Each event record contains: id (unique), ts (ISO 8601 timestamp), entityType (e.g. contact), entityId (ID of the affected entity), verb (created/updated/status_changed/note_added/deleted/converted), summary (plain operational text — no personal names), actor (user or system).',
-  'Events are written by logEv() whenever a contact is created, edited, has its status changed, has a note added, is deleted, is linked/unlinked to a supplier, or is converted via quote creation. Supplier events (created, updated, deleted) are also logged, as are Invoice, Purchase Order, Payment, Buyer, and Order Request stage-override events — logEv() coverage is not contact-only.',
+  'Each event record contains: id (unique), ts (ISO 8601 timestamp), entityType (e.g. contact), entityId (ID of the affected entity), verb (created/updated/status_changed/note_added/deleted/converted), summary (operational text; a below-cost reason is operator-entered free text, so do not enter personal data), actor (user or system).',
+  'A below_cost_set event (entityType quote) is written when a quote is saved with a below-cost markup on a line; its summary contains the operator-entered reason, so do not enter personal data there, and the same reason is also stored in the quote lines and synced to Cloud Data when that is configured. Events are written by logEv() whenever a contact is created, edited, has its status changed, has a note added, is deleted, is linked/unlinked to a supplier, or is converted via quote creation. Supplier events (created, updated, deleted) are also logged, as are Invoice, Purchase Order, Payment, Buyer, and Order Request stage-override events — logEv() coverage is not contact-only.',
   'To view contact activity: open or edit a Contact → click the "Activity" header to expand the accordion. Shows the most recent 50 events for that contact, newest first, in YYYY-MM-DD format.',
   'Supplier modal also has an Activity accordion but always shows "No activity recorded." — supplier events are not yet emitted.',
   'Supplier→Contact link: each contact record has a supplierId (string or null) and role (supplier_contact or empty). A contact may be linked to at most one supplier at a time. When editing a supplier, a "Contacts" sub-panel appears showing all linked contacts with an Unlink button each. "+ Link Contact" opens a prompt-based picker showing contacts not yet linked to another supplier. "+ New Contact" opens the Contact modal with the Supplier dropdown pre-filled. Contacts already linked to a different supplier are excluded from the picker. The Contacts list table shows a Supplier column with the linked supplier name (or — if none). Deleting a supplier nulls supplierId on all previously linked contacts before the async delete. supplierId and role are not synced to Google Sheets (omitted by mapRec()).',
@@ -15193,7 +15227,7 @@ function editQte(id) {
   var q = DB.qt.find(function(x){ return x.id === id; });
   if (!q) return;
   EI.qt = id;
-  cQL = (q.lines || []).map(function(l){ return Object.assign({}, l); });
+  cQL = (q.lines || []).map(function(l){ var c = Object.assign({}, l); if (c.markup !== undefined && c.markup !== null && c.markup !== '' && +c.markup < 0) c.markupLoaded = +c.markup; return c; });   // REQ-QTE-008: a loaded negative is grandfathered; transient, never persisted
   G('qt-title').innerHTML = 'Edit Quote' + ((q.linkedPOIds && q.linkedPOIds.length) ? ' <span style="background:var(--gold);color:#333;font-size:.48rem;padding:2px 8px;border-radius:2px;font-weight:700;letter-spacing:.05em;vertical-align:middle;">PO RAISED</span>' : '');
   G('qf-num').value = q.num || '';
   G('qf-client').value = q.client || '';
@@ -15269,6 +15303,31 @@ function qteIsLinked(l) {
   return !!(l && l.lid) && l.lidUnitUSD !== '' && l.lidUnitUSD !== null && l.lidUnitUSD !== undefined && isFinite(+l.lidUnitUSD)
       && isFinite(+l.lidRate) && +l.lidRate > 0;
 }
+// ── REQ/SPEC-QTE-008 (v2.9.109): catalogue-derived markup on cost ──
+// markup on cost; classification on integer thousandths (D1). Returns {kind, markup?}
+function qteDeriveMarkup(li) {
+  var c = +li.cost || 0, p = +li.price || 0;
+  if (!(c > 0)) return { kind: 'nocost' };
+  if (!(p > 0)) return { kind: 'noprice' };
+  var cm = liHistMilli(c), pm = liHistMilli(p);
+  if (pm < cm) { var raw = (p - c) / c * 100; return raw < -99.9999995 ? { kind: 'noprice' } : { kind: 'below', markup: qteR6(raw) }; }   // a raw markup that would round to -100 means the price is effectively 0: treated as no price
+  var mk = (pm === cm) ? 0 : qteR6((p - c) / c * 100);
+  return mk > 500 ? { kind: 'over500', markup: mk } : { kind: 'ok', markup: mk };
+}
+// the same, from a line's own snapshot (lidCost, lidPrice: both in the catalogue's currency, no FX)
+function qteDeriveFromSnapshot(l) { return qteDeriveMarkup({ cost: l.lidCost, price: l.lidPrice }); }
+// a line governed by this feature
+function qteGoverned(l) { return !l.passThrough && !!(l.mkpSrc || (qteIsLinked(l) && l.lidPrice !== undefined)); }
+// dialog value rule: ROUND FIRST, then classify. {ok:true, value} | {ok:false, why:'neg'|'zero'|'over'|'nan'}
+function qteMarkupValueCheck(v) {
+  v = +v; if (!isFinite(v)) return { ok: false, why: 'nan' };
+  var r = qteR6(v);
+  if (r < 0) return { ok: false, why: 'neg' }; if (r === 0) return { ok: false, why: 'zero' }; if (r > 500) return { ok: false, why: 'over' };
+  return { ok: true, value: r };
+}
+function qteReasonCheck(r) { r = String(r == null ? '' : r).trim(); return (r !== '' && r.length <= 200) ? { ok: true, value: r } : { ok: false, why: r === '' ? 'blank' : 'long' }; }
+function qteBelowCostSummary(num, n, rid, markup, reason) { return 'Below-cost markup set on ' + num + ' line ' + n + ' [' + rid + '] (' + markup + '%) — reason: ' + reason; }
+function qteBelowCostKey(sum, rid) { var t = '[' + rid + '] ', i = String(sum).indexOf(t); return i < 0 ? String(sum) : String(sum).slice(i + t.length); }   // value + reason only, cut at THIS line's own [rid] tag
 // USD per 1 unit of the catalogue currency from STORED rates, or null if not convertible from them.
 // A zero/unset stored rate falls back to QR_DEFAULTS exactly as toGBP()/fromGBP() do.
 function qteStoredRate(cur) {
@@ -15284,10 +15343,10 @@ function qteUnitCbm(li) {
   var d = li && li.dims;
   return (d && +d.l > 0 && +d.w > 0 && +d.h > 0) ? (+d.l * +d.w * +d.h) / 1000000 : null;
 }
-var QTE_LINK_KEYS = ['lid','lidCost','lidCur','lidRate','lidRateSrc','lidUnitUSD','lidAt','lidUnitCBM','costManual','cbmManual'];
+var QTE_LINK_KEYS = ['lid','lidCost','lidPrice','lidCur','lidRate','lidRateSrc','lidUnitUSD','lidAt','lidUnitCBM','costManual','cbmManual'];
 // REQ/SPEC-QTE-007: per-line markup-intent keys. A SEPARATE list from QTE_LINK_KEYS on purpose: qteUnlink() deletes every key in
 // QTE_LINK_KEYS, and a pass-through choice must survive unlinking. REQ-QTE-008 extends this list.
-var QTE_MKP_KEYS = ['passThrough'];
+var QTE_MKP_KEYS = ['passThrough','mkpSrc','belowCostReason'];
 // Applies a link to a cQL entry IN PLACE. snapshotOnly (Refresh) updates cost, CBM and the snapshot but never
 // overwrites the supplier/description/UOM/DG the operator may have edited.
 function qteApplyLink(l, li, qty, rate, src, snapshotOnly) {
@@ -15302,6 +15361,7 @@ function qteApplyLink(l, li, qty, rate, src, snapshotOnly) {
   l.cost = qteR4(unitUSD * q);
   l.cbm = unitCbm !== null ? qteR6(unitCbm * q) : 0;
   l.lid = li.id; l.lidCost = +li.cost || 0; l.lidCur = qteNormCur(li.cur);
+  if (!snapshotOnly || l.lidPrice !== undefined) l.lidPrice = +li.price || 0;   // REQ-QTE-008 pair rule: a legacy linked line never gains it on Refresh
   l.lidRate = rate; l.lidRateSrc = src; l.lidUnitUSD = unitUSD; l.lidAt = new Date().toISOString();
   if (unitCbm !== null) l.lidUnitCBM = unitCbm; else delete l.lidUnitCBM;
   delete l.costManual;
@@ -15331,9 +15391,44 @@ function qlPassThrough(rid) {
   syncQLFromDOM();                                  // other lines' typed values survive the re-render (the old addQteLine() bug class)
   var l = qlLine(rid); if (!l) return;
   var cb = G('ql-pt-' + rid);
-  if (cb && cb.checked) { l.passThrough = true; l.markup = 0; }
-  else { delete l.passThrough; delete l.markup; }   // delete AFTER the sync, or the still-'0' DOM value would be read back as an explicit 0
+  if (cb && cb.checked) { l.passThrough = true; l.markup = 0; delete l.mkpSrc; delete l.belowCostReason; }   // REQ-QTE-008: lidPrice is kept
+  else {
+    delete l.passThrough; delete l.markup;   // delete AFTER the sync, or the still-'0' DOM value would be read back as an explicit 0
+    if (qteIsLinked(l) && l.lidPrice !== undefined) {   // REQ-QTE-008: a post-feature linked line re-derives synchronously from its snapshot
+      var d = qteDeriveFromSnapshot(l);
+      if (d.kind === 'ok') { l.markup = d.markup; l.mkpSrc = 'catalogue'; }   // else blank; vQte() blocks the save
+    }
+  }
   rQLT(); calcQte();
+}
+// ── REQ/SPEC-QTE-008: Mkp input handlers ──
+var MSG_MK = 'Enter a markup %, mark it as pass-through, or allow below cost';
+function qlMarkupFocus(rid) { var l = qlLine(rid); if (l) l._mkBefore = String(qlFld(rid, 'mkp')); }   // transient; saveQte()'s whitelist literal drops it
+function qlMarkupRestore(rid, before) {                                                               // `before` is captured at handler START, never read back from cQL after a sync
+  var l = qlLine(rid); if (!l) return; var inp = G('ql-mkp-' + rid); if (inp) inp.value = before;      // write the DOM input FIRST (syncQLFromDOM reads the DOM)
+  if (before === '') delete l.markup; else l.markup = +before; l._mkBefore = String(before); calcQte();
+}
+async function qlMarkupChanged(rid) {
+  var l = qlLine(rid); if (!l) return;
+  var before = (l._mkBefore !== undefined) ? l._mkBefore : (l.markup === undefined ? '' : String(l.markup));   // the PRE-EDIT value: captured BEFORE any sync or await
+  var raw = String(qlFld(rid, 'mkp')), gov = qteGoverned(l), name = l.desc || 'this line';
+  if (raw === '') { if (gov) { toast(MSG_MK); qlMarkupRestore(rid, before); } else { syncQLFromDOM(); l._mkBefore = ''; calcQte(); } return; }   // a plain line may be blanked (inherit)
+  var v = +raw;
+  if (!isFinite(v) || v <= -100) { toast('Markup must be above -100%'); qlMarkupRestore(rid, before); return; }
+  if (v > 500 && gov)            { toast('Markup above 500% is not allowed'); qlMarkupRestore(rid, before); return; }
+  if (v < 0) {                                                                                               // typed negative -> the dialog
+    var a = await qteAskMarkup({ item: name, kind: 'typedneg', allowBelow: true, belowValue: v });
+    if (a.action === 'cancel') { qlMarkupRestore(rid, before); return; }                                      // restores the pre-edit value, never the typed negative
+    syncQLFromDOM();                                                                                         // AFTER the await and only on a non-cancel outcome
+    if (a.action === 'belowcost')        { l.markup = qteR6(v); l.mkpSrc = 'belowcost'; l.belowCostReason = a.reason; delete l.passThrough; }
+    else if (a.action === 'value')       { l.markup = a.value; l.mkpSrc = 'prompt'; delete l.belowCostReason; delete l.passThrough; }
+    else if (a.action === 'passthrough') { l.passThrough = true; l.markup = 0; delete l.mkpSrc; delete l.belowCostReason; }
+    l._mkBefore = String(l.markup); rQLT(); calcQte(); return;
+  }
+  syncQLFromDOM();                                                                                           // v in [0, 500]
+  if (l.passThrough && v !== 0) { delete l.passThrough; delete l.belowCostReason; if (qteIsLinked(l) && l.lidPrice !== undefined) l.mkpSrc = 'manual'; else delete l.mkpSrc; }
+  else if (gov) { if (l.mkpSrc === 'belowcost') delete l.belowCostReason; l.mkpSrc = 'manual'; }             // ungoverned plain/legacy line: nothing stamped
+  l._mkBefore = String(l.markup === undefined ? '' : l.markup); rQLT(); calcQte();
 }
 function qlQtyChanged(rid) {
   var l = qlLine(rid), q = +qlFld(rid, 'qty');
@@ -15350,10 +15445,15 @@ function qteDrift(l) {
   var li = DB.li.find(function(x){ return x.id === l.lid; });
   if (!li) return { kind: 'removed' };
   if (qteNormCur(li.cur) !== qteNormCur(l.lidCur)) return { kind: 'cur', li: li, now: qteNormCur(li.cur) };
+  var costD = null;
   if (Math.abs(liHistMilli(li.cost) - liHistMilli(l.lidCost)) >= 1)
-    return { kind: 'cost', li: li, was: +l.lidCost || 0, now: +li.cost || 0, cur: qteNormCur(li.cur) || 'USD' };
-  return null;
+    costD = { kind: 'cost', li: li, was: +l.lidCost || 0, now: +li.cost || 0, cur: qteNormCur(li.cur) || 'USD' };
+  var priceD = (l.mkpSrc === 'catalogue' && !l.passThrough && l.lidPrice !== undefined && Math.abs(liHistMilli(li.price) - liHistMilli(l.lidPrice)) >= 1)
+    ? { kind: 'price', li: li, was: +l.lidPrice || 0, now: +li.price || 0, cur: qteNormCur(li.cur) || 'USD' } : null;
+  if (costD && priceD) return { kind: 'both', li: li, cost: costD, price: priceD, cur: costD.cur };
+  return costD || priceD || null;
 }
+function qteDriftText(label, was, now, cur) { return label + ': was ' + fmtN(was, cur, 3) + ', now ' + fmtN(now, cur, 3); }
 // The grey info line under a linked line's description: link marker, warnings, drift badge. Text is escaped first,
 // the Refresh control markup is appended afterwards.
 function qteLineInfoHtml(l) {
@@ -15366,9 +15466,11 @@ function qteLineInfoHtml(l) {
   if (d) {
     var txt = d.kind === 'removed' ? 'Catalogue item removed'
       : d.kind === 'cur' ? 'Catalogue currency changed to ' + (d.now || '(blank)') + ' — review manually'
-      : 'Catalogue cost changed since quoted: was ' + fmtN(d.was, d.cur, 3) + ', now ' + fmtN(d.now, d.cur, 3);
+      : d.kind === 'both' ? qteDriftText('Catalogue cost changed since quoted', d.cost.was, d.cost.now, d.cost.cur) + '; ' + qteDriftText('Catalogue price changed since quoted', d.price.was, d.price.now, d.price.cur) + ' (markup not changed)'
+      : d.kind === 'price' ? qteDriftText('Catalogue price changed since quoted', d.was, d.now, d.cur) + ' (markup not changed)'
+      : qteDriftText('Catalogue cost changed since quoted', d.was, d.now, d.cur);
     var h = '<span style="color:#7F6000;background:#FFF8E1;border:1px solid #F9A825;padding:0 4px;border-radius:2px;">&#9888; ' + san(txt) + '</span>';
-    if (d.kind !== 'removed') h += ' <a href="#" onclick="qteRefreshLine(\'' + l.rid + '\').catch(function(){});return false;">Refresh cost</a>';
+    if (d.kind !== 'removed') h += ' <a href="#" onclick="qteRefreshLine(\'' + l.rid + '\').catch(function(){});return false;">Refresh from catalogue</a>';
     parts.push(h);
   }
   return '<div style="font-size:.44rem;color:var(--m);margin-top:2px;line-height:1.5;">' + parts.join(' &middot; ') + '</div>';
@@ -15437,6 +15539,57 @@ function qteAskRate(group, suggestion) {           // the ONE function tests rep
     G('ov-qrate').classList.add('on');
   });
 }
+// ── REQ/SPEC-QTE-008: markup prompt (the ONE function tests replace) ──
+var _qmkResolve = null, _qmkCtx = null;
+function qteAskMarkup(ctx) {   // ctx = {item, kind:'noprice'|'nocost'|'over500'|'below'|'typedneg', allowBelow:bool, belowValue:number|null}
+  return new Promise(function(resolve) {
+    if (_qmkResolve) _qmkResolve({ action: 'cancel' });   // never leave an earlier prompt hanging
+    _qmkResolve = resolve; _qmkCtx = ctx;
+    // RESET on EVERY open: a retained CONFIRM would defeat the deliberate-action gate, and a relink must open with a blank reason
+    G('qmk-err').textContent = ''; G('qmk-val').value = ''; G('qmk-confirm').value = ''; G('qmk-reason').value = ''; qmkCount();
+    G('qmk-below').style.display = ctx.allowBelow ? '' : 'none';
+    G('qmk-item').textContent = ctx.item || '';
+    G('qmk-why').textContent = (QMK_WHY[ctx.kind] || QMK_WHY.noprice)(ctx.item || 'This line');
+    G('ov-qmk').classList.add('on');
+  });
+}
+function qmkDone(r) { G('ov-qmk').classList.remove('on'); var f = _qmkResolve; _qmkResolve = null; if (f) f(r); }
+var QMK_ERR = { nan: 'Enter a number.', zero: 'A markup of 0 would sell at landed cost — use Mark as pass-through instead.', over: 'Markup cannot be more than 500%.',
+  negBelow: 'A negative markup needs the below-cost option below: type CONFIRM and give a reason.',
+  negNoBelow: 'A negative markup needs the below-cost option. Link the line first, then type the negative into the markup box.' };
+var QMK_WHY = {
+  nocost:   function(i) { return i + ' has no cost in the catalogue, so a markup would give a zero price until freight, duty or insurance are added. Enter a markup anyway, mark the line as pass-through, or cancel and fix the catalogue cost.'; },
+  noprice:  function(i) { return i + ' has no selling price in the catalogue, so a markup cannot be derived. Enter one, mark the line as pass-through, or cancel.'; },
+  over500:  function(i) { return i + ': the catalogue price gives a markup above 500%. Enter a markup, mark the line as pass-through, or cancel.'; },
+  below:    function(i) { return i + ': the catalogue price is below its cost. Enter a markup, mark the line as pass-through, allow below cost (this applies the catalogue-derived markup), or cancel.'; },
+  typedneg: function(i) { return 'A negative markup was typed on ' + i + '. Enter a markup, mark the line as pass-through, allow below cost, or cancel.'; } };
+function qmkValue() {
+  var raw = String(G('qmk-val').value).trim(), c = (raw === '') ? { ok: false, why: 'nan' } : qteMarkupValueCheck(raw);   // a blank entry is 'nan', not 'zero'
+  if (!c.ok) { G('qmk-err').textContent = (c.why === 'neg') ? (_qmkCtx && _qmkCtx.allowBelow ? QMK_ERR.negBelow : QMK_ERR.negNoBelow) : QMK_ERR[c.why]; return; }
+  G('qmk-err').textContent = ''; qmkDone({ action: 'value', value: c.value });
+}
+function qmkPass() { qmkDone({ action: 'passthrough' }); }
+function qmkBelow() {
+  if (G('qmk-confirm').value !== 'CONFIRM') { G('qmk-err').textContent = 'Type CONFIRM exactly to proceed.'; return; }
+  var r = qteReasonCheck(G('qmk-reason').value);
+  if (!r.ok) { G('qmk-err').textContent = (r.why === 'long') ? 'Reason is longer than 200 characters (' + String(G('qmk-reason').value).trim().length + ').' : 'A reason is required.'; return; }
+  G('qmk-err').textContent = ''; qmkDone({ action: 'belowcost', reason: r.value });
+}
+function qmkCancel() { qmkDone({ action: 'cancel' }); }
+function qmkCount() { var n = String(G('qmk-reason').value).trim().length; G('qmk-count').textContent = n + ' / 200'; G('qmk-count').style.color = n > 200 ? '#a15c00' : ''; }
+// maps a dialog answer onto a plan: {markup, src, reason} | {pass:true} | null (cancel)
+function qteMarkupPlanFromAnswer(a, d) {
+  if (!a || a.action === 'cancel') return null;
+  if (a.action === 'value') return { markup: a.value, src: 'prompt' };
+  if (a.action === 'belowcost') return { markup: d.markup, src: 'belowcost', reason: a.reason };
+  if (a.action === 'passthrough') return { pass: true };
+  return null;
+}
+function qteApplyMarkupPlan(l, pl) {
+  if (pl.pass) { l.passThrough = true; l.markup = 0; delete l.mkpSrc; delete l.belowCostReason; return; }
+  delete l.passThrough; l.markup = pl.markup; l.mkpSrc = pl.src;
+  if (pl.src === 'belowcost') l.belowCostReason = pl.reason; else delete l.belowCostReason;
+}
 function qteRateDone(v) { G('ov-qrate').classList.remove('on'); var r = _qrateResolve; _qrateResolve = null; if (r) r(v); }
 function qteRateOk() { var v = +G('qrate-in').value; qteRateDone((isFinite(v) && v > 0) ? v : null); }
 function qteRateCancel() { qteRateDone(null); }
@@ -15453,34 +15606,68 @@ async function qteAddFromCatalogue(ids) {
     var v = await qteAskRate(g, qteRateSuggestion(g));          // ONE prompt per distinct group in the batch
     rates[g] = (v > 0) ? { rate: v, src: 'manual' } : null;
   }
-  syncQLFromDOM();                                  // after the awaits: the grid may have changed while a prompt was open
-  var skipped = [];
-  items.forEach(function(li) {
-    var r = rates[qteRateGroup(li.cur)];
-    if (!r) { skipped.push(li.sku || li.desc || li.id); return; }
+  var plans = [], skipped = [], skippedMk = [];
+  for (var j = 0; j < items.length; j++) {                     // decisions: an await runs ONLY on a branch that needs a prompt
+    var li = items[j], r = rates[qteRateGroup(li.cur)], nm = li.sku || li.desc || li.id;
+    if (!r) { skipped.push(nm); continue; }
+    var d = qteDeriveMarkup(li), pl = null;
+    if (d.kind === 'ok') pl = { markup: d.markup, src: 'catalogue' };
+    else {
+      var a = await qteAskMarkup({ item: nm, kind: d.kind, allowBelow: d.kind === 'below', belowValue: d.kind === 'below' ? d.markup : null });
+      pl = qteMarkupPlanFromAnswer(a, d);
+      if (!pl) { skippedMk.push(nm); continue; }
+    }
+    plans.push({ li: li, r: r, pl: pl });
+  }
+  syncQLFromDOM();                                  // ONE sync after the awaits: the grid may have changed while a prompt was open
+  plans.forEach(function(p) {
     var l = { rid: uid(), dutyPct: 0 };
-    qteApplyLink(l, li, 1, r.rate, r.src);
+    qteApplyLink(l, p.li, 1, p.r.rate, p.r.src);
+    qteApplyMarkupPlan(l, p.pl);
     cQL.push(l);
   });
   rQLT(); calcQte();
-  toast(skipped.length ? ('Skipped (no rate entered): ' + skipped.join(', ')) : (items.length + ' item' + (items.length !== 1 ? 's' : '') + ' added'), skipped.length ? 6000 : undefined);
+  var msg = [];
+  if (plans.length) msg.push(plans.length + ' item' + (plans.length !== 1 ? 's' : '') + ' added');
+  if (skipped.length) msg.push('Skipped (no rate entered): ' + skipped.join(', '));
+  if (skippedMk.length) msg.push('Skipped (no markup entered): ' + skippedMk.join(', '));
+  toast(msg.join('; '), (skipped.length || skippedMk.length) ? 6000 : undefined);
 }
 async function qteLinkExisting(rid, liId) {
   syncQLFromDOM();
   var l = qlLine(rid), li = DB.li.find(function(x){ return x.id === liId; });
   if (!l || !li) return;
+  var exMk = (l.passThrough || l.markup === undefined) ? undefined : +l.markup;
+  if (exMk !== undefined && !isFinite(exMk)) exMk = undefined;   // a non-numeric kept markup is treated as none
+  if (exMk > 500) { toast('Markup above 500%'); return; }
+  if (exMk <= -100) { toast('Markup must be above -100%'); return; }
   var nonDefault = (l.desc||'').trim() !== '' || (l.supId||'') !== '' || (+l.cost||0) > 0 || (+l.cbm||0) > 0 || !!l.dg;
-  if (nonDefault && !confirm('Linking replaces this line\'s supplier, description, UOM, cost, DG and CBM with the catalogue values (Qty, Duty %, markup and insurance overrides are kept). Continue?')) return;
+  if ((nonDefault || exMk !== undefined) && !confirm('Linking replaces this line\'s supplier, description, UOM, cost, DG and CBM with the catalogue values (Qty, Duty %, markup and insurance overrides are kept). Continue?' + (exMk !== undefined ? ' The kept markup (' + exMk + '%) stays as a typed value.' : ''))) return;
   var g = qteRateGroup(li.cur), st = qteStoredRate(g), r;
   if (st !== null) r = { rate: st, src: 'stored' };
   else { var v = await qteAskRate(g, qteRateSuggestion(g)); if (!(v > 0)) return; r = { rate: v, src: 'manual' }; }
+  var pl = null, nm = li.sku || li.desc || 'this item';
+  if (l.passThrough) pl = { keepPass: true };
+  else if (exMk !== undefined && exMk >= 0) pl = { keep: true };
+  else if (exMk !== undefined) {                                         // a kept negative: the below-cost flow, reason box starts blank
+    var a = await qteAskMarkup({ item: nm, kind: 'typedneg', allowBelow: true, belowValue: exMk });
+    if (a.action === 'cancel') return;
+    pl = (a.action === 'belowcost') ? { markup: qteR6(exMk), src: 'belowcost', reason: a.reason } : qteMarkupPlanFromAnswer(a, { markup: exMk });
+  } else {
+    var d = qteDeriveMarkup(li);
+    if (d.kind === 'ok') pl = { markup: d.markup, src: 'catalogue' };
+    else { var a2 = await qteAskMarkup({ item: nm, kind: d.kind, allowBelow: d.kind === 'below', belowValue: d.kind === 'below' ? d.markup : null }); pl = qteMarkupPlanFromAnswer(a2, d); if (!pl) { toast('Link cancelled: no markup entered'); return; } }
+  }
   syncQLFromDOM();
-  qteApplyLink(l, li, +qlFld(rid, 'qty') || l.qty, r.rate, r.src);       // typed Qty is kept; both manual flags reset
+  qteApplyLink(l, li, +qlFld(rid, 'qty') || l.qty, r.rate, r.src);       // typed Qty is kept; both manual flags reset; pair rule stamps lidPrice
+  if (pl.keep) { if (l.mkpSrc !== 'belowcost') l.mkpSrc = 'manual'; }
+  else if (!pl.keepPass) qteApplyMarkupPlan(l, pl);
   rQLT(); calcQte();
 }
 function qteUnlink(rid) {
   syncQLFromDOM(); var l = qlLine(rid); if (!l) return;
   QTE_LINK_KEYS.forEach(function(k){ delete l[k]; });                    // values unchanged; BOTH manual flags removed
+  if (l.mkpSrc === 'catalogue') l.mkpSrc = 'manual';                      // REQ-QTE-008: Unlink never changes a price; the markup stays as a typed value
   rQLT(); calcQte();
 }
 async function qteRefreshLine(rid) {
@@ -15498,10 +15685,16 @@ async function qteRefreshLine(rid) {
     var pre = (qteNormCur(li.cur) === qteNormCur(l.lidCur) && +l.lidRate > 0) ? +l.lidRate : qteRateSuggestion(g);   // previous rate pre-filled ONLY when the currency is unchanged
     var v = await qteAskRate(g, pre); if (!(v > 0)) return; r = { rate: v, src: 'manual' };
   }
+  var isCat = (l.mkpSrc === 'catalogue' && !l.passThrough), d = isCat ? qteDeriveMarkup(li) : null, pl = null;
+  if (isCat) {
+    if (d.kind === 'ok') pl = { markup: d.markup, src: 'catalogue' };
+    else { var a = await qteAskMarkup({ item: li.sku || li.desc || 'this item', kind: d.kind, allowBelow: d.kind === 'below', belowValue: d.kind === 'below' ? d.markup : null }); pl = qteMarkupPlanFromAnswer(a, d); if (!pl) return; }   // NOTHING modified yet
+  }
   syncQLFromDOM();
   var keepCbm = l.cbmManual ? l.cbm : null;
-  qteApplyLink(l, li, +qlFld(rid, 'qty') || l.qty, r.rate, r.src, true);            // snapshotOnly: cost, CBM and snapshot; resets costManual
+  qteApplyLink(l, li, +qlFld(rid, 'qty') || l.qty, r.rate, r.src, true);            // snapshotOnly: cost, CBM and snapshot; pair rule rewrites lidPrice only if present
   if (keepCbm !== null) { l.cbm = keepCbm; l.cbmManual = true; }                  // a manual CBM wins
+  if (pl) qteApplyMarkupPlan(l, pl);
   rQLT(); calcQte();
 }
 
@@ -15519,6 +15712,18 @@ function removeQteLine(rid) {
   calcQte();
 }
 
+// REQ/SPEC-QTE-008: the Mkp input's tooltip, by line state (plain toFixed, never the shared money formatters)
+function qteMkpTitle(l, quoteMarkup) {
+  var blank = (l.markup === undefined || l.markup === null || l.markup === '');
+  if (!qteGoverned(l)) return 'Blank = inherit quote-level ' + quoteMarkup + '%';
+  if (blank) return 'Enter a markup %, mark it as pass-through, or allow below cost';
+  var m = +l.markup;
+  if (!isFinite(m) || m <= -100) return 'Markup %';
+  var m2 = m.toFixed(2), g1 = (m / (100 + m) * 100).toFixed(1);
+  if (l.mkpSrc === 'belowcost') return 'Below-cost markup (' + m2 + '%). Reason: ' + (l.belowCostReason || '');
+  if (l.mkpSrc === 'catalogue') return 'Derived from the catalogue ((price − cost) ÷ cost, on landed cost): ' + m2 + '% markup = ' + g1 + '% margin on price. Editing makes it a typed value.';
+  return 'Typed markup on landed cost: ' + m2 + '% markup = ' + g1 + '% margin on price.';
+}
 function rQLT() {
   var el = G('qt-lines');
   if (!el) return;
@@ -15558,7 +15763,7 @@ function rQLT() {
           + '<td><input type="number" id="ql-cbm-' + l.rid + '" value="' + (+l.cbm||0) + '" min="0" step="0.001" style="font-size:.5rem;width:50px;" oninput="qlCbmTyped(\'' + l.rid + '\')"></td>'
           + '<td style="text-align:center;"><input type="checkbox" id="ql-dg-' + l.rid + '"' + (l.dg?' checked':'') + ' onchange="calcQte()"></td>'
           + '<td><input type="number" id="ql-dutyPct-' + l.rid + '" value="' + (+l.dutyPct||0) + '" min="0" max="100" step="0.5" style="font-size:.5rem;width:46px;" oninput="calcQte()"></td>'
-          + '<td><input type="number" id="ql-mkp-' + l.rid + '" value="' + mkpVal + '" placeholder="' + quoteMarkup + '" min="0" max="500" step="0.5" style="font-size:.5rem;width:50px;" oninput="calcQte()" title="Blank = inherit quote-level ' + quoteMarkup + '%"' + (mkpDisabled ? ' disabled' : '') + '>'
+          + '<td><input type="number" id="ql-mkp-' + l.rid + '" value="' + mkpVal + '" placeholder="' + quoteMarkup + '" min="-99.999999" max="500" step="any" style="font-size:.5rem;width:84px;" oninput="calcQte()" onfocus="qlMarkupFocus(\'' + l.rid + '\')" onchange="qlMarkupChanged(\'' + l.rid + '\').catch(function(){})" title="' + san(qteMkpTitle(l, quoteMarkup)) + '"' + (mkpDisabled ? ' disabled' : '') + '>'
             + '<label style="display:block;font-size:.42rem;color:var(--m);white-space:nowrap;" title="Pass-through: sold at landed cost with no markup \u2014 for costs you pass on at cost (customs, fees)"><input type="checkbox" id="ql-pt-' + l.rid + '"' + (pt ? ' checked' : '') + ' onchange="qlPassThrough(\'' + l.rid + '\')"> Pass-through</label>'
             + ((pt && !mkpIsZero) ? '<div style="font-size:.4rem;color:#a15c00;">Flagged pass-through but markup is not 0</div>' : '')
             + '</td>'
@@ -15569,7 +15774,7 @@ function rQLT() {
           + '<td><input type="text" id="ql-note-' + l.rid + '" value="' + san(l.note||'') + '" placeholder="Version note…" style="font-size:.46rem;width:88px;border:none;border-bottom:1px solid var(--ln);outline:none;"></td>'
           + '<td style="white-space:nowrap;">'
             + (qteIsLinked(l)
-                ? '<button onclick="qteUnlink(\'' + l.rid + '\')" style="font-size:.44rem;background:transparent;border:1px solid var(--ln);color:var(--m);padding:1px 5px;cursor:pointer;margin-right:2px;" title="Return this line to a plain typed line">Unlink</button>'
+                ? '<button onclick="qteUnlink(\'' + l.rid + '\')" style="font-size:.44rem;background:transparent;border:1px solid var(--ln);color:var(--m);padding:1px 5px;cursor:pointer;margin-right:2px;" title="Detach from the catalogue; the markup stays as a typed value">Unlink</button>'
                 : '<button onclick="qteOpenPicker(\'single\',\'' + l.rid + '\')" style="font-size:.44rem;background:transparent;border:1px solid var(--bl);color:var(--bl);padding:1px 5px;cursor:pointer;margin-right:2px;" title="Fill this line from a catalogue item">Link</button>')
             + '<button onclick="toggleQteLineHistory(\'' + l.rid + '\')" style="font-size:.44rem;background:transparent;border:1px solid var(--ln);color:var(--m);padding:1px 5px;cursor:pointer;margin-right:2px;" title="Price history">&#128336;' + (hCount ? '&nbsp;' + hCount : '') + '</button>'
             + '<button onclick="removeQteLine(\'' + l.rid + '\')" style="font-size:.44rem;background:transparent;border:1px solid var(--cr);color:var(--cr);padding:1px 6px;cursor:pointer;">×</button>'
@@ -15727,6 +15932,12 @@ function vQte() {
     errs.push('Approved By is required when status is Accepted');
   var ff = qteFormFreight();
   if (ff.ft === 'separate' && ff.amtRaw !== '' && (qteFreightTyped(ff.amtRaw) === null || +ff.amtRaw > 10000000)) errs.push('Freight amount must be a number from 0 to 10,000,000, or blank');
+  cQL.forEach(function(l, i) {   // REQ/SPEC-QTE-008: per-line markup rules, read from the live input (the source saveQte() uses) and provenance from cQL
+    var raw = qlFld(l.rid, 'mkp'), live = (raw === '') ? undefined : +raw, n = 'Line ' + (i + 1) + ': ';
+    if (qteGoverned(l) && (live === undefined || !isFinite(live) || live > 500 || live <= -100)) errs.push(n + MSG_MK);
+    else if (live !== undefined && isFinite(live) && live < 0 && !(l.belowCostReason && String(l.belowCostReason).trim()) && !(l.markupLoaded !== undefined && +l.markupLoaded === live)) errs.push(n + MSG_MK);
+    if (l.belowCostReason && String(l.belowCostReason).length > 200) errs.push(n + 'Below-cost reason is longer than 200 characters');
+  });
   if (errs.length) { G('qt-verr').textContent = errs.join(' · '); return false; }
   G('qt-verr').textContent = '';
   return true;
@@ -15881,6 +16092,14 @@ async function saveQte() {
     cConvertOrdId = null;
   }
 
+  // REQ/SPEC-QTE-008: log a below-cost markup on any save that persisted it (Draft included); deduped on value + reason against the latest event for the line
+  lines.forEach(function(l, idx) {
+    if (l.mkpSrc !== 'belowcost' || !l.belowCostReason) return;
+    var sum = qteBelowCostSummary(qt.num, idx + 1, l.rid, l.markup, l.belowCostReason), tag = '[' + l.rid + ']', last = null;
+    for (var k = DB.events.length - 1; k >= 0; k--) { var e = DB.events[k]; if (e.entityType === 'quote' && e.entityId === qt.id && e.verb === 'below_cost_set' && String(e.summary).indexOf(tag) !== -1) { last = e; break; } }
+    if (!last || qteBelowCostKey(last.summary, l.rid) !== qteBelowCostKey(sum, l.rid)) logEv('quote', qt.id, 'below_cost_set', sum, 'operator');
+  });
+
   // REQ/SPEC-LI-002 LI-002d: queue catalogue promotion candidates on the genuine
   // Accepted-transition only (never on a re-save of an already-Accepted Quote),
   // placed here — after both persistence branches and the existing post-persist
@@ -15889,6 +16108,7 @@ async function saveQte() {
   if (isAccepted && !wasAccepted) {
     lines.forEach(function(l) {
       if (l.passThrough) return;   // REQ/SPEC-QTE-007: a pass-through line is a cost passed on, never a catalogue candidate (return = continue here)
+      if (l.mkpSrc === 'belowcost' || qteEffectiveMargin(l, markup) < 0) return;   // REQ/SPEC-QTE-008: a below-cost line is never a catalogue candidate
       // REQ/SPEC-QTE-004 (REQ-QTE4-009): a LINKED line matches its item by id and queues an 'update' only for a DELIBERATE
       // cost override, compared per unit in the catalogue's own currency. Everything else falls through unchanged.
       var linkedLi = qteIsLinked(l) ? DB.li.find(function(x){ return x.id === l.lid; }) : null;
@@ -16534,7 +16754,7 @@ function qteFormSnapshot() {
   hdr.push(nb(G('qf-mkp') ? G('qf-mkp').value : ''));
   ['qf-origOv','qf-destOv','qf-admOv','qf-insRate','qf-fr','qf-frAmt'].forEach(function(k){ hdr.push(String(G(k) ? G(k).value : '').trim()); });
   hdr.push(String(G('qf-nt') ? G('qf-nt').value : '').trim());
-  var ls = cQL.map(function(l){ var r = l.rid; return [ qlFld(r,'supId'), String(qlFld(r,'desc')).trim(), n6(qlFld(r,'qty')), String(qlFld(r,'uom')), n6(qlFld(r,'cost')), n6(qlFld(r,'cbm')), !!qlFld(r,'dg'), n6(qlFld(r,'dutyPct')), nb(qlFld(r,'mkp')), nb(qlFld(r,'insRate')), l.lid || '', !!l.costManual, !!l.cbmManual, !!l.passThrough ]; });
+  var ls = cQL.map(function(l){ var r = l.rid; return [ qlFld(r,'supId'), String(qlFld(r,'desc')).trim(), n6(qlFld(r,'qty')), String(qlFld(r,'uom')), n6(qlFld(r,'cost')), n6(qlFld(r,'cbm')), !!qlFld(r,'dg'), n6(qlFld(r,'dutyPct')), nb(qlFld(r,'mkp')), nb(qlFld(r,'insRate')), l.lid || '', !!l.costManual, !!l.cbmManual, !!l.passThrough, String(l.mkpSrc || ''), String(l.belowCostReason || '') ]; });
   return JSON.stringify([hdr, ls]);
 }
 // Settings text limits — the cut is made VISIBLE (cuts[] is shown in the single final toast), never silent.
