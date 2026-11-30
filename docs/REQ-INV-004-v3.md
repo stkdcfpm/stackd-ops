@@ -1,6 +1,6 @@
 # REQ-INV-004: The P&L report no longer shows a real cost of goods as zero
 
-**Status:** v3 — DRAFT. Requirements-gate round 1 on v1: CONDITIONAL PASS, 4 blocking (B1–B4) and 6 advisory (A1–A6); round 2 on v2: CONDITIONAL PASS, 1 blocking (B1) and 6 advisory (A-N1..N6); every finding verified against the code before acceptance and dispositioned in §8. Closes part (2) of `INV-GAP-013`.
+**Status:** v3 — requirements-gate PASS (round 3). Requirements-gate round 1 on v1: CONDITIONAL PASS, 4 blocking (B1–B4) and 6 advisory (A1–A6); round 2 on v2: CONDITIONAL PASS, 1 blocking (B1) and 6 advisory (A-N1..N6); every finding verified against the code before acceptance and dispositioned in §8. Closes part (2) of `INV-GAP-013`.
 **Priority:** revenue-correctness / reported profit (the P&L report overstates gross profit).
 **Trigger:** found by code reading (`INV-GAP-013`), then **confirmed on the operator's live data on 2026-11-30**: a console check listing invoices with no stored cost of goods but a positive live-calculated one found **4 of 10 invoices affected**, a material five-figure combined cost shown as zero. Aggregate wording only: no invoice numbers, buyers or amounts are recorded in this repo (it is public).
 
@@ -43,7 +43,7 @@ The Accounting Export (`REQ-RPT-003`, v2.9.96) reads line-level costs and is not
 | AC-5b | The same invoice after its stored `calc_*` were dropped by a re-save **with live line items** | P&L table | COGS = the live cost |
 | AC-5c | Stored `calc_cogs` of `'0'`, `0`, `''`, `'abc'`, `-5`, and `null`, each with a catalogue-linked line | P&L table | COGS = live cost; never `NaN`; group totals finite |
 | AC-6 | A mix of AC-1..5 across two buyers and two months | table vs CSV, for **each** of buyer, month and quarter | identical COGS, gross profit, net profit per group **and** in the TOTAL row |
-| AC-7 | Class with no stored `calc_netProfit` and no stored `calc_cogs`, with and without `chargesIncluded === false` | table | gross − net = tax (+ separately billed charges) within 0.005 |
+| AC-7 | Class with no stored `calc_netProfit`, no stored `calc_cogs`, and **no stored `calc_grandTotal` (or one equal to the live line-total grand)**, with and without `chargesIncluded === false` | table | gross − net = tax (+ separately billed charges) within 0.005 |
 | AC-8 | Any data | before vs after rendering and exporting | `DB.inv` and all `localStorage` values deep-equal |
 | AC-9 | Credit notes and Cancelled invoices | P&L | still excluded |
 | AC-10 | A fixture where the *old* predicate and the new one disagree (linked-line invoice; explicit-cost invoice) | banner count | the new count (`plInvCogs <= 0`) |
@@ -59,7 +59,7 @@ A stored `calc_netProfit` of `''` makes `iCalc().np` `NaN` (pre-existing: `!== u
 
 ## 7. Mutation plan (for the SPEC; each run in a scratch copy, the predicted test must fail)
 
-Revert the table call site to `+inv.calc_cogs||0`; revert the CSV call site; revert the banner predicate to the old one; make the helper use `iCalc().cogs` (truthy-string); make the helper's guard accept `0`; make it return `NaN` for a non-numeric string; make it use `cInv().cogs` unconditionally (D1 = B); add a write of any `calc_*` field. Citations: `node scripts/check-req-citations.js docs/REQ-INV-004-v2.md` before submission.
+Revert the table call site to `+inv.calc_cogs||0`; revert the CSV call site; revert the banner predicate to the old one; make the helper use `iCalc().cogs` (truthy-string); make the helper's guard accept `0`; make it return `NaN` for a non-numeric string; make it use `cInv().cogs` unconditionally (D1 = B); add a write of any `calc_*` field. Citations: `node scripts/check-req-citations.js docs/REQ-INV-004-v3.md` before submission.
 
 ## 8. Disposition of requirements-gate round 1 (v1: CONDITIONAL PASS; all verified against the code before acceptance)
 **B1** (D1 mis-described `iCalc()`'s truthy test; stored `'0'` keeps zero cost) → REQ-INV4-001 states the exact predicate and AC-5c covers `'0'`/NaN/negative/`null`. **B2** (net profit is not derived from the helper's cost; gross profit is tax-inclusive) → REQ-INV4-002 states what is closed, what remains, and a testable invariant for the class where it holds (AC-7). **B3** (stamped-invoice outcome depends on re-save history) → D1 text, AC-5a/5b, the before/after snippet. **B4** (existing tests re-implement the logic inline) → REQ-INV4-006, AC-6/8 name the real functions and measurement; the inline test is replaced. **A1** → REQ-INV4-008 and `RPT-GAP-004`. **A2** → user-guide P&L section is an addition (REQ-INV4-007c). **A3** → REQ-INV4-007. **A4** → REQ-INV4-003/D2 decided. **A5** → REQ-INV4-001 (pure, single definition, NaN/negative/missing lines). **A6** → aggregate wording kept.
