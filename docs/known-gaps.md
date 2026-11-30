@@ -1016,3 +1016,8 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 ## RPT-GAP-003 — The P&L report prints `$` and sums invoice currencies unconverted (Open, found 2026-11-30 while drafting REQ-INV-004)
 
 **Detail:** `renderPLReport()`/`exportPLCSV()` add up `iCalc()` revenue, cost and profit across invoices in whatever currency each was raised in and label every figure `$`. Same class as `CUR-GAP-001`/`CUR-GAP-002`. Out of scope for `REQ-INV-004`; disclosed, not fixed.
+
+## RPT-GAP-004 — The invoice-list export and the P&L report take cost of goods from different bases (Open, found 2026-11-30 by the REQ-INV-004 gate)
+
+**Detail:** `expCSV()` (the invoice-list CSV) uses `cInv()` — live line cost first, stored `calc_cogs` only when no line has a catalogue link or explicit cost — while the P&L report (after `REQ-INV-004`) uses a stored positive `calc_cogs` first, else the live calculation. For an invoice carrying both a stored positive cost and lines whose live cost differs (hand-stamped or imported records) the two reports can show different cost for the same invoice. Disclosed, not fixed; needs the operator to decide which basis is authoritative.
+
