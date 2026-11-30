@@ -15473,6 +15473,7 @@ function qcFx(q) {
   resetDB(); ctx.DB.sup = [{ id: 's1', name: 'SENTINEL-SUPPLIER-NAME' }]; ctx.DB.li = [{ id: 'li1', sku: 'SENTINEL-SKU-9999', desc: 'x', supId: 's1', cost: 1, price: 2, cur: 'USD' }];
   ctx.DB.qt = [q || qcQuote()];
   ctx.EI.qt = null; ctx._qdocId = null; ctx._qOpenSnap = null; ctx._qunsavedId = null; ctx._qdocAcks = {}; ctx._qdocWarns = []; ctx.cQL = [];
+  ctx.confirm = () => false;   // REQ-QTE-009: Cancel by default (earlier tests leave confirm answering true)
   ctx.closeM('ov-qdoc'); ctx.closeM('ov-qunsaved'); ctx.closeM('ov-qt');
   ['qdoc-pb', 'qdoc-terms', 'qdoc-total', 'qdoc-header', 'qdoc-warns'].forEach(k => { mockEl(k).value = ''; mockEl(k).innerHTML = ''; mockEl(k).textContent = ''; }); mockEl('qdoc-notes').checked = false; mockEl('qdoc-go').disabled = false;
   ['stackd_co_email', 'stackd_co_phone', 'stackd_co_name', 'stackd_co_addr', 'stackd_co_colour', 'stackd_co_reg', 'stackd_co_vat'].forEach(k => ctx.localStorage.removeItem(k));
@@ -15597,8 +15598,8 @@ test('SPEC-QTE-005 T-7n/o: acknowledgement lifecycle and Generate re-enforcement
   qcFx(qcQuote({ notes: 'internal remark' })); ctx.qteOpenCustDialog('qc1'); assertEqual(mockEl('qdoc-notes-row').style.display, '', 'the Notes box shows only when the quote has Notes'); assertEqual(mockEl('qdoc-notes').checked, false, 'and is unchecked by default');
   qcFx(); ctx.localStorage.removeItem('stackd_co_email'); ctx.qteOpenCustDialog('qc1'); assertContains(mockEl('qdoc-header').textContent, '(no email or phone)');
 });
-test('SPEC-QTE-005 T-8: generating (and opening the dialog) writes nothing', () => {
-  qcFx(qcQuote({ notes: 'n' })); const before = JSON.stringify(ctx.DB) + JSON.stringify(ctx.AS); let writes = 0; const o = { sv: ctx.sv, saveAll: ctx.saveAll, logEv: ctx.logEv };
+test('SPEC-QTE-005 T-8: generating (and opening the dialog) writes nothing (Cancel path, REQ-QTE-009)', () => {
+  qcFx(qcQuote({ notes: 'n' })); ctx.confirm = () => false; const before = JSON.stringify(ctx.DB) + JSON.stringify(ctx.AS); let writes = 0; const o = { sv: ctx.sv, saveAll: ctx.saveAll, logEv: ctx.logEv };
   ctx.sv = function() { writes++; return o.sv.apply(this, arguments); }; ctx.saveAll = function() { writes++; }; ctx.logEv = function() { writes++; };
   try { ctx.qteOpenCustDialog('qc1'); mockEl('qdoc-pb').value = 'edited'; mockEl('qdoc-terms').value = 'edited terms'; ctx.qteCustRefresh(); ctx.qteCustGenerate(); ctx.prevQteDoc(ctx.DB.qt[0]); } finally { ctx.sv = o.sv; ctx.saveAll = o.saveAll; ctx.logEv = o.logEv; }
   assertEqual(writes, 0, 'no sv/saveAll/logEv'); assertEqual(JSON.stringify(ctx.DB) + JSON.stringify(ctx.AS), before, 'DB and AS byte-identical');
@@ -18545,6 +18546,142 @@ testAsync('SPEC-QTE-008 T-20: hygiene - fmtN guard unchanged, no leaked prompt s
   qtFx(); assertEqual(typeof ctx.qteAskMarkup, 'function'); assert(realAskMarkup !== ctx.qteAskMarkup, 'qtFx stubs the dialog');
   ctx.qteAskMarkup = realAskMarkup;
 });
+
+// ── Offer to mark a quote Sent (REQ/SPEC-QTE-009, v2.9.111) ───────────────────────────────────────────────────────
+// Every test is testAsync and sits AFTER the last existing testAsync, so the state they leave behind cannot disturb older async tests.
+console.log('\nOffer to mark a quote Sent (SPEC-QTE-009)');
+let qmConfirms = [], qmAnswer = false, qmToasts = [];
+const qmSettle = () => new Promise(r => setTimeout(r, 0));          // a macrotask: every await in the flow resolves from microtasks of mocked promises
+const qmClearInputs = () => { ['qf-st', 'qf-client', 'qf-num', 'qf-dt', 'qf-mkp', 'qf-approved-by', 'qf-nt'].forEach(k => { mockEl(k).value = ''; }); mockEl('qf-st').value = 'Draft'; Object.keys(mockElements).forEach(k => { if (k.indexOf('ql-') === 0) mockElements[k].value = ''; }); };
+function qmSb(cfg) {                                                  // the shared mockSb cannot be used: its .is() ends the chain as a Promise, but the update chain needs .is(...).select()
+  cfg = cfg || {}; const calls = [];
+  const from = (t) => { let op = null; const chain = {
+    update: (row) => { if (cfg.updateThrows) throw new Error('boom'); op = 'update'; calls.push({ t, op: 'update', row }); return chain; },
+    eq: (c, v) => { calls.push({ t, op: 'eq', c, v }); return chain; },
+    is: (c, v) => { calls.push({ t, op: 'is', c, v }); return op === 'update' ? chain : Promise.resolve({ data: cfg.selectRows || [], error: null }); },
+    select: () => { calls.push({ t, op: 'select' }); return op === 'update' ? Promise.resolve({ data: cfg.updateRows, error: cfg.updateError || null }) : chain; } }; return chain; };
+  return { from, _calls: calls };
+}
+function qmFx(over) {
+  qcFx(qcQuote(over)); qmConfirms = []; qmAnswer = false; qmToasts = [];
+  ctx.confirm = (m) => { qmConfirms.push(m); return qmAnswer; }; ctx.toast = (m) => { qmToasts.push(String(m)); };
+  ctx._sb = null; ctx.localStorage.removeItem('st_qt_cloud_migration_ts'); ctx.EI.qt = null; ctx._qOpenSnap = null; ctx.closeM('ov-qt'); qmClearInputs(); qcOpened = [];
+}
+async function qmRun(fn) {
+  const names = ['toast', 'confirm', 'ensureSbAuth', 'updQtePoBtn', 'rQte', 'sv', 'logEv', 'open', '_sb', 'refreshQteFromSupabase'], saved = {}; names.forEach(n => { saved[n] = ctx[n]; });
+  try { await fn(); } finally {
+    names.forEach(n => { ctx[n] = saved[n]; }); ctx.localStorage.removeItem('st_qt_cloud_migration_ts'); ctx.EI.qt = null; ctx._qOpenSnap = null; ctx.closeM('ov-qt'); ctx.closeM('ov-qdoc'); qmClearInputs();
+  }
+}
+const qmGen = (id) => { ctx.qteOpenCustDialog(id || 'qc1'); return ctx.qteCustGenerate(); };
+const qmCloud = (cfg) => { ctx._sb = qmSb(cfg); ctx.localStorage.setItem('st_qt_cloud_migration_ts', '2026-01-01'); ctx.ensureSbAuth = () => Promise.resolve(true); return ctx._sb; };
+const qmCleanEditor = () => { ctx.EI.qt = 'qc1'; ctx.editQte('qc1'); qtMirror(); ctx._qOpenSnap = ctx.qteFormSnapshot(); };   // editQte() captures the snapshot BEFORE mirroring, so recapture it after qtMirror()
+const qmEv = () => ctx.DB.events.filter(e => e.verb === 'status_changed' && e.entityType === 'quote');
+
+testAsync('SPEC-QTE-009 T-1: OK marks a clean Draft quote Sent - persisted, event after the write, one toast, only status changes', () => qmRun(async () => {
+  qmFx(); qmAnswer = true; const order = [], osv = ctx.sv, olog = ctx.logEv;
+  ctx.sv = function(k) { order.push('sv:' + k); return osv.apply(this, arguments); }; ctx.logEv = function() { order.push('logEv'); return olog.apply(this, arguments); };
+  const before = JSON.parse(JSON.stringify(ctx.DB.qt[0])); qmGen(); await qmSettle();
+  const q = ctx.DB.qt[0]; assertEqual(q.status, 'Sent'); const a = JSON.parse(JSON.stringify(q)); delete a.status; const b = Object.assign({}, before); delete b.status; assertEqual(JSON.stringify(a), JSON.stringify(b), 'only status differs');
+  assert(order.indexOf('sv:' + ctx.K.qt) !== -1 && order.indexOf('sv:' + ctx.K.qt) < order.indexOf('logEv'), 'the write precedes the event');
+  const ev = qmEv(); assertEqual(ev.length, 1); assertEqual(ev[0].summary, 'Status: Draft → Sent (customer quote generated)'); assertEqual(ev[0].actor, 'operator'); assertEqual(ev[0].entityId, 'qc1'); assertNotContains(ev[0].summary, 'Acme');
+  assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'QTE-0001 marked Sent');
+}));
+testAsync('SPEC-QTE-009 T-2: Cancel leaves the quote Draft - document opened, no event, one reminder toast', () => qmRun(async () => {
+  qmFx(); qmGen(); await qmSettle();
+  assertEqual(qcOpened.length, 1); assertEqual(ctx.DB.qt[0].status, 'Draft'); assertEqual(qmEv().length, 0); assertEqual(qmConfirms.length, 1); assertContains(qmConfirms[0], 'Click OK only if you are sending');
+  assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'Status left as Draft');
+}));
+testAsync('SPEC-QTE-009 T-3: Sent/Accepted/Declined/Expired quotes are never prompted and are never changed', () => qmRun(async () => {
+  for (const st of ['Sent', 'Accepted', 'Declined', 'Expired']) {
+    qmFx({ status: st }); qmAnswer = true; qmGen(); await qmSettle();
+    assertEqual(qcOpened.length, 1, st + ': opened'); assertEqual(qmConfirms.length, 0, st + ': no prompt'); assertEqual(ctx.DB.qt[0].status, st); assertEqual(qmEv().length, 0);
+    assertEqual(qmToasts.length, 1); assertEqual(qmToasts[0], 'Customer quote opened. Keep a copy of the PDF you send.'); assertNotContains(qmToasts[0], 'set the quote status to Sent');
+  }
+}));
+testAsync('SPEC-QTE-009 T-4: a blocked pop-up does nothing; after pop-ups are allowed the retry prompts', () => qmRun(async () => {
+  qmFx(); ctx.open = () => null; qmGen(); await qmSettle();
+  assert(mockEl('ov-qdoc').classList.contains('on'), 'dialog stays open'); assertEqual(qmConfirms.length, 0); assertEqual(ctx.DB.qt[0].status, 'Draft');
+  ctx.open = function(u) { qcOpened.push(u); return { focus() {} }; }; ctx.qteCustGenerate(); await qmSettle(); assertEqual(qmConfirms.length, 1, 'the retry prompts');
+}));
+testAsync('SPEC-QTE-009 T-5: a blocked or unacknowledged generation opens nothing and does not prompt', () => qmRun(async () => {
+  qmFx({ currency: 'GBP' }); qmAnswer = true; qmGen(); await qmSettle(); assertEqual(qcOpened.length, 0); assertEqual(qmConfirms.length, 0); assertEqual(ctx.DB.qt[0].status, 'Draft');
+  qmFx({ lines: [] }); qmAnswer = true; qmGen(); await qmSettle(); assertEqual(qcOpened.length, 0); assertEqual(qmConfirms.length, 0); assertEqual(ctx.DB.qt[0].status, 'Draft');
+}));
+testAsync('SPEC-QTE-009 T-6: Preview / the internal costing sheet never prompts', () => qmRun(async () => {
+  qmFx(); qmAnswer = true; ctx.prevQteDoc(ctx.DB.qt[0]); await qmSettle(); assertEqual(qmConfirms.length, 0); assertEqual(ctx.DB.qt[0].status, 'Draft'); assertEqual(qmEv().length, 0);
+}));
+testAsync('SPEC-QTE-009 T-7: Cloud failures (cancelled sign-in, error, zero rows, thrown) leave DB.qt byte-identical with one reasoned toast', () => qmRun(async () => {
+  const cases = [['Cloud Data sign-in was cancelled', () => { qmCloud({ updateRows: [{ id: 'qc1' }] }); ctx.ensureSbAuth = () => Promise.resolve(false); }],
+                 ['db down', () => { qmCloud({ updateRows: [], updateError: { message: 'db down' } }); }],
+                 ['the quote was not found in Cloud Data', () => { qmCloud({ updateRows: [] }); }],
+                 ['an unexpected error', () => { qmCloud({ updateThrows: true }); }]];
+  for (const [reason, setup] of cases) {
+    qmFx(); qmAnswer = true; setup(); let svQt = 0, refreshed = 0; const osv = ctx.sv; ctx.sv = function(k) { if (k === ctx.K.qt) svQt++; return osv.apply(this, arguments); }; ctx.refreshQteFromSupabase = () => { refreshed++; return Promise.resolve(); };
+    const before = JSON.stringify(ctx.DB.qt); qmGen(); await qmSettle();
+    assertEqual(JSON.stringify(ctx.DB.qt), before, reason + ': DB.qt byte-identical'); assertEqual(ctx.DB.qt[0].status, 'Draft'); assertEqual(qmEv().length, 0); assertEqual(svQt, 0); assertEqual(refreshed, 0);
+    assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'Not marked as Sent: ' + reason);
+  }
+}));
+testAsync('SPEC-QTE-009 T-8: Cloud success sends exactly { status: Sent }, skips deleted rows, does not refresh or save the list', () => qmRun(async () => {
+  qmFx(); qmAnswer = true; const sb = qmCloud({ updateRows: [{ id: 'qc1' }] }); let svQt = 0, refreshed = 0; const osv = ctx.sv; ctx.sv = function(k) { if (k === ctx.K.qt) svQt++; return osv.apply(this, arguments); }; ctx.refreshQteFromSupabase = () => { refreshed++; return Promise.resolve(); };
+  qmGen(); await qmSettle(); const ops = sb._calls.map(c => c.op).join(',');
+  assertEqual(ops, 'update,eq,is,select'); assertEqual(JSON.stringify(sb._calls[0].row), '{"status":"Sent"}'); assertEqual(sb._calls[1].c, 'id'); assertEqual(sb._calls[1].v, 'qc1'); assertEqual(sb._calls[2].c, 'deleted_at'); assertEqual(sb._calls[2].v, null);
+  assertEqual(ctx.DB.qt[0].status, 'Sent'); assertEqual(refreshed, 0, 'no refresh'); assertEqual(svQt, 0, 'no sv(K.qt) in Cloud mode'); assertEqual(qmEv().length, 1); assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'marked Sent');
+}));
+testAsync('SPEC-QTE-009 T-9: a clean open editor is synced (case B) - qf-st Sent, snapshot recaptured, a later Save keeps Sent', () => qmRun(async () => {
+  qmFx(); qmAnswer = true; qmCleanEditor(); let pb = 0, lr = 0; const opb = ctx.updQtePoBtn, orq = ctx.rQte; ctx.updQtePoBtn = function() { pb++; return opb.apply(this, arguments); }; ctx.rQte = function() { lr++; return orq.apply(this, arguments); };
+  ctx.qteCustFromModal(); assert(mockEl('ov-qdoc').classList.contains('on'), 'clean editor opens the dialog straight away'); ctx.qteCustGenerate(); await qmSettle();
+  assertEqual(qmConfirms.length, 1); assertEqual(ctx.DB.qt[0].status, 'Sent'); assertEqual(mockEl('qf-st').value, 'Sent'); assertEqual(pb, 1, 'updQtePoBtn called'); assert(lr >= 1, 'list re-rendered'); assertEqual(ctx.qteFormSnapshot(), ctx._qOpenSnap, 'snapshot recaptured');
+  assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'marked Sent'); assertNotContains(qmToasts[0], 'still shows Draft');
+  mockEl('qf-st').value = 'Sent'; await ctx.saveQte(); assertEqual(ctx.DB.qt.find(x => x.id === 'qc1').status, 'Sent', 'a later Save keeps Sent');
+}));
+testAsync('SPEC-QTE-009 T-10: an open editor with unsaved changes is never offered Sent and is left untouched (case C)', () => qmRun(async () => {
+  const variants = [['a changed field', () => { mockEl('qf-client').value = 'Changed Client'; }], ['a null snapshot', () => { ctx._qOpenSnap = null; }], ['a changed status', () => { mockEl('qf-st').value = 'Accepted'; }]];
+  for (const [name, mutate] of variants) {
+    qmFx(); qmAnswer = true; ctx.EI.qt = 'qc1'; ctx.editQte('qc1'); mutate(); const snap = ctx._qOpenSnap, st = mockEl('qf-st').value, cl = mockEl('qf-client').value;
+    qmGen(); await qmSettle();
+    assertEqual(qmConfirms.length, 0, name + ': no prompt'); assertEqual(ctx.DB.qt[0].status, 'Draft'); assertEqual(ctx._qOpenSnap, snap); assertEqual(mockEl('qf-st').value, st); assertEqual(mockEl('qf-client').value, cl);
+    assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'unsaved changes');
+  }
+}));
+testAsync('SPEC-QTE-009 T-11: with no editor open for this quote the offer is made and no editor is touched (case A variants)', () => qmRun(async () => {
+  const variants = [['an editor open for a different quote', () => { ctx.EI.qt = 'other'; mockEl('ov-qt').classList.add('on'); }], ['EI.qt stale after the modal closed', () => { ctx.EI.qt = 'qc1'; ctx.closeM('ov-qt'); }], ['EI.qt null', () => { ctx.EI.qt = null; }]];
+  for (const [name, setup] of variants) {
+    qmFx(); qmAnswer = true; setup(); mockEl('qf-st').value = 'Draft'; qmGen(); await qmSettle();
+    assertEqual(qmConfirms.length, 1, name + ': prompted'); assertEqual(ctx.DB.qt[0].status, 'Sent'); assertEqual(mockEl('qf-st').value, 'Draft', 'the editor form is untouched'); assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'marked Sent');
+    ctx.closeM('ov-qt');
+  }
+}));
+testAsync('SPEC-QTE-009 T-12: qteCustGenerate() stays synchronous - returns undefined, the document is open and the dialog closed when it returns', () => qmRun(async () => {
+  qmFx(); const rv = qmGen(); assertEqual(rv, undefined); assert(!(rv && typeof rv.then === 'function'), 'not thenable'); assertEqual(qcOpened.length, 1); assert(!mockEl('ov-qdoc').classList.contains('on'), 'dialog closed on return');
+  assertContains(qmConfirms[0], 'QTE-0001'); await qmSettle();
+}));
+testAsync('SPEC-QTE-009 T-13: a Draft quote with linked Purchase Orders is marked Sent like any Draft', () => qmRun(async () => {
+  qmFx({ linkedPOIds: ['po1'] }); qmAnswer = true; qmGen(); await qmSettle(); assertEqual(ctx.DB.qt[0].status, 'Sent'); assertContains(qmToasts[0], 'marked Sent');
+}));
+testAsync('SPEC-QTE-009 T-14: a form changed during the write, or an editor opened during it, is warned about and never overwritten', () => qmRun(async () => {
+  let release; const gate = () => new Promise(r => { release = r; });
+  qmFx(); qmAnswer = true; qmCloud({ updateRows: [{ id: 'qc1' }] }); ctx.ensureSbAuth = gate; qmCleanEditor(); ctx.qteCustFromModal(); ctx.qteCustGenerate();
+  mockEl('qf-client').value = 'Altered during the write'; release(true); await qmSettle();
+  assertEqual(ctx.DB.qt[0].status, 'Sent'); assertEqual(mockEl('qf-st').value, 'Draft', 'the form is not touched'); assertEqual(mockEl('qf-client').value, 'Altered during the write'); assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'still shows Draft');
+  qmFx(); qmAnswer = true; qmCloud({ updateRows: [{ id: 'qc1' }] }); ctx.ensureSbAuth = gate; qmGen();
+  ctx.EI.qt = 'qc1'; mockEl('ov-qt').classList.add('on'); mockEl('qf-st').value = 'Draft'; release(true); await qmSettle();
+  assertEqual(ctx.DB.qt[0].status, 'Sent'); assertEqual(mockEl('qf-st').value, 'Draft'); assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'still shows Draft');
+}));
+testAsync('SPEC-QTE-009 T-15: hygiene - the confirm default is Cancel and no Cloud state leaks out of the helpers', () => qmRun(async () => {
+  qcFx(); assertEqual(ctx.confirm(), false, 'qcFx resets confirm to Cancel'); assertEqual(ctx._sb, ctx._sb); assertEqual(ctx.localStorage.getItem('st_qt_cloud_migration_ts'), null); qmFx(); assertEqual(qmToasts.length, 0); assertEqual(qmConfirms.length, 0);
+}));
+testAsync('SPEC-QTE-009 T-16: the AI prompt, the user guide and the changelog describe the offer', () => qmRun(async () => {
+  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'offers to mark a Draft quote Sent');
+  const g = require('fs').readFileSync(require('path').join(__dirname, '..', 'docs', 'user-guide.md'), 'utf8'); assertContains(g, 'Mark as Sent'); assertContains(g, 'Cancel keeps the quote as Draft');
+  assertContains(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), 'offers to mark the quote Sent');
+}));
+testAsync('SPEC-QTE-009 T-17: an exception in the list render or the event log never hides a successful mark; one toast always', () => qmRun(async () => {
+  qmFx(); qmAnswer = true; ctx.rQte = () => { throw new Error('render'); }; ctx.logEv = () => { throw new Error('log'); }; qmGen(); await qmSettle();
+  assertEqual(ctx.DB.qt[0].status, 'Sent'); assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'marked Sent');
+}));
+
 
 // ── SUMMARY ────────────────────────────────────────────────────
 _runAsyncTests().then(function() {
