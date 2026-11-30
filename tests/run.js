@@ -7240,71 +7240,124 @@ test('aging filter: Partially Paid invoice with outstanding balance included (RE
 
 // ── REQ-RPT-001 G-03: P&L Report ────────────────────────────────
 
-test('P&L grouping: revenue, cogs, np aggregated correctly by buyer', function() {
-  resetDB();
-  ctx.DB.inv.push({ id:'i1', num:'INV001', buyer:'Apex', date:'2026-03-01', status:'Paid', type:'invoice', cur:'USD', calc_grandTotal:'10000', calc_cogs:'6000', calc_netProfit:'4000', calc_margin:'40', dep:'10000' });
-  ctx.DB.inv.push({ id:'i2', num:'INV002', buyer:'Apex', date:'2026-04-01', status:'Paid', type:'invoice', cur:'USD', calc_grandTotal:'5000', calc_cogs:'3000', calc_netProfit:'2000', calc_margin:'40', dep:'5000' });
-  ctx.DB.inv.push({ id:'i3', num:'INV003', buyer:'Romerry', date:'2026-04-15', status:'Sent', type:'invoice', cur:'USD', calc_grandTotal:'8000', calc_cogs:'5000', calc_netProfit:'3000', calc_margin:'37', dep:'0' });
-
-  var invs = ctx.DB.inv.filter(function(i){ return i.status!=='Cancelled'&&i.type!=='credit_note'&&!ctx.isCN(i.num); });
-  var groups = {};
-  invs.forEach(function(inv){
-    var key = inv.buyer||'Unknown';
-    var c = ctx.iCalc(inv);
-    var cogs = +inv.calc_cogs||0;
-    if (!groups[key]) groups[key]={revenue:0,cogs:0,gp:0,np:0};
-    groups[key].revenue += c.grand;
-    groups[key].cogs    += cogs;
-    groups[key].gp      += (c.grand - cogs);
-    groups[key].np      += c.np;
+// ── REQ-INV-004 (v2.9.110): P&L report cost of goods, driven through the REAL renderPLReport()/exportPLCSV() ──────────
+function plFx() {
+  resetDB(); ctx.DB.li = [];
+  mockEl('pl-dim').value = 'buyer'; mockEl('pl-from').value = ''; mockEl('pl-to').value = '';
+  mockEl('pl-warn').style.display = ''; mockEl('pl-warn').innerHTML = ''; mockEl('pl-tbl').innerHTML = '';
+}
+function plInv(o) {
+  return Object.assign({ id: o.num, num: o.num, buyer: 'A', date: '2026-01-10', status: 'Paid', type: 'invoice', cur: 'USD', taxRate: 0, lf: 0, ins: 0, leg: 0, isp: 0, oth: 0, dep: 0, lineItems: [] }, o);
+}
+function plRows() {                                                    // body rows only: the header row uses <th> and is skipped
+  const out = [];
+  (mockEl('pl-tbl').innerHTML.match(/<tr[^>]*>.*?<\/tr>/g) || []).forEach(tr => {
+    if (tr.indexOf('<th') !== -1) return;
+    out.push((tr.match(/<td[^>]*>.*?<\/td>/g) || []).map(td => td.replace(/<[^>]*>/g, '')));
   });
-  assertEqual(+groups['Apex'].revenue.toFixed(2), 15000, 'Apex revenue aggregated correctly');
-  assertEqual(+groups['Apex'].cogs.toFixed(2), 9000, 'Apex COGS aggregated correctly');
-  assertEqual(+groups['Apex'].gp.toFixed(2), 6000, 'Apex gross profit aggregated correctly');
-  assertEqual(+groups['Apex'].np.toFixed(2), 6000, 'Apex NP aggregated correctly');
-  assert(groups['Romerry'], 'Romerry group present');
+  return out;
+}
+function plCsv(dim) { mockEl('pl-dim').value = dim; return csvCapture(() => ctx.exportPLCSV()).split('\n').slice(1).map(l => l.slice(1, -1).split('","')); }
+const plNum = v => parseFloat(String(v).replace('$', ''));
+const plL1 = (o) => plInv(Object.assign({ lineItems: [{ rid: 'r1', desc: 'Widget', qty: 2, up: 100, lid: 'L1' }] }, o));   // grand 200, live cost 60 via the catalogue
+function plRun(invs) { plFx(); ctx.DB.li = [{ id: 'L1', cost: 30, price: 100 }, { id: 'L0', cost: 0, price: 100 }, { id: 'L3', cost: 3, price: 5 }]; ctx.DB.inv = invs; ctx.renderPLReport(); return plRows(); }
+
+test('REQ-INV-004 T-1: a catalogue-linked invoice with no stored cost shows its live cost, and the banner stays hidden', () => {
+  const r = plRun([plL1({ num: 'INV-T1' })]);
+  assertEqual(r.length, 2, 'one group plus TOTAL'); assertEqual(plNum(r[0][2]), 60, 'COGS = 30 x 2'); assertEqual(plNum(r[0][3]), 140, 'gross = 200 - 60');
+  assertEqual(mockEl('pl-warn').style.display, 'none'); plFx();
+});
+test('REQ-INV-004 T-2: an explicit-unitCost invoice with no link and no stored cost shows its live cost and is not counted by the banner', () => {
+  const r = plRun([plInv({ num: 'INV-T2', lineItems: [{ rid: 'r1', desc: 'Widget', qty: 2, up: 100, unitCost: 40 }] })]);
+  assertEqual(plNum(r[0][2]), 80); assertEqual(mockEl('pl-warn').style.display, 'none'); plFx();
+});
+test('REQ-INV-004 T-3: a legacy invoice (no link, no unitCost) keeps its stored cost', () => {
+  const r = plRun([plInv({ num: 'INV-T3', calc_cogs: '600', lineItems: [{ rid: 'r1', desc: 'Legacy', qty: 1, up: 1000 }] })]);
+  assertEqual(plNum(r[0][2]), 600); assertEqual(mockEl('pl-warn').style.display, 'none'); plFx();
+});
+test('REQ-INV-004 T-4: no cost data, a Charge-only invoice and a negative live cost are all counted by the banner', () => {
+  plRun([plInv({ num: 'N1', lineItems: [{ rid: 'r1', desc: 'x', qty: 1, up: 100 }] }),
+         plInv({ num: 'N2', lineItems: [{ rid: 'r1', desc: 'Fee', qty: 1, up: 50, lineType: 'charge', unitCost: 0 }] }),
+         plInv({ num: 'N3', lineItems: [{ rid: 'r1', desc: 'Neg', qty: 1, up: 10, unitCost: -5 }] })]);
+  assertEqual(mockEl('pl-warn').style.display, 'block'); assertContains(mockEl('pl-warn').innerHTML, '3 invoice(s)'); plFx();
+});
+test('REQ-INV-004 T-5: a stored positive cost wins over a differing live cost; once the stored figures are gone the live cost shows', () => {
+  const mk = (extra) => plInv(Object.assign({ num: 'INV-T5', lineItems: [{ rid: 'r1', desc: 'W', qty: 1, up: 1000, unitCost: 300 }] }, extra));
+  assertEqual(plNum(plRun([mk({ calc_cogs: '500' })])[0][2]), 500, 'still-stamped');
+  assertEqual(plNum(plRun([mk({})])[0][2]), 300, 'stored figures dropped by a re-save with lines'); plFx();
+});
+test('REQ-INV-004 T-6: a stored cost that is 0, blank, non-numeric, negative or null is treated as absent; never NaN', () => {
+  ['0', 0, '', 'abc', -5, null].forEach(v => {
+    const r = plRun([plL1({ num: 'INV-T6', calc_cogs: v })]);
+    assertEqual(plNum(r[0][2]), 60, 'stored ' + JSON.stringify(v) + ' -> live cost');
+    assertNotContains(mockEl('pl-tbl').innerHTML, 'NaN', 'table has no NaN for ' + JSON.stringify(v));
+    assertNotContains(plCsv('buyer').join('|'), 'NaN', 'CSV has no NaN for ' + JSON.stringify(v));
+  }); plFx();
+});
+test('REQ-INV-004 T-7: the table and the CSV agree for buyer, month and quarter, including TOTAL; every table money cell starts with $ (non-USD included)', () => {
+  const invs = [plL1({ num: 'M1', buyer: 'A', date: '2026-01-10' }), plL1({ num: 'M2', buyer: 'B', date: '2026-02-11', cur: 'GBP' }),
+                plInv({ num: 'M3', buyer: 'A', date: '2026-05-02', calc_cogs: '600', lineItems: [{ rid: 'r1', desc: 'Legacy', qty: 1, up: 1000 }] }),
+                plInv({ num: 'M4', buyer: 'B', date: '2026-05-20', lineItems: [{ rid: 'r1', desc: 'W', qty: 1, up: 500, unitCost: 120 }] })];
+  ['buyer', 'month', 'quarter'].forEach(dim => {
+    plRun(invs); mockEl('pl-dim').value = dim; ctx.renderPLReport(); const t = plRows(), c = plCsv(dim);
+    assertEqual(t.length, c.length, dim + ': same row count'); assert(t.length >= 2, dim + ': has groups and TOTAL');
+    assertEqual(t[t.length - 1][0], 'TOTAL'); assertEqual(c[c.length - 1][0], 'TOTAL');
+    t.forEach((row, i) => { assertEqual(row[0], c[i][0], dim + ' label'); [1, 2, 3, 4].forEach(k => { assert(row[k].charAt(0) === '$', dim + ' $ cell: ' + row[k]); assertEqual(plNum(row[k]), plNum(c[i][k]), dim + ' row ' + i + ' col ' + k); }); });
+  }); plFx();
+});
+test('REQ-INV-004 T-8: gross minus net equals tax (plus separately billed charges) for invoices with no stored cost, net profit or grand total', () => {
+  const r = plRun([plL1({ num: 'K1', buyer: 'T1', taxRate: 0.1, lf: 20 }), plL1({ num: 'K2', buyer: 'T2', taxRate: 0.1, lf: 20, chargesIncluded: false }), plL1({ num: 'K3', buyer: 'T3', taxRate: 0.1, lf: 20, chargesIncluded: true })]);
+  const by = {}; r.forEach(x => by[x[0]] = x);
+  assert(Math.abs((plNum(by.T1[3]) - plNum(by.T1[4])) - 20) < 0.005, 'default: tax only');
+  assert(Math.abs((plNum(by.T2[3]) - plNum(by.T2[4])) - 40) < 0.005, 'chargesIncluded false: tax + charges');
+  assert(Math.abs((plNum(by.T3[3]) - plNum(by.T3[4])) - 20) < 0.005, 'chargesIncluded true: tax only'); plFx();
+});
+test('REQ-INV-004 T-9: rendering and exporting write nothing (DB.inv and localStorage unchanged)', () => {
+  plFx(); ctx.DB.li = [{ id: 'L1', cost: 30, price: 100 }];
+  ctx.DB.inv = [plL1({ num: 'W1' }), plInv({ num: 'W2', calc_cogs: '0', lineItems: [{ rid: 'r1', desc: 'x', qty: 1, up: 10 }] })];
+  const snap = () => JSON.stringify([ctx.DB.inv, mockStorage]); const before = snap();   // BEFORE the first render, so a write on the first call is caught
+  ctx.renderPLReport(); plCsv('buyer'); plCsv('month'); plCsv('quarter'); assertEqual(snap(), before); plFx();
+});
+test('REQ-INV-004 T-10: credit notes and Cancelled invoices are excluded and the date range is applied (real function)', () => {
+  plFx(); ctx.DB.li = [{ id: 'L1', cost: 30, price: 100 }];
+  ctx.DB.inv = [plL1({ num: 'F1' }), plL1({ num: 'F2', status: 'Cancelled' }), plL1({ num: 'CN001', type: 'credit_note', cnAmount: 50 }), plL1({ num: 'F4', date: '2025-12-31' })];
+  mockEl('pl-from').value = '2026-01-01'; mockEl('pl-to').value = '2026-12-31'; ctx.renderPLReport();
+  const r = plRows(); assertEqual(r.length, 2, 'one group plus TOTAL'); assertEqual(plNum(r[1][1]), 200, 'only F1 revenue'); plFx();
+});
+test('REQ-INV-004 T-11: the banner counts invoices with no usable cost - (a) explicit cost not counted, (b) linked to a zero-cost item counted, (c) linked to a costed item not counted', () => {
+  const a = plInv({ num: 'BA', lineItems: [{ rid: 'r1', desc: 'a', qty: 1, up: 10, unitCost: 4 }] });
+  const b = plInv({ num: 'BB', lineItems: [{ rid: 'r1', desc: 'b', qty: 1, up: 10, lid: 'L0' }] });
+  const c = plInv({ num: 'BC', lineItems: [{ rid: 'r1', desc: 'c', qty: 1, up: 10, lid: 'L3' }] });
+  plRun([a]); assertEqual(mockEl('pl-warn').style.display, 'none', 'a alone: hidden');
+  plRun([b]); assertEqual(mockEl('pl-warn').style.display, 'block', 'b alone: shown'); assertContains(mockEl('pl-warn').innerHTML, '1 invoice(s)');
+  plRun([c]); assertEqual(mockEl('pl-warn').style.display, 'none', 'c alone: hidden');
+  plRun([a, b, c]); assertContains(mockEl('pl-warn').innerHTML, '1 invoice(s)'); plFx();
+});
+test('REQ-INV-004 T-12: plInvCogs - input table, parseFloat leniency pinned, never NaN', () => {
+  plFx(); ctx.DB.li = [{ id: 'L1', cost: 30, price: 100 }];
+  const L = (v, extra) => ctx.plInvCogs(Object.assign({ calc_cogs: v, lineItems: [{ qty: 2, up: 100, lid: 'L1' }] }, extra));
+  assertEqual(L('500'), 500); assertEqual(L(500), 500); assertEqual(L('0'), 60); assertEqual(L(0), 60); assertEqual(L(''), 60); assertEqual(L(null), 60); assertEqual(L(undefined), 60);
+  assertEqual(L('abc'), 60); assertEqual(L(NaN), 60); assertEqual(L(-5), 60); assertEqual(L('-0.5'), 60);
+  assertEqual(L('500abc'), 500, 'parseFloat leniency (inherited from iCalc), pinned'); assertEqual(L('1,234.50'), 1, 'parseFloat leniency, pinned');
+  assertEqual(ctx.plInvCogs({ calc_cogs: 'x' }), 0, 'missing lineItems'); assertEqual(ctx.plInvCogs({}), 0);
+  [L('abc'), L(NaN), ctx.plInvCogs({ calc_cogs: undefined, lineItems: [{ qty: 'x', up: 'y', unitCost: 'z' }] })].forEach(v => assert(isFinite(v), 'finite')); plFx();
+});
+test('REQ-INV-004 T-13: the AI prompt, the user guide and the changelog describe the cost rule', () => {
+  const p = String(ctx.AI_SYSTEM_PROMPT);
+  ['stored figure when it is a positive number, otherwise from the live line cost', 'no-COGS warning counts invoices with no usable cost', 'does not convert currencies'].forEach(sn => assertContains(p, sn));
+  const g = require('fs').readFileSync(require('path').join(__dirname, '..', 'docs', 'user-guide.md'), 'utf8');
+  assertContains(g, 'P&L report (v2.9.110)'); assertContains(g, 'invoicesChanged');
+  assertContains(require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8'), 'Reported gross profit and margin for periods you have already reported may drop');
 });
 
-test('P&L date range filter excludes out-of-range invoices', function() {
-  resetDB();
-  ctx.DB.inv.push({ id:'i1', num:'INV001', buyer:'A', date:'2025-12-31', status:'Paid', type:'invoice', cur:'USD', calc_grandTotal:'1000', calc_cogs:'600', calc_netProfit:'400', calc_margin:'40', dep:'1000' });
-  ctx.DB.inv.push({ id:'i2', num:'INV002', buyer:'A', date:'2026-03-15', status:'Paid', type:'invoice', cur:'USD', calc_grandTotal:'2000', calc_cogs:'1200', calc_netProfit:'800', calc_margin:'40', dep:'2000' });
-  var dfrom='2026-01-01'; var dto='2026-12-31';
-  var filtered = ctx.DB.inv.filter(function(inv){
-    if (inv.status==='Cancelled') return false;
-    if (dfrom && inv.date<dfrom) return false;
-    if (dto   && inv.date>dto)   return false;
-    return true;
-  });
-  assertEqual(filtered.length, 1, 'only in-range invoice included');
-  assertEqual(filtered[0].num, 'INV002', 'correct invoice retained');
-});
-
-test('P&L filter: cancelled invoices excluded', function() {
-  resetDB();
-  ctx.DB.inv.push({ id:'i1', num:'INV001', buyer:'A', date:'2026-01-01', status:'Cancelled', type:'invoice', cur:'USD', calc_grandTotal:'1000', calc_cogs:'600', calc_netProfit:'400', calc_margin:'40' });
-  ctx.DB.inv.push({ id:'i2', num:'INV002', buyer:'A', date:'2026-01-05', status:'Paid', type:'invoice', cur:'USD', calc_grandTotal:'2000', calc_cogs:'1200', calc_netProfit:'800', calc_margin:'40', dep:'2000' });
-  var filtered = ctx.DB.inv.filter(function(i){ return i.status!=='Cancelled'&&i.type!=='credit_note'&&!ctx.isCN(i.num); });
-  assertEqual(filtered.length, 1, 'cancelled invoice excluded');
-});
-
-test('P&L COGS warning: zero-cogs invoice with no library lines detected', function() {
-  resetDB();
-  ctx.DB.inv.push({ id:'i1', num:'INV001', buyer:'A', date:'2026-01-01', status:'Paid', type:'invoice', cur:'USD',
-    calc_grandTotal:'1000', calc_cogs:'0', calc_netProfit:'0', calc_margin:'0', dep:'1000',
-    lineItems:[{ desc:'Widget', qty:1, up:1000, lid:'' }] });
-  ctx.DB.inv.push({ id:'i2', num:'INV002', buyer:'A', date:'2026-01-05', status:'Paid', type:'invoice', cur:'USD',
-    calc_grandTotal:'2000', calc_cogs:'1200', calc_netProfit:'800', calc_margin:'40', dep:'2000',
-    lineItems:[{ desc:'Gadget', qty:1, up:2000, lid:'lib-1' }] });
-  ctx.DB.li.push({ id:'lib-1', name:'Gadget', price:2000 });
-
-  var invs = ctx.DB.inv.filter(function(inv){ return inv.status !== 'Cancelled'; });
-  var zeroCogs = invs.filter(function(inv){
-    return !(+inv.calc_cogs > 0) &&
-           !(inv.lineItems||[]).some(function(li){ return li.lid && ctx.DB.li.find(function(x){ return x.id===li.lid; }); });
-  });
-  assertEqual(zeroCogs.length, 1, 'one invoice flagged as zero-COGS');
-  assertEqual(zeroCogs[0].num, 'INV001', 'correct invoice flagged');
+test('REQ-INV-004 T-14: absolute multi-invoice sums within one buyer group, using stored calc_* figures (coverage kept from the replaced grouping test)', () => {
+  plFx();
+  ctx.DB.inv = [plInv({ num: 'S1', buyer: 'Apex', calc_grandTotal: '5000', calc_cogs: '3000', calc_netProfit: '2000', calc_margin: '40' }),
+                plInv({ num: 'S2', buyer: 'Apex', calc_grandTotal: '10000', calc_cogs: '6000', calc_netProfit: '4000', calc_margin: '40' }),
+                plInv({ num: 'S3', buyer: 'Beta', calc_grandTotal: '2000', calc_cogs: '500', calc_netProfit: '1500', calc_margin: '75' })];
+  ctx.renderPLReport(); const by = {}; plRows().forEach(r => by[r[0]] = r);
+  assertEqual(plNum(by.Apex[1]), 15000); assertEqual(plNum(by.Apex[2]), 9000); assertEqual(plNum(by.Apex[3]), 6000); assertEqual(plNum(by.Apex[4]), 6000);
+  assertEqual(plNum(by.TOTAL[1]), 17000); assertEqual(plNum(by.TOTAL[2]), 9500); assertEqual(plNum(by.TOTAL[3]), 7500); assertEqual(plNum(by.TOTAL[4]), 7500); plFx();
 });
 
 // ── REQ-RPT-001 G-05: Entity event log ──────────────────────────

@@ -157,6 +157,16 @@ Invoices track what a buyer owes you, including a Pro-forma status distinct from
 
 **Buyer approval.** While an invoice is at Pro-forma status, use **Mark Buyer Approved** to record that the buyer confirmed approval — by email, WhatsApp, WeChat, phone/verbal, or another method — along with who confirmed it and an optional note. This does not change the invoice's status; it's a record of authorization. Editing any line item afterward (price, quantity, or adding/removing a line) automatically clears the approval, so you're never invoicing off stale-approved numbers — editing an unrelated header field (Incoterm, payment terms, etc.) does not. Once approved, **Progress to Invoicing** becomes available: it logs that you're proceeding, and optionally lets you record which Quote this invoice corresponds to, purely for your own audit trail — it doesn't require or enforce any particular process, and it never changes the invoice's status either.
 
+## P&L report (v2.9.110)
+
+Invoices tab → **P&L**. Revenue, COGS, Gross Profit, Net Profit and Margin % by Buyer, Month or Quarter, with a date range and a CSV export.
+
+- **Cost of goods rule.** Each invoice's COGS is the stored figure when it is a positive number, otherwise the live cost of its lines (catalogue-linked lines at the catalogue cost, lines with their own unit cost at that cost). Before v2.9.110 the report used only the stored figure, so an invoice created through the invoice form showed COGS 0 and gross profit equal to revenue.
+- **Reported gross profit and margin for periods you have already reported may drop.** Run this in the browser console (Developer Tools) before relying on the new numbers; it prints counts only:
+  `(()=>{const live=DB.inv.filter(i=>i.status!=='Cancelled'&&i.type!=='credit_note'&&i.type!=='goodwill_credit'&&!isCN(i.num)).map(i=>{const s=parseFloat(i.calc_cogs),nu=(isFinite(s)&&s>0)?s:cInv(i).cogs;return nu-(+i.calc_cogs||0)}).filter(d=>Math.abs(d)>0.005);return{invoicesChanged:live.length,totalCostAdded:Math.round(live.reduce((a,b)=>a+b,0))}})()`
+- **The warning banner** ("N invoice(s) have no COGS data") counts invoices with no usable cost at all. An invoice made only of Charge or Pass-through lines has no cost and is counted too; that is expected.
+- **Known limitations.** The report prints `$` and adds up invoices in different currencies without converting them (`RPT-GAP-003`). A hand-stamped or imported invoice with a stored cost that differs from its live line cost can still show a different gross and net profit (`REQ-INV-004`). The invoice-list CSV export uses a different cost basis (`RPT-GAP-004`). Do not correct an invoice by re-saving it in the app: a re-save can drop its stored figures.
+
 ## Accounting Export
 
 Use **Accounting Export** (Invoices tab) or **Export** (Payments view) to download invoices or payments for your accountant or accounting package. The dialog opens with **Generic CSV** selected each time. Choose the **Entity** (Invoices or Payments) first: formats that do not apply to that Entity are greyed out with a tooltip (Xero and QuickBooks are invoices-only; FreeAgent is payments-only).
