@@ -1021,3 +1021,7 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 
 **Detail:** `expCSV()` (the invoice-list CSV) uses `cInv()` — live line cost first, stored `calc_cogs` only when no line has a catalogue link or explicit cost — while the P&L report (after `REQ-INV-004`) uses a stored positive `calc_cogs` first, else the live calculation. For an invoice carrying both a stored positive cost and lines whose live cost differs (hand-stamped or imported records) the two reports can show different cost for the same invoice. Disclosed, not fixed; needs the operator to decide which basis is authoritative.
 
+## QTE-GAP-016 — A quote status change made in the quote editor logs no event (Open, found 2026-11-30 by the REQ-QTE-009 gate)
+
+**Detail:** `saveQte()` never logs a `status_changed` event for quotes (invoices and Purchase Orders do). `REQ-QTE-009` adds one event only for the Draft→Sent change made through the customer-quote prompt, so the activity log is incomplete for quote status. Accepted; a consistent fix would log every quote status change in `saveQte()` and needs its own small REQ.
+
