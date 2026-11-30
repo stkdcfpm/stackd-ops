@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23B8283A'/><text x='16' y='23' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='21'>S</text></svg>">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
-<title>Stackd Ops v2.9.110</title>
+<title>Stackd Ops v2.9.111</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Rajdhani:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <!-- SPEC-CLOUD-001: vendored @supabase/supabase-js UMD client (per DASH-GAP-001 precedent) — same-origin static file, version-pinned, no auto-update. Only used for Suppliers/Buyers when Cloud Data is configured in Settings. -->
 <script src="vendor/supabase-js-v2.min.js"></script>
@@ -223,7 +223,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 </div>
 
 <div id="app-shell" style="display:none;">
-<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.110</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
+<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.111</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
 <!-- ONBOARDING BANNER -->
 <div id="onboarding-bar" style="display:none;background:var(--ink);border-left:3px solid var(--gold);padding:14px 18px;margin-bottom:14px;position:relative;">
   <button onclick="dismissOnboarding()" style="position:absolute;top:8px;right:10px;background:none;border:none;color:var(--m);font-size:.7rem;cursor:pointer;line-height:1;" title="Skip">&#10005;</button>
@@ -1393,8 +1393,20 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 
       <div style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.110</span>
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.111</span>
           <span style="font-size:.5rem;color:var(--m);">Current release</span>
+        </div>
+        <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
+          <li>New: <strong>Generating a customer quote now offers to mark the quote Sent</strong> (<code>REQ/SPEC-QTE-009</code>). After the document opens, if the quote is still Draft you are asked &ldquo;Mark QTE-&hellip; as Sent?&rdquo; &mdash; click OK only if you are sending it to the buyer; Cancel keeps it as Draft (for example if you only previewed it).</li>
+          <li>It never changes a status without your OK, and does nothing for quotes that are already Sent, Accepted, Declined or Expired. A quote open in the editor with unsaved changes is not offered: save it first.</li>
+          <li>Marking Sent changes only the status. With Cloud Data, if the update fails you get a clear message and the quote stays Draft. This gives the quote list honest Sent counts for future reporting.</li>
+        </ul>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.110</span>
+          <span style="font-size:.5rem;color:var(--m);">Previous release</span>
         </div>
         <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
           <li>Fix: the <strong>P&amp;L report no longer shows a real cost of goods as zero</strong> (<code>REQ/SPEC-INV-004</code>). It used only a stored cost figure that invoices created through the form never get, so those invoices showed cost 0 and gross profit equal to revenue. It now uses the stored figure when it is a positive number, otherwise the live line cost, in both the table and the CSV.</li>
@@ -12948,7 +12960,7 @@ function prevCNDoc(inv) {
 // ── SETTINGS ──────────────────────────────────────────────────
 // ── AI ASSISTANT ───────────────────────────────────────────────
 var AI_SYSTEM_PROMPT = [
-  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.110).',
+  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.111).',
   'You have access to tools that can query the user\'s live portal data (invoices, payments, purchase orders, KPIs). Use them whenever a question is about specific records, balances, or figures — do not guess or say the data is unavailable. Call the appropriate tool, then answer based on the result.',
   'Answer questions about how to use the portal concisely and practically. Refer to tabs, buttons, and fields by their exact names. If something is not covered below, say so clearly.',
   '',
@@ -12987,7 +12999,7 @@ var AI_SYSTEM_PROMPT = [
   'Quotes tab → + New Quote. Format: QTE-001, QTE-002 etc.',
   'Header fields: Client, Date, Valid Until, Freight Mode (LCL / FCL 20GP / FCL 40HQ), Markup %, Currency, Status (Draft / Sent / Accepted / Declined / Expired).',
   'Quote lines from the catalogue: on the Quotes tab, click Add from Catalogue (or Link on an existing line) to pull in a Line Item. Supplier, description, UOM, DG, cost and CBM fill in automatically. Cost is converted to USD and treated as a line total, so it scales with quantity until you type a cost yourself; CBM scales the same way from the item dimensions. USD, GBP and BBD items convert at the stored rates; any other currency asks you for a USD rate, which is recorded on the line. A cost snapshot is kept, and an amber badge shows when the catalogue cost has changed since the quote was built. Linking also brings the catalogue markup on cost ((price minus cost) divided by cost, applied on the landed cost; this is not the margin on price shown on the Line Items tab): the line shows it in the Markup cell, with a tooltip giving the equivalent margin on price. If the item has no cost or no usable selling price, or the price gives a markup above 500%, a dialog asks for a markup, offers Mark as pass-through, or cancels. If the catalogue price is below cost, or a negative markup is typed, the line is only allowed with the below-cost override: type CONFIRM and give a reason of up to 200 characters; there is no admin role, and the reason must not contain personal data. A markup you type yourself is kept as a typed value. Refresh from catalogue updates cost, CBM and the snapshot and re-derives a catalogue-derived markup, but never changes a typed markup, nor the supplier, description, UOM or DG. An amber badge also shows when the catalogue price changed since quoting (the markup is not changed automatically). Duty % stays manual. Unlink keeps the markup as a typed value and never changes a price.',
-  'Customer quote: in Quotes, the Customer quote button (in the quote modal or on each list row) opens a pre-send dialog and then a buyer-facing QUOTATION with a selling price per line, any origin / destination / handling charges as separate lines, a total, an optional price basis line and optional terms. By default international freight, insurance and import duty are inside the line prices. Each quote has a Freight in the customer quote setting: Included in line prices (the default), Shown as a separate line (the document then prints a Freight row, labelled Freight (estimate) until the operator types a freight amount; insurance and the DG surcharge travel with the freight, passed through at cost with no markup, and the pre-send dialog asks for a tick on an estimate), or Not included for ex-works or FOB quotes (no freight row and no Shipping line). Quotes created by the AI assistant are always Included in line prices. It never shows supplier, cost, duty or markup. The older Preview is now the Internal costing sheet and must not be sent to a client. Quote terms and price basis are set in Settings and can be edited for one document in the dialog. The document is generated from the saved quote and is not stored, so keep a copy of each PDF you send.',
+  'Customer quote: in Quotes, the Customer quote button (in the quote modal or on each list row) opens a pre-send dialog and then a buyer-facing QUOTATION with a selling price per line, any origin / destination / handling charges as separate lines, a total, an optional price basis line and optional terms. By default international freight, insurance and import duty are inside the line prices. Each quote has a Freight in the customer quote setting: Included in line prices (the default), Shown as a separate line (the document then prints a Freight row, labelled Freight (estimate) until the operator types a freight amount; insurance and the DG surcharge travel with the freight, passed through at cost with no markup, and the pre-send dialog asks for a tick on an estimate), or Not included for ex-works or FOB quotes (no freight row and no Shipping line). Quotes created by the AI assistant are always Included in line prices. It never shows supplier, cost, duty or markup. The older Preview is now the Internal costing sheet and must not be sent to a client. Quote terms and price basis are set in Settings and can be edited for one document in the dialog. The document is generated from the saved quote and is not stored, so keep a copy of each PDF you send. After a customer quote opens, if the quote is still Draft the portal offers to mark the quote Sent (it never does so without a confirmation; Sent, Accepted, Declined and Expired quotes are not prompted, and a quote open in the editor with unsaved changes is not offered). It offers to mark a Draft quote Sent only after the document has actually opened.',
   'Line items: Product description, Supplier (from catalogue), Qty, UOM, Cost (a USD line total, not per unit), CBM, DG flag (Y/N), Duty %.',
   'Rate engine: calculates freight, DG surcharge, insurance, duty, and total landed cost per line automatically. Rates are configured in Settings → Rates & FX.',
   'Overhead charges (Origin Charges, Dest Charges, FPM Admin — v2.9.68, REQ/SPEC-QTE-002): three fixed dollar amounts added to every quote\'s total, unmarked-up (added at cost, never scaled by margin). Global defaults are set in Settings → Rates & FX; each quote can override any of the three individually — three optional fields on the quote form (blank = inherit the current global default, any typed number including 0 = override just this quote). An overridden quote is unaffected by later changes to the global default for that specific field; an un-overridden quote keeps tracking the global default live. Setting a field to 0 removes that charge from just that one quote.',
@@ -16755,6 +16767,41 @@ async function qteUnsavedSave() {                                             //
   if (G('ov-qt').classList.contains('on')) return;                            // saveQte() closes #ov-qt ONLY after a completed save: any early return leaves it open -> NO document
   qteOpenCustDialog(id);
 }
+// REQ-QTE-009: status-only write, all-or-nothing, no toast (the caller shows the single toast). Returns true/false; the failure
+// reason is left in _qMarkSentWhy. Cloud mode: exactly one returned row is the only success (an error OR zero rows is a failure;
+// `.is('deleted_at', null)` makes a soft-deleted quote match zero rows because RLS does not enforce deleted_at, SEC-GAP-022).
+var _qMarkSentWhy = '';
+async function qteMarkSent(id) {
+  _qMarkSentWhy = '';
+  var q = DB.qt.find(function(x){ return x.id === id; });
+  if (!q) { _qMarkSentWhy = 'the quote was not found'; return false; }
+  if (q.status !== 'Draft') { _qMarkSentWhy = 'the quote is no longer a Draft'; return false; }   // strict: a legacy blank status is NOT Draft here
+  if (_sb && localStorage.getItem('st_qt_cloud_migration_ts')) {
+    if (!(await ensureSbAuth())) { _qMarkSentWhy = 'Cloud Data sign-in was cancelled'; return false; }
+    var r = await _sb.from('quotes').update({ status: 'Sent' }).eq('id', id).is('deleted_at', null).select();
+    if (r.error) { _qMarkSentWhy = r.error.message; return false; }
+    if (!r.data || r.data.length !== 1) { _qMarkSentWhy = 'the quote was not found in Cloud Data'; return false; }
+    var cur = DB.qt.find(function(x){ return x.id === id; }); if (cur) cur.status = 'Sent';   // explicit, in memory only; the Quote refresh is deliberately NOT called (it saves the list and toasts its own error)
+  } else { q.status = 'Sent'; sv(K.qt, DB.qt); }                                                  // sv() swallows storage errors (app-wide, accepted)
+  try { logEv('quote', id, 'status_changed', 'Status: Draft → Sent (customer quote generated)', 'operator'); } catch (e) {}   // secondary: never turns a written status into a reported failure
+  return true;
+}
+// The continuation after the operator clicked OK: write, refresh the list, sync the open editor only when it is still clean. Exactly ONE toast on every path.
+async function qteMarkSentFlow(id, num, edWasClean) {
+  var ok = false;
+  try { ok = await qteMarkSent(id); } catch (e) { ok = false; _qMarkSentWhy = 'an unexpected error'; }
+  if (!ok) { toast('Not marked as Sent: ' + _qMarkSentWhy + '. The quote is still Draft.', 7000); return; }
+  try { rQte(); } catch (e) {}
+  var warn = false;
+  try {
+    var edOpen = G('ov-qt').classList.contains('on') && EI.qt === id;   // re-checked after the awaits (also covers an editor opened DURING the write)
+    if (edOpen) {
+      if (edWasClean && _qOpenSnap !== null && qteFormSnapshot() === _qOpenSnap) { G('qf-st').value = 'Sent'; updQtePoBtn(); _qOpenSnap = qteFormSnapshot(); }
+      else warn = true;                                                  // the editor shows Draft over a Sent record: never touch the form, warn
+    }
+  } catch (e) { warn = true; }
+  toast(warn ? num + ' marked Sent, but the open quote editor still shows Draft — close it without saving, or set the status to Sent there.' : num + ' marked Sent', warn ? 8000 : 5000);
+}
 function qteCustGenerate() {
   var q = DB.qt.find(function(x){ return x.id === _qdocId; }); if (!q) return;
   var opt = { priceBasis: G('qdoc-pb').value, terms: G('qdoc-terms').value, includeNotes: !!G('qdoc-notes').checked && !!q.notes };
@@ -16764,7 +16811,16 @@ function qteCustGenerate() {
   var url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
   var w2 = window.open(url, '_blank');
   if (!w2) { URL.revokeObjectURL(url); toast('Pop-ups are blocked — allow pop-ups for this page, then click Generate again'); return; }   // dialog stays open
-  qteCustClose(); toast('Customer quote opened — set the quote status to Sent when you send it. Keep a copy of the PDF you send.', 6000);
+  var id = q.id, num = q.num || 'This quote', wasDraft = (q.status === 'Draft');                // captured BEFORE qteCustClose() clears _qdocId
+  qteCustClose();
+  if (!wasDraft) { toast('Customer quote opened. Keep a copy of the PDF you send.', 6000); return; }
+  var edOpen = G('ov-qt').classList.contains('on') && EI.qt === id;                             // EI.qt is NOT reset when the modal closes, so the class test is required
+  var edClean = edOpen && _qOpenSnap !== null && qteFormSnapshot() === _qOpenSnap;
+  if (edOpen && !edClean) { toast('Customer quote opened. This quote has unsaved changes, so it was not marked Sent — save it first, then set the status to Sent when you send it.', 7000); return; }
+  if (!confirm('Mark ' + num + ' as Sent?\n\nClick OK only if you are sending this customer quote to the buyer now. Cancel keeps it as Draft (for example if you only previewed it).')) {
+    toast('Customer quote opened. Status left as Draft — set it to Sent when you send it. Keep a copy of the PDF you send.', 7000); return;
+  }
+  qteMarkSentFlow(id, num, edClean).catch(function(){});                                         // started, NOT awaited: qteCustGenerate() stays synchronous and returns undefined
 }
 // Normalised snapshot of the Quote modal, for the unsaved-changes guard (captured when the modal opens, compared on click).
 function qteFormSnapshot() {

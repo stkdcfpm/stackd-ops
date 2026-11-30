@@ -1,6 +1,6 @@
 # SPEC-QTE-009: Offer to mark a quote Sent when its customer document is generated
 
-**Status:** v2 (edited in place after confirmatory round 2: T-9/T-14 sequence, A1–A5) — DRAFT. Implements `docs/REQ-QTE-009-v4.md` (requirements-gate round 4 CONDITIONAL PASS, textual advisories applied; edited in place after spec-gate round 1). Spec-gate round 1 on v1: CONDITIONAL PASS, 3 blocking (B1–B3) and 9 advisory, verified against the code and dispositioned in §8. Run `node scripts/check-req-citations.js docs/SPEC-QTE-009-v1.md` before submission.
+**Status:** v2 (edited in place after confirmatory round 2: T-9/T-14 sequence, A1–A5) — DRAFT. Implements `docs/REQ-QTE-009-v4.md` (requirements-gate round 4 CONDITIONAL PASS, textual advisories applied; edited in place after spec-gate round 1). Spec-gate round 1 on v1: CONDITIONAL PASS, 3 blocking (B1–B3) and 9 advisory, verified against the code and dispositioned in §8. Run `node scripts/check-req-citations.js docs/SPEC-QTE-009-v2.md` before submission.
 **Version target:** v2.9.111. **Files touched:** `index.html`, `tests/run.js`, docs. **Schema impact:** none (`quotes.status` is `text not null` with no CHECK, migration 0004; no new column, key or entity). **GDPR / data flow:** none (no new data; the event summary is a fixed pattern with no personal data; the status already syncs with the quote row).
 **Baseline:** main at v2.9.110 (PR #178), 1351/1351. Citations measured against that tree.
 
@@ -11,7 +11,7 @@
 | C1 | New `qteMarkSent(id)` (status-only write, boolean result, reason in `_qMarkSentWhy`) | `index.html`, immediately before `qteCustGenerate()` (`:16758`) |
 | C2 | New `qteMarkSentFlow(id, num, edWasClean)` (async continuation: write, list refresh, editor sync, single toast) | same place |
 | C3 | `qteCustGenerate()`: capture id/num/status, decision (no prompt / unsaved notice / confirm), start the flow without awaiting | `:16758`–`:16768` |
-| C4 | Tests: new fixture, 16 new tests, retarget `T-8 writes nothing`, reset `confirm` in `qcFx()` | `tests/run.js` |
+| C4 | Tests: new fixture, 17 new tests, retarget `T-8 writes nothing`, reset `confirm` in `qcFx()` | `tests/run.js` |
 | C5 | Documentation and housekeeping | below |
 
 ## 2. Detailed changes

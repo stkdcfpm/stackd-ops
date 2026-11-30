@@ -1025,3 +1025,4 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 
 **Detail:** `saveQte()` never logs a `status_changed` event for quotes (invoices and Purchase Orders do). `REQ-QTE-009` adds one event only for the Draft→Sent change made through the customer-quote prompt, so the activity log is incomplete for quote status. Accepted; a consistent fix would log every quote status change in `saveQte()` and needs its own small REQ.
 
+**QTE-GAP-015 closed 2026-11-30 (v2.9.111, `REQ/SPEC-QTE-009`):** generating the customer quote now offers to mark a Draft quote Sent (operator-confirmed). `QTE-GAP-016` stays open.
