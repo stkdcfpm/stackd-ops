@@ -18908,6 +18908,14 @@ test('SPEC-AI-GAP-013 T-R2 (doc path) edit path drops a lone currency; new path 
   var u = ctx.rfqNormalizeAIFileResult({ matches: [{ lineId: 'ZZ', item: 'Ghost', fields: { cost: 1 } }, null], unmatched: [{ item: 'I', reason: 'R' }, 7] }, DLC, { strictDoc: true });
   assertEqual(u.unmatched[0].item, 'I'); assertEqual(u.unmatched[1].item, 'Ghost'); assertEqual(u.unmatched[2].item, 'unidentified item'); assertEqual(u.matches.length, 0);
 });
+test('SPEC-AI-GAP-013 T-R4 (doc and csv paths) prototype-key lineIds never pass the allow-list (security-gate LOW-1)', function() {
+  ['__proto__', 'constructor', 'toString', 'hasOwnProperty'].forEach(function(id) {
+    var d = ctx.rfqNormalizeAIFileResult({ matches: [{ lineId: id, item: 'x', fields: { cost: 5, currency: 'USD' } }], unmatched: [] }, DLC, { strictDoc: true });
+    assertEqual(d.matches.length, 0, 'doc ' + id); assertEqual(d.unmatched.length, 1);
+    var c = ctx.rfqNormalizeAIFileResult({ matches: [{ lineId: id, fields: { cost: 5 } }], unmatched: [] }, DLC, null);
+    assertEqual(c.matches.length, 0, 'csv ' + id); assertEqual(c.unmatched.length, 1);
+  });
+});
 test('SPEC-AI-GAP-013 T-R3 (doc path) free-text typing, caps, drop-vs-cut, contact/bank warnings (AC-11b, 11c, 11d, 18f)', function() {
   var r = dNorm({ cost: 5, currency: 'USD', moq: { a: 1 }, leadTime: 30, paymentTerms: [1], notes: 'x'.repeat(2000) }).matches[0];
   assertEqual(r.fields.moq, undefined); assertEqual(r.fields.leadTime, undefined); assertEqual(r.fields.paymentTerms, undefined); assertEqual(r.fields.notes.length, 1500, 'persisted free text is cut');
