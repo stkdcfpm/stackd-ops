@@ -465,7 +465,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
     <div class="mb">
       <div class="fld"><label>Supplier</label><select id="rfq-sup"></select></div>
       <div class="fld"><label>Unit Cost</label><input type="number" id="rfq-cost" min="0" step="any"></div>
-      <div class="fld"><label>Currency</label><select id="rfq-cur"><option>USD</option><option>GBP</option><option>RMB</option><option>BBD</option></select></div>
+      <div class="fld"><label>Currency</label><select id="rfq-cur"><option>USD</option><option>GBP</option><option>RMB</option><option>BBD</option></select><div id="rfq-cur-hint" style="font-size:.44rem;color:var(--gold);"></div></div>
       <div class="fld"><label>CBM (per unit, for freight comparison)</label><input type="number" id="rfq-cbm" min="0" step="0.001"></div>
       <div class="fld"><label>Duty %</label><input type="number" id="rfq-dutypct" min="0" max="100" step="0.5"></div>
       <div class="fld"><label><input type="checkbox" id="rfq-dg"> Dangerous Goods</label></div>
@@ -3438,6 +3438,8 @@ var cRfqFileImportOrdId = null;
 var cRfqFileImportPendingRows = null;
 var cRfqFileImportProposals = {};
 var cRfqFileImportApplyInFlight = false;
+var cRfqFileImportPendingDoc = null;
+var cRfqFileImportRunSeq = 0;
 let AI = ld(K.ai) || { key: '' };
 let _aiHistory = [];
 var _aiMode = localStorage.getItem('stackd_ai_mode') || 'ops';
@@ -3893,8 +3895,9 @@ function ordLineGaps(line) {
 }
 function rOrdLines(ord) {
   var el = G('of-lines-list'); if (!el) return;
-  if (!ord) { el.innerHTML = '<div style="font-size:.55rem;color:var(--m);">Save the Order Request first, then add line items.</div>'; return; }
+  if (!ord) { rfqReleasePendingDoc(); el.innerHTML = '<div style="font-size:.55rem;color:var(--m);">Save the Order Request first, then add line items.</div>'; return; }
   var lines = ord.lines || [];
+  rfqReleasePendingDoc();
   var linesHtml = lines.map(function(l){
     var pending = (l.lineUpdates||[]).filter(function(u){ return !u.confirmedBy; });
     return '<div style="border:1px solid var(--ln);border-radius:4px;padding:6px;margin-bottom:6px;font-size:.55rem;">' +
@@ -3921,8 +3924,295 @@ function rOrdLines(ord) {
   el.innerHTML = importControl + linesHtml;
 }
 
+// ── RFQ DOCUMENT IMPORT (REQ/SPEC-AI-GAP-013): PDF / image supplier quotes ──
+var AI_FILE_MAX_PDF = 20 * 1024 * 1024;
+var AI_FILE_MAX_IMAGE = 7 * 1024 * 1024;
+var AI_FILE_EXT = { pdf: { kind: 'pdf', mediaType: 'application/pdf' }, png: { kind: 'image', mediaType: 'image/png' }, jpg: { kind: 'image', mediaType: 'image/jpeg' }, jpeg: { kind: 'image', mediaType: 'image/jpeg' }, webp: { kind: 'image', mediaType: 'image/webp' } };
+var AI_DOC_DISCLOSURE = [
+  'The entire file is sent, including content this preview does not show.',
+  'Image files include EXIF/GPS metadata.',
+  'PDFs include any hidden text layer, annotations, embedded attachments and document metadata.',
+  'The file is sent to the Anthropic API.',
+  "Screenshots may show other people's names, phone numbers and messages."
+];
+var RFQ_ALLOWED_FIELDS = ['cost', 'currency', 'moq', 'leadTime', 'paymentTerms', 'notes'];
+var RFQ_CUR_OPTIONS = ['USD', 'GBP', 'RMB', 'BBD'];
+var RFQ_DOC_CAPS = { moq: 60, leadTime: 80, paymentTerms: 300, notes: 1500, item: 200, reason: 200, documentNote: 600, unitBasis: 40, derivation: 200, printedFigure: 40 };
+
+// Sync type/size decision. file.type never supplies the media type; it can only reject (a contradiction).
+function aiFileCheck(file) {
+  if (file.size === 0) return { ok: false, reason: 'That file is empty.' };
+  var name = String(file.name || '');
+  var dot = name.lastIndexOf('.');
+  var ext = (dot >= 0 && dot < name.length - 1) ? name.slice(dot + 1).toLowerCase() : '';
+  if (ext === 'heic' || ext === 'heif') return { ok: false, reason: 'HEIC/HEIF photos are not supported - export as JPEG or take a screenshot.' };
+  if (ext === 'xlsx' || ext === 'xls') return { ok: false, reason: 'Excel files are not supported - use Save As CSV.' };
+  var def = AI_FILE_EXT[ext];
+  if (!def) return { ok: false, reason: 'Unsupported file type. Accepted: PDF, PNG, JPG/JPEG, WebP (or CSV).' };
+  var t = String(file.type || '').toLowerCase();
+  if (t && t !== 'application/octet-stream') {
+    var tKind = t === 'application/pdf' ? 'pdf' : (t.indexOf('image/') === 0 ? 'image' : 'other');
+    if (tKind !== def.kind) return { ok: false, reason: 'File type does not match its extension.' };
+  }
+  var cap = def.kind === 'pdf' ? AI_FILE_MAX_PDF : AI_FILE_MAX_IMAGE;
+  if (file.size > cap) return { ok: false, reason: 'That file is larger than ' + Math.round(cap / 1048576) + ' MB.' };
+  return { ok: true, kind: def.kind, mediaType: def.mediaType, ext: ext };
+}
+
+// Async first-bytes signature check; authoritative over the extension (catches a HEIC renamed .jpg).
+function aiFileSniff(file, kind, ext) {
+  return new Promise(function(resolve) {
+    try {
+      var r = new FileReader();
+      r.onload = function(e) {
+        var b = new Uint8Array(e.target.result), ok = false;
+        if (kind === 'pdf') ok = b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2D;
+        else if (ext === 'png') ok = b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47;
+        else if (ext === 'jpg' || ext === 'jpeg') ok = b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF;
+        else if (ext === 'webp') ok = b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+        resolve(ok);
+      };
+      r.onerror = function() { resolve(false); };
+      r.readAsArrayBuffer(file.slice(0, 12));
+    } catch (e) { resolve(false); }
+  });
+}
+
+// The ONLY function that builds a document/image content block.
+function aiFileToContentBlock(file, kind, mediaType) {
+  return new Promise(function(resolve) {
+    try {
+      var r = new FileReader();
+      r.onload = function(e) {
+        var url = String(e.target.result || '');
+        var data = url.slice(url.indexOf(',') + 1);
+        if (!data) { resolve({ ok: false, reason: 'Could not read that file.' }); return; }
+        resolve({ ok: true, block: { type: kind === 'pdf' ? 'document' : 'image', source: { type: 'base64', media_type: mediaType, data: data } } });
+      };
+      r.onerror = function() { resolve({ ok: false, reason: 'Could not read that file.' }); };
+      r.readAsDataURL(file);
+    } catch (e) { resolve({ ok: false, reason: 'Could not read that file.' }); }
+  });
+}
+
+// Single release point for pending document state; bumping the sequence makes every in-flight continuation stale.
+function rfqReleasePendingDoc() {
+  var p = cRfqFileImportPendingDoc;
+  cRfqFileImportPendingDoc = null;
+  cRfqFileImportRunSeq++;
+  if (p && p.objectUrl) { try { URL.revokeObjectURL(p.objectUrl); } catch (e) {} }
+}
+function rfqSendStale(ordId, panel, sendToken) {
+  return sendToken !== cRfqFileImportRunSeq || G('ord-fileimport-' + ordId) !== panel;
+}
+
+// ── Printed-figure cross-check (REQ-AI-GAP-013 D8(8)); exact decimal strings, never floats ──
+function rfqParsePrintedFigure(printed) {
+  if (typeof printed !== 'string') return null;
+  var s = printed.trim();
+  var marker = /^(?:US\$|[$£€¥]|USD|GBP|EUR|RMB|CNY)\s*/i;
+  var markerEnd = /\s*(?:US\$|[$£€¥]|USD|GBP|EUR|RMB|CNY)$/i;
+  var r = marker.test(s) ? s.replace(marker, '') : s.replace(markerEnd, '');
+  if (!/^\d(?:[\d.,]*\d)?$/.test(r)) return null;
+  var hasC = r.indexOf(',') >= 0, hasD = r.indexOf('.') >= 0, intPart, frac = '';
+  if (!hasC && !hasD) {
+    intPart = r;
+  } else if (hasC && hasD) {
+    var last = Math.max(r.lastIndexOf(','), r.lastIndexOf('.'));
+    var D = r.charAt(last), T = D === ',' ? '.' : ',';
+    var re2 = new RegExp('^[1-9]\\d{0,2}(?:\\' + T + '\\d{3})+\\' + D + '\\d+$');
+    if (!re2.test(r)) return null;
+    intPart = r.slice(0, last).split(T).join('');
+    frac = r.slice(last + 1);
+  } else {
+    var S = hasC ? ',' : '.', parts = r.split(S);
+    if (parts.length > 2) {
+      if (!/^[1-9]\d{0,2}$/.test(parts[0])) return null;
+      for (var i = 1; i < parts.length; i++) { if (!/^\d{3}$/.test(parts[i])) return null; }
+      intPart = parts.join('');
+    } else {
+      if (parts[1].length === 3 && /^[1-9]\d{0,2}$/.test(parts[0])) return null;
+      intPart = parts[0]; frac = parts[1];
+    }
+  }
+  return { int: intPart.replace(/^0+(?=\d)/, ''), frac: frac };
+}
+function rfqNumToDecimal(n) {
+  var s = String(n);
+  var m = /^(\d+)(?:\.(\d+))?e([+-]\d+)$/i.exec(s);
+  if (!m) { var p = s.split('.'); return { int: p[0], frac: p[1] || '' }; }
+  var digits = m[1] + (m[2] || ''), pos = m[1].length + parseInt(m[3], 10);
+  if (pos <= 0) return { int: '0', frac: new Array(-pos + 1).join('0') + digits };
+  if (pos >= digits.length) return { int: digits + new Array(pos - digits.length + 1).join('0'), frac: '' };
+  return { int: digits.slice(0, pos), frac: digits.slice(pos) };
+}
+function rfqPrintedFigureMatches(printed, cost) {
+  if (typeof cost !== 'number' || !isFinite(cost) || !(cost > 0)) return false;
+  var p = rfqParsePrintedFigure(printed);
+  if (!p) return false;
+  var c = rfqNumToDecimal(cost);
+  var ci = c.int.replace(/^0+(?=\d)/, '');
+  if (ci !== p.int) return false;
+  if (c.frac.replace(/0+$/, '') !== p.frac.replace(/0+$/, '')) return false;
+  return c.frac.length <= p.frac.length;
+}
+
+// ── Doc-path normalisation helpers (R1-R4) ──
+function rfqNormCurrency(v) {
+  if (typeof v !== 'string') return null;
+  var t = v.trim();
+  var syn = { 'CNY': 'RMB', '人民币': 'RMB' };
+  var u = t.toUpperCase();
+  if (syn[u]) u = syn[u]; else if (syn[t]) u = syn[t];
+  return RFQ_CUR_OPTIONS.indexOf(u) >= 0 ? u : null;
+}
+function rfqDocStr(v, key, mode, drops, label) {
+  if (v === undefined || v === null) return undefined;
+  if (typeof v !== 'string') { drops.push(label + ' ignored: not text'); return undefined; }
+  var t = v.trim();
+  if (!t) return undefined;
+  var cap = RFQ_DOC_CAPS[key];
+  if (t.length > cap) {
+    if (mode === 'cut') { drops.push(label + ' shortened to ' + cap + ' characters'); return t.slice(0, cap); }
+    drops.push(label + ' dropped: too long'); return undefined;
+  }
+  return t;
+}
+function rfqLooksLikeContactOrBank(text) {
+  if (typeof text !== 'string' || !text) return false;
+  var pats = [
+    /[^\s@]+@[^\s@]+\.[a-z]{2,}/i,
+    /(?:^|[^\w])(?:\+\d|00\d)[\d\s().-]{7,}\d/,
+    /\b\d{3}[\s.-]\d{3,4}[\s.-]\d{4}\b/,
+    /\d{11,}/,
+    /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,4})?\b/,
+    /\b(?:SWIFT|BIC)\b[^A-Za-z0-9]{0,4}[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b/,
+    /\b(?:iban|swift|bic|account\s*(?:no|number|#)|wechat(?:\s*id)?|whatsapp|skype|telegram)\b[^\n]{0,20}[:：]\s*\S+/i,
+    /\baccount\s*(?:no|number|#)\.?\s*\d[\d ]{3,}/i
+  ];
+  for (var i = 0; i < pats.length; i++) { if (pats[i].test(text)) return true; }
+  return false;
+}
+
+// Shared by the CSV path (strictDoc falsy: behaviour identical to v2.9.111) and the document path (strictDoc: R1-R4, D8).
+function rfqNormalizeAIFileResult(parsed, lineContexts, opts) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  if (!Array.isArray(parsed.matches) || !Array.isArray(parsed.unmatched)) return null;
+  var strict = !!(opts && opts.strictDoc);
+  var knownLineIds = {}, ctxById = {};
+  lineContexts.forEach(function(l){ knownLineIds[l.id] = true; ctxById[l.id] = l; });
+  var matches = [];
+  var unmatched = [];
+  if (!strict) {
+    unmatched = parsed.unmatched.slice();
+    parsed.matches.forEach(function(m){
+      if (!m || typeof m.lineId !== 'string' || !knownLineIds[m.lineId]) {
+        unmatched.push({ row: (m && m.fields) || {}, reason: 'Could not verify this match against a real line item.' });
+        return;
+      }
+      var filtered = {};
+      if (m.fields && typeof m.fields === 'object' && !Array.isArray(m.fields)) {
+        RFQ_ALLOWED_FIELDS.forEach(function(k){ if (m.fields[k] !== undefined) filtered[k] = m.fields[k]; });
+      }
+      matches.push({ lineId: m.lineId, fields: filtered });
+    });
+    return { matches: matches, unmatched: unmatched };
+  }
+  parsed.unmatched.forEach(function(u){
+    if (!u || typeof u !== 'object') return;
+    var d = [];
+    var it = rfqDocStr(u.item, 'item', 'cut', d, 'item'), rs = rfqDocStr(u.reason, 'reason', 'cut', d, 'reason');
+    if (it || rs) unmatched.push({ item: it || 'unidentified item', reason: rs || '' });
+  });
+  parsed.matches.forEach(function(m){
+    var itemDrops = [];
+    var item = (m && typeof m === 'object') ? rfqDocStr(m.item, 'item', 'cut', itemDrops, 'item') : undefined;
+    if (!m || typeof m.lineId !== 'string' || !knownLineIds[m.lineId]) {
+      unmatched.push({ item: item || 'unidentified item', reason: 'Could not verify this match against a real line item.' });
+      return;
+    }
+    var drops = [];
+    var fin = (m.fields && typeof m.fields === 'object' && !Array.isArray(m.fields)) ? m.fields : {};
+    var isEdit = !!ctxById[m.lineId].currentValues;
+    var unitBasis = rfqDocStr(fin.unitBasis, 'unitBasis', 'drop', drops, 'unit basis');
+    var derivation = rfqDocStr(fin.derivation, 'derivation', 'drop', drops, 'derivation');
+    var printedFigure = rfqDocStr(fin.printedFigure, 'printedFigure', 'drop', drops, 'printed figure');
+    var fields = {};
+    ['moq', 'leadTime', 'paymentTerms', 'notes'].forEach(function(k){
+      var v = rfqDocStr(fin[k], k, 'cut', drops, k);
+      if (v !== undefined) fields[k] = v;
+    });
+    var currency = rfqNormCurrency(fin.currency);
+    if (fin.currency !== undefined && fin.currency !== null && !currency) drops.push('currency not recognised');
+    var c = fin.cost, costOk = typeof c === 'number' && isFinite(c) && c > 0;
+    if (c !== undefined && c !== null && !costOk) drops.push('cost dropped: not a number above zero');
+    if (costOk && !currency) { costOk = false; drops.push('cost dropped: no valid currency stated'); }
+    var hint, basis, overrideReason;
+    if (costOk) {
+      fields.cost = c; fields.currency = currency;
+      basis = fin.costBasis === 'stated' ? 'stated' : 'derived';
+      if (basis === 'stated' && !rfqPrintedFigureMatches(printedFigure, c)) {
+        basis = 'derived';
+        if (printedFigure !== undefined) overrideReason = 'labelled stated, but the printed figure was ' + printedFigure + ' and the proposed cost is ' + c;
+      }
+    } else {
+      unitBasis = undefined; derivation = undefined; printedFigure = undefined;
+      if (currency && !isEdit) hint = currency;
+    }
+    var warnings = [];
+    ['moq', 'leadTime', 'paymentTerms', 'notes'].forEach(function(k){
+      if (fields[k] !== undefined && rfqLooksLikeContactOrBank(fields[k]) && !warnings.length) warnings.push('appears to contain contact or bank details - review before Apply');
+    });
+    if (!Object.keys(fields).length) {
+      unmatched.push({ item: item || 'unidentified item', reason: 'no usable values extracted' });
+      return;
+    }
+    var out = { lineId: m.lineId, item: item, fields: fields, dropReasons: itemDrops.concat(drops), warnings: warnings };
+    if (hint) out.hintCurrency = hint;
+    if (costOk) { out.costBasis = basis; if (unitBasis !== undefined) out.unitBasis = unitBasis; if (derivation !== undefined) out.derivation = derivation; if (printedFigure !== undefined) out.printedFigure = printedFigure; if (overrideReason) out.overrideReason = overrideReason; }
+    matches.push(out);
+  });
+  var dd = [];
+  var note = rfqDocStr(parsed.documentNote, 'documentNote', 'cut', dd, 'document note');
+  var res = { matches: matches, unmatched: unmatched, source: 'doc' };
+  if (note) res.documentNote = note;
+  return res;
+}
+
+var RFQ_DOC_IMPORT_PROMPT = 'You read one supplier quote document (a PDF or an image) and a list of the line items of an Order Request. Match each priced item in the document to at most one line item using its description and spec; never guess - an item you cannot confidently match to exactly one line goes in unmatched with a brief reason. For each matched line extract only values the document states: cost, currency, unitBasis, costBasis, derivation, printedFigure, moq, leadTime, paymentTerms, notes. RULES: cost is a per-unit price as a JSON number. costBasis is stated only when the document prints that per-unit price in a unit-price position, the unit being readable from the number itself, its column header or the quantity column; if you calculated it (for example line total divided by quantity) it is derived and derivation shows the arithmetic from the document figures. Never present a calculated value as stated. printedFigure is the figure exactly as printed in the document that the cost was taken from (for a derived cost, the figure the calculation started from), as a string, else null. unitBasis is the unit the cost applies to (piece, carton, set, roll, metre, container), exactly as the document gives it. Never convert a printed price to another unit. When a line prints more than one per-unit price, use the one whose unit matches that line orderVolumeUnit; if none matches use the primary printed unit and say so in unitBasis. If no per-unit price is stated or derivable, omit cost and describe what you saw in notes. Never use a grand total as a unit cost. currency is the currency code the document states (USD, GBP, RMB, BBD); omit it if the document does not state one. moq only from explicit minimum-order wording; an ordered or quoted quantity is not an MOQ. Put Incoterm, validity and tier prices in notes. If printed totals do not reconcile with the line figures, quote the stated total in notes. Do not include personal names, phone numbers, emails, WeChat or WhatsApp IDs, addresses or bank details anywhere. If the document is not a supplier quote return matches as an empty array and explain in documentNote. Respond with ONLY compact JSON (no indentation, no prose, no markdown fences) of the exact shape {"matches":[{"lineId":"<id>","item":"<short description>","fields":{...}}],"unmatched":[{"item":"<short description>","reason":"<brief reason>"}],"documentNote":"<optional>"}.';
+async function rfqParseUpdateFromDoc(block, lineContexts) {
+  if (!AI.key) return null;
+  try {
+    var resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': AI.key,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 16384,
+        temperature: 0.2,
+        system: RFQ_DOC_IMPORT_PROMPT,
+        messages: [{ role: 'user', content: [block, { type: 'text', text: JSON.stringify({ lines: lineContexts }) }] }]
+      })
+    });
+    if (!resp.ok) return null;
+    var data = await resp.json();
+    if (data.stop_reason === 'max_tokens') return { error: 'max_tokens' };
+    var text = (data.content || []).map(function(b){ return b.text || ''; }).join('');
+    var parsed = JSON.parse(text.trim());
+    return rfqNormalizeAIFileResult(parsed, lineContexts, { strictDoc: true });
+  } catch (e) {
+    return null;
+  }
+}
+
 // ── RFQ RESPONSE FILE IMPORT (REQ/SPEC-AI-GAP-012) ──────────────
 function rfqOpenFileImport(ordId) {
+  rfqReleasePendingDoc();
   if (!EI.ord || EI.ord !== ordId) return;
   var ord = DB.ord.find(function(o){ return o.id === ordId; });
   if (!ord) return;
@@ -3937,7 +4227,7 @@ function rfqOpenFileImport(ordId) {
       '<option value="">— Supplier —</option>' +
       DB.sup.map(function(s){ return '<option value="' + san(s.id) + '">' + san(s.name) + '</option>'; }).join('') +
     '</select></div>' +
-    '<div class="fld" style="margin-top:4px;"><label>Quote File (CSV)</label><input type="file" id="rfq-fileimport-file-' + ordId + '" accept=".csv"></div>' +
+    '<div class="fld" style="margin-top:4px;"><label>Quote File (CSV, PDF or image)</label><input type="file" id="rfq-fileimport-file-' + ordId + '" accept=".csv,.pdf,.png,.jpg,.jpeg,.webp"></div>' +
     '<div style="margin-top:4px;">' +
       '<button class="btn btn-g" style="font-size:.44rem;padding:1px 6px;" onclick="rfqRunFileImport(\'' + ordId + '\')">Parse</button> ' +
       '<button class="btn btn-g" style="font-size:.44rem;padding:1px 6px;" onclick="rfqCloseFileImport(\'' + ordId + '\')">Cancel</button>' +
@@ -3946,6 +4236,7 @@ function rfqOpenFileImport(ordId) {
 }
 
 function rfqCloseFileImport(ordId) {
+  rfqReleasePendingDoc();
   if (ordId === cRfqFileImportOrdId) {
     cRfqFileImportOrdId = null;
     cRfqFileImportPendingRows = null;
@@ -3966,7 +4257,8 @@ function rfqRunFileImport(ordId) {
   var fileInput = G('rfq-fileimport-file-' + ordId);
   var file = fileInput && fileInput.files[0];
   if (!file) { toast('Select a file first.'); return; }
-  if (!/\.csv$/i.test(file.name)) { toast('Only .csv files are supported.'); return; }
+  rfqReleasePendingDoc();
+  if (!/\.csv$/i.test(file.name)) { rfqRunDocImport(ordId, supId, file, panel); return; }
   var reader = new FileReader();
   reader.onload = function(e) {
     if (G('ord-fileimport-' + ordId) !== panel) return;
@@ -3996,6 +4288,82 @@ function rfqShowFileImportConfirm(ordId, supId, parsed) {
     '</div>';
 }
 
+function rfqRunDocImport(ordId, supId, file, panel) {
+  var chk = aiFileCheck(file);
+  if (!chk.ok) { toast(chk.reason); return; }
+  var token = cRfqFileImportRunSeq;
+  aiFileSniff(file, chk.kind, chk.ext).then(function(ok) {
+    if (token !== cRfqFileImportRunSeq || G('ord-fileimport-' + ordId) !== panel) return;
+    if (!ok) { toast('That file does not look like a real ' + (chk.kind === 'pdf' ? 'PDF' : 'image') + ' (wrong format inside).'); return; }
+    rfqShowDocCheckpoint(ordId, supId, file, chk, token);
+  });
+}
+
+function rfqShowDocCheckpoint(ordId, supId, file, chk, token) {
+  var panel = G('ord-fileimport-' + ordId);
+  if (!panel || token !== cRfqFileImportRunSeq) return;
+  var objectUrl = null;
+  if (chk.kind === 'image') { try { objectUrl = URL.createObjectURL(file); } catch (e) { objectUrl = null; } }
+  cRfqFileImportPendingDoc = { file: file, supId: supId, kind: chk.kind, mediaType: chk.mediaType, objectUrl: objectUrl, runToken: token };
+  var kb = file.size >= 1048576 ? (Math.round(file.size / 104857.6) / 10) + ' MB' : (Math.round(file.size / 102.4) / 10) + ' KB';
+  var preview = chk.kind === 'image' && objectUrl
+    ? '<div style="margin:4px 0;"><img src="' + san(objectUrl) + '" alt="Preview of the file to be sent" style="max-width:100%;max-height:260px;"></div>'
+    : '<div style="font-size:.46rem;color:var(--m);margin:4px 0;">PDFs cannot be previewed here. Review the PDF in your own viewer, or upload a cropped screenshot of the quote pages (screenshots can be previewed here).</div>';
+  var ack = chk.kind === 'pdf'
+    ? '<label style="display:block;font-size:.46rem;margin-top:4px;"><input type="checkbox" id="rfq-doc-ack-' + ordId + '" onchange="rfqDocAckChanged(\'' + ordId + '\')"> I have reviewed this file outside the app and am happy for all of it to be sent.</label>'
+    : '';
+  panel.innerHTML = '<div style="font-size:.5rem;margin-bottom:4px;">Review before sending to AI - nothing is sent yet:</div>' +
+    '<div style="font-size:.5rem;">' + san(file.name) + ' (' + kb + ')</div>' + preview +
+    '<ul style="font-size:.46rem;margin:4px 0 4px 14px;">' + AI_DOC_DISCLOSURE.map(function(d){ return '<li>' + san(d) + '</li>'; }).join('') + '</ul>' +
+    ack +
+    '<div style="margin-top:4px;">' +
+      '<button class="btn btn-g" id="rfq-doc-send-' + ordId + '" style="font-size:.44rem;padding:1px 6px;"' + (chk.kind === 'pdf' ? ' disabled' : '') + ' onclick="rfqSendDocToAI(\'' + ordId + '\')">Send to AI</button> ' +
+      '<button class="btn btn-g" style="font-size:.44rem;padding:1px 6px;" onclick="rfqCloseFileImport(\'' + ordId + '\')">Cancel</button>' +
+    '</div>';
+}
+
+function rfqDocAckChanged(ordId) {
+  var ack = G('rfq-doc-ack-' + ordId), btn = G('rfq-doc-send-' + ordId);
+  if (btn) btn.disabled = !(ack && ack.checked);
+}
+
+function rfqSendDocToAI(ordId) {
+  var pending = cRfqFileImportPendingDoc;
+  var ord = DB.ord.find(function(o){ return o.id === ordId; });
+  var panel = G('ord-fileimport-' + ordId);
+  if (!pending) return;
+  if (!ord || !panel) { rfqReleasePendingDoc(); return; }
+  if (pending.runToken !== cRfqFileImportRunSeq) return;
+  if (pending.kind === 'pdf') { var ack = G('rfq-doc-ack-' + ordId); if (!(ack && ack.checked)) return; }
+  var file = pending.file, supId = pending.supId, kind = pending.kind, mediaType = pending.mediaType;
+  rfqReleasePendingDoc();
+  var sendToken = ++cRfqFileImportRunSeq;
+  panel.innerHTML = '<div style="color:var(--m);">Reading file…</div>';
+  var closeBtn = '<div style="margin-top:4px;"><button class="btn btn-g" style="font-size:.44rem;padding:1px 6px;" onclick="rfqCloseFileImport(\'' + ordId + '\')">Close</button></div>';
+  aiFileToContentBlock(file, kind, mediaType).then(function(res) {
+    if (rfqSendStale(ordId, panel, sendToken)) return;
+    if (!res.ok) { toast(res.reason); panel.innerHTML = '<div style="color:var(--m);">AI parse unavailable.</div>' + closeBtn; return; }
+    panel.innerHTML = '<div style="color:var(--m);">Parsing…</div>';
+    return rfqParseUpdateFromDoc(res.block, rfqBuildLineContexts(ord, supId)).then(function(result) {
+      if (rfqSendStale(ordId, panel, sendToken)) return;
+      if (result === null) { panel.innerHTML = '<div style="color:var(--m);">AI parse unavailable.</div>' + closeBtn; return; }
+      if (result.error === 'max_tokens') { panel.innerHTML = '<div style="color:var(--m);">The document is too long for one pass - upload fewer pages.</div>' + closeBtn; return; }
+      rfqRenderFileImportResults(ordId, supId, result, ord);
+    });
+  });
+}
+
+function rfqBuildLineContexts(ord, supId) {
+  return (ord.lines || []).map(function(l){
+    var ctx = { id: l.id, category: l.category, itemSpec: l.itemSpec, orderVolumeQty: l.orderVolumeQty, orderVolumeUnit: l.orderVolumeUnit };
+    var existingResp = (l.rfqResponses || []).find(function(r){ return r.supId === supId; });
+    if (existingResp) {
+      ctx.currentValues = { cost: existingResp.cost, currency: existingResp.currency, moq: existingResp.moq, leadTime: existingResp.leadTime, paymentTerms: existingResp.paymentTerms };
+    }
+    return ctx;
+  });
+}
+
 function rfqSendFileToAI(ordId) {
   var ord = DB.ord.find(function(o){ return o.id === ordId; });
   if (!ord) return;
@@ -4005,14 +4373,7 @@ function rfqSendFileToAI(ordId) {
   if (!pending) return;
   cRfqFileImportPendingRows = null;
   var supId = pending.supId;
-  var lineContexts = (ord.lines || []).map(function(l){
-    var ctx = { id: l.id, category: l.category, itemSpec: l.itemSpec, orderVolumeQty: l.orderVolumeQty, orderVolumeUnit: l.orderVolumeUnit };
-    var existingResp = (l.rfqResponses || []).find(function(r){ return r.supId === supId; });
-    if (existingResp) {
-      ctx.currentValues = { cost: existingResp.cost, currency: existingResp.currency, moq: existingResp.moq, leadTime: existingResp.leadTime, paymentTerms: existingResp.paymentTerms };
-    }
-    return ctx;
-  });
+  var lineContexts = rfqBuildLineContexts(ord, supId);
   panel.innerHTML = '<div style="color:var(--m);">Parsing…</div>';
   rfqParseUpdateFromFile(pending.rows, lineContexts).then(function(result){
     if (G('ord-fileimport-' + ordId) !== panel) return;
@@ -4052,23 +4413,7 @@ async function rfqParseUpdateFromFile(rows, lineContexts) {
     var parsed = JSON.parse(text.trim());
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     if (!Array.isArray(parsed.matches) || !Array.isArray(parsed.unmatched)) return null;
-    var allowed = ['cost', 'currency', 'moq', 'leadTime', 'paymentTerms', 'notes'];
-    var knownLineIds = {};
-    lineContexts.forEach(function(l){ knownLineIds[l.id] = true; });
-    var matches = [];
-    var unmatched = parsed.unmatched.slice();
-    parsed.matches.forEach(function(m){
-      if (!m || typeof m.lineId !== 'string' || !knownLineIds[m.lineId]) {
-        unmatched.push({ row: (m && m.fields) || {}, reason: 'Could not verify this match against a real line item.' });
-        return;
-      }
-      var filtered = {};
-      if (m.fields && typeof m.fields === 'object' && !Array.isArray(m.fields)) {
-        allowed.forEach(function(k){ if (m.fields[k] !== undefined) filtered[k] = m.fields[k]; });
-      }
-      matches.push({ lineId: m.lineId, fields: filtered });
-    });
-    return { matches: matches, unmatched: unmatched };
+    return rfqNormalizeAIFileResult(parsed, lineContexts, null);
   } catch (e) {
     return null;
   }
@@ -4078,8 +4423,24 @@ function rfqRenderFileImportResults(ordId, supId, result, ord) {
   var panel = G('ord-fileimport-' + ordId);
   if (!panel) return;
   cRfqFileImportOrdId = ordId;
+  var isDoc = result.source === 'doc';
   result.matches.forEach(function(m){
-    cRfqFileImportProposals[m.lineId] = { supId: supId, fields: m.fields };
+    var rec = { supId: supId, fields: m.fields };
+    if (isDoc) {
+      rec.source = 'doc';
+      rec.dropReasons = m.dropReasons || [];
+      rec.warnings = m.warnings || [];
+      if (m.hintCurrency) rec.hintCurrency = m.hintCurrency;
+      if (m.costBasis) rec.costBasis = m.costBasis;
+      if (m.unitBasis !== undefined) rec.unitBasis = m.unitBasis;
+      if (m.derivation !== undefined) rec.derivation = m.derivation;
+      if (m.printedFigure !== undefined) rec.printedFigure = m.printedFigure;
+      if (m.overrideReason) rec.overrideReason = m.overrideReason;
+      rec.derivationChecked = false;
+    } else {
+      rec.source = 'csv';
+    }
+    cRfqFileImportProposals[m.lineId] = rec;
   });
   var pendingLineIds = Object.keys(cRfqFileImportProposals);
   var panelsHtml = pendingLineIds.map(function(lid){
@@ -4089,24 +4450,92 @@ function rfqRenderFileImportResults(ordId, supId, result, ord) {
     var existingResp = (line.rfqResponses || []).find(function(r){ return r.supId === proposal.supId; });
     var diffRows = rfqDiffRowsHtml(existingResp || {}, proposal.fields);
     var label = san(line.category||'-') + ' — ' + san(line.itemSpec||'-');
+    var docHtml = '', gated = false, hasCost = proposal.fields.cost !== undefined;
+    if (proposal.source === 'doc') {
+      docHtml += '<div style="font-size:.46rem;color:var(--gold);">Read from image/PDF — verify against the source</div>';
+      if (hasCost && proposal.unitBasis) docHtml += '<div style="font-size:.46rem;">Unit basis: ' + san(proposal.unitBasis) + '</div>';
+      if (hasCost && proposal.costBasis === 'derived') {
+        gated = true;
+        docHtml += '<div style="font-size:.46rem;color:var(--gold);"><strong>derived — verify</strong>: ' + (proposal.derivation ? san(proposal.derivation) : 'basis not explained') + '</div>';
+        if (proposal.printedFigure) docHtml += '<div style="font-size:.46rem;">figure used: ' + san(proposal.printedFigure) + '</div>';
+        if (proposal.overrideReason) docHtml += '<div style="font-size:.46rem;color:var(--gold);">' + san(proposal.overrideReason) + '</div>';
+        docHtml += '<label style="display:block;font-size:.46rem;"><input type="checkbox" id="rfq-deriv-' + lid + '"' + (proposal.derivationChecked ? ' checked' : '') + ' onchange="rfqSetDerivationChecked(\'' + ordId + '\',\'' + lid + '\',this.checked)"> I have checked the derivation</label>';
+      } else if (hasCost && proposal.printedFigure) {
+        docHtml += '<div style="font-size:.46rem;">printed price: ' + san(proposal.printedFigure) + '</div>';
+      }
+      if (!hasCost && existingResp) docHtml += '<div style="font-size:.46rem;color:var(--m);">no price extracted — existing price unchanged</div>';
+      (proposal.dropReasons || []).forEach(function(d){ docHtml += '<div style="font-size:.44rem;color:var(--m);">' + san(d) + '</div>'; });
+      (proposal.warnings || []).forEach(function(w){ docHtml += '<div style="font-size:.46rem;color:var(--gold);">⚠ ' + san(w) + '</div>'; });
+    }
+    var openForm = proposal.source === 'doc' && !hasCost && !existingResp;
+    var mainBtn = openForm
+      ? '<button class="btn btn-g" id="rfq-fileimport-open-' + lid + '" style="font-size:.44rem;padding:1px 6px;" onclick="rfqOpenPrefilledFromProposal(\'' + ordId + '\',\'' + lid + '\')">Open pre-filled form</button> '
+      : '<button class="btn btn-g" id="rfq-fileimport-apply-' + lid + '" style="font-size:.44rem;padding:1px 6px;"' + (gated && !proposal.derivationChecked ? ' disabled' : '') + ' onclick="rfqApplyFileProposal(\'' + ordId + '\',\'' + lid + '\')">Apply</button> ';
     return '<div id="rfq-fileimport-panel-' + lid + '" style="border:1px solid var(--ln);border-radius:4px;padding:6px;margin-top:4px;">' +
       '<div style="font-size:.5rem;font-weight:600;">' + label + (existingResp ? '' : ' <em style="font-weight:400;color:var(--m);">(new response)</em>') + '</div>' +
+      docHtml +
       '<div style="font-size:.5rem;">' + diffRows + '</div>' +
       '<div style="margin-top:4px;">' +
-        '<button class="btn btn-g" id="rfq-fileimport-apply-' + lid + '" style="font-size:.44rem;padding:1px 6px;" onclick="rfqApplyFileProposal(\'' + ordId + '\',\'' + lid + '\')">Apply</button> ' +
+        mainBtn +
         '<button class="btn btn-g" id="rfq-fileimport-discard-' + lid + '" style="font-size:.44rem;padding:1px 6px;" onclick="rfqDiscardFileProposal(\'' + ordId + '\',\'' + lid + '\')">Discard</button>' +
       '</div>' +
     '</div>';
   }).join('');
+  var noteHtml = result.documentNote ? '<div style="font-size:.5rem;color:var(--gold);margin-bottom:4px;">' + san(result.documentNote) + '</div>' : '';
   var unmatchedHtml = result.unmatched.length ? (
     '<div style="margin-top:6px;font-size:.5rem;color:var(--m);">Needs manual review — could not confidently match to a line item:</div>' +
     result.unmatched.map(function(u){
-      return '<div style="font-size:.46rem;color:var(--m);margin-top:2px;">' + san(JSON.stringify(u.row)) + ' — ' + san(u.reason) + '</div>';
+      var what = u.item !== undefined ? san(u.item) : san(JSON.stringify(u.row));
+      return '<div style="font-size:.46rem;color:var(--m);margin-top:2px;">' + what + ' — ' + san(u.reason) + '</div>';
     }).join('')
   ) : '';
-  panel.innerHTML = (panelsHtml || '<div style="font-size:.5rem;color:var(--m);">No confident matches found in this file.</div>') +
+  panel.innerHTML = noteHtml + (panelsHtml || '<div style="font-size:.5rem;color:var(--m);">No confident matches found in this file.</div>') +
     unmatchedHtml +
     '<div style="margin-top:6px;"><button class="btn btn-g" style="font-size:.44rem;padding:1px 6px;" onclick="rfqCloseFileImport(\'' + ordId + '\')">Close</button></div>';
+}
+
+function rfqSetDerivationChecked(ordId, lineId, checked) {
+  if (ordId !== cRfqFileImportOrdId) return;
+  var proposal = cRfqFileImportProposals[lineId];
+  if (!proposal) return;
+  proposal.derivationChecked = !!checked;
+  var btn = G('rfq-fileimport-apply-' + lineId);
+  if (btn) btn.disabled = !checked;
+}
+
+function rfqSetCurHint(msg) {
+  var h = G('rfq-cur-hint');
+  if (h) h.textContent = msg || '';
+}
+
+function rfqOpenPrefilledFromProposal(ordId, lineId) {
+  if (ordId !== cRfqFileImportOrdId) return;
+  var proposal = cRfqFileImportProposals[lineId];
+  if (!proposal || proposal.source !== 'doc') return;
+  if (cRfqFileImportApplyInFlight || G('ov-rfq').classList.contains('on')) { toast('Finish the open response first.'); return; }
+  var ord = DB.ord.find(function(o){ return o.id === ordId; });
+  if (!ord) return;
+  var line = (ord.lines || []).find(function(l){ return l.id === lineId; });
+  if (!line) return;
+  var dropProposal = function() {
+    delete cRfqFileImportProposals[lineId];
+    var el = G('rfq-fileimport-panel-' + lineId);
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  };
+  if ((line.rfqResponses || []).find(function(r){ return r.supId === proposal.supId; })) {
+    toast('A response from this supplier now exists — re-run the import.');
+    dropProposal();
+    return;
+  }
+  openRfqResponse(lineId);
+  if (cRfqOrdId !== ordId || cRfqLineId !== lineId) return;
+  G('rfq-sup').value = proposal.supId;
+  rfqFillRfqFormFields(proposal.fields);
+  G('rfq-cur').value = proposal.hintCurrency || '';
+  rfqSetCurHint(proposal.hintCurrency ? '' : 'Currency not stated in the document — choose one');
+  var warned = (proposal.warnings || []).length > 0;
+  dropProposal();
+  if (warned) toast('Review the pre-filled text — appears to contain contact or bank details.');
 }
 
 function rfqDiscardFileProposal(ordId, lineId) {
@@ -4142,6 +4571,7 @@ async function rfqApplyFileProposal(ordId, lineId) {
   if (cRfqFileImportApplyInFlight) return;
   var proposal = cRfqFileImportProposals[lineId];
   if (!proposal) return;
+  if (proposal.source === 'doc' && proposal.costBasis === 'derived' && !proposal.derivationChecked) return;
   var ord = DB.ord.find(function(o){ return o.id === ordId; });
   if (!ord) return;
   var line = (ord.lines || []).find(function(l){ return l.id === lineId; });
@@ -4268,7 +4698,7 @@ function openRfqResponse(lineId) {
   G('rfq-payterms').value = '';
   G('rfq-con').value = '';
   G('rfq-notes').value = '';
-  vClr('rfq-sup'); vClr('rfq-cost');
+  vClr('rfq-sup'); vClr('rfq-cost'); vClr('rfq-cur'); rfqSetCurHint('');
   G('ov-rfq').classList.add('on');
 }
 
@@ -4299,7 +4729,7 @@ function editRfqResponse(lineId, responseId) {
   G('rfq-payterms').value = resp.paymentTerms || '';
   G('rfq-con').value = resp.contactId || '';
   G('rfq-notes').value = resp.notes || '';
-  vClr('rfq-sup'); vClr('rfq-cost');
+  vClr('rfq-sup'); vClr('rfq-cost'); vClr('rfq-cur'); rfqSetCurHint('');
   G('ov-rfq').classList.add('on');
 }
 
@@ -4312,7 +4742,9 @@ async function saveRfqResponse() {
   if (!supId) { vErr('rfq-sup', 'Supplier is required'); return; }
   var costStr = G('rfq-cost').value;
   if (costStr === '' || isNaN(+costStr) || +costStr < 0) { vErr('rfq-cost', 'A valid unit cost is required'); return; }
-  vOk('rfq-sup'); vOk('rfq-cost');
+  var curVal = G('rfq-cur').value;
+  if (RFQ_CUR_OPTIONS.indexOf(curVal) === -1) { vErr('rfq-cur', 'Select a currency'); return; }
+  vOk('rfq-sup'); vOk('rfq-cost'); vOk('rfq-cur');
   if (!line.rfqResponses) line.rfqResponses = [];
   var newResp = {
     id: uid(), supId: supId, cost: +costStr, currency: G('rfq-cur').value,
@@ -5758,7 +6190,7 @@ function showV(v, tab) {
   if (fns[v]) fns[v]();
 }
 function renderAll() { rDash(); rSup(); rLI(); rInv(); rPO(); rShp(); rQte(); rCon(); renderBuyers(); rOrd(); }
-function closeM(id) { if (id === 'ov-inv') _invEditSnapshot = null; G(id).classList.remove('on'); }
+function closeM(id) { if (id === 'ov-inv') _invEditSnapshot = null; if (id === 'ov-ord') rfqReleasePendingDoc(); G(id).classList.remove('on'); }
 
 // ── INVOICE CALCULATION ────────────────────────────────────────
 function cInv(inv) {
