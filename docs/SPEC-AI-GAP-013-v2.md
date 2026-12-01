@@ -1,6 +1,6 @@
 # SPEC-AI-GAP-013: AI-assisted RFQ response update from an uploaded supplier quote PDF or image
 
-**Status:** v1 — DRAFT. Implements `docs/REQ-AI-GAP-013-v7.md` (requirements-gate PASS, second confirmatory round on v7). Run `node scripts/check-req-citations.js docs/SPEC-AI-GAP-013-v1.md` before submission.
+**Status:** v1 — DRAFT. Implements `docs/REQ-AI-GAP-013-v7.md` (requirements-gate PASS, second confirmatory round on v7). Run `node scripts/check-req-citations.js docs/SPEC-AI-GAP-013-v2.md` before submission.
 **Version target:** v2.9.112. **Files touched:** `index.html`, `tests/run.js`, docs. **Schema impact:** none (no `K`/`DB` key, no Supabase column, no Sheets mapping, nothing persisted that is new). **One deliberate behaviour change to shipped code:** `saveRfqResponse()` refuses a blank/non-option currency (C12).
 **Baseline:** the working tree at v2.9.111 (1368/1368). Citations are measured against that tree (the REQ's own citations are ~58 lines stale; this SPEC supersedes them).
 
