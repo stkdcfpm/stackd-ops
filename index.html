@@ -3963,8 +3963,8 @@ function aiFileCheck(file) {
   if (!def) return { ok: false, reason: 'Unsupported file type. Accepted: PDF, PNG, JPG/JPEG, WebP (or CSV).' };
   var t = String(file.type || '').toLowerCase();
   if (t && t !== 'application/octet-stream') {
-    var tKind = t === 'application/pdf' ? 'pdf' : (t.indexOf('image/') === 0 ? 'image' : 'other');
-    if (tKind !== def.kind) return { ok: false, reason: 'File type does not match its extension.' };
+    var tKind = t.indexOf('pdf') >= 0 ? 'pdf' : (t.indexOf('image/') === 0 ? 'image' : null); // application/x-pdf counts as pdf; an unrelated type is not a pdf/image contradiction
+    if (tKind && tKind !== def.kind) return { ok: false, reason: 'File type does not match its extension.' };
   }
   var cap = def.kind === 'pdf' ? AI_FILE_MAX_PDF : AI_FILE_MAX_IMAGE;
   if (file.size > cap) return { ok: false, reason: 'That file is larger than ' + Math.round(cap / 1048576) + ' MB.' };
@@ -4136,6 +4136,7 @@ function rfqNormalizeAIFileResult(parsed, lineContexts, opts) {
     var it = rfqDocStr(u.item, 'item', 'cut', d, 'item'), rs = rfqDocStr(u.reason, 'reason', 'cut', d, 'reason');
     if (it || rs) unmatched.push({ item: it || 'unidentified item', reason: rs || '' });
   });
+  var seenDocLine = Object.create(null);
   parsed.matches.forEach(function(m){
     var itemDrops = [];
     var item = (m && typeof m === 'object') ? rfqDocStr(m.item, 'item', 'cut', itemDrops, 'item') : undefined;
@@ -4143,6 +4144,11 @@ function rfqNormalizeAIFileResult(parsed, lineContexts, opts) {
       unmatched.push({ item: item || 'unidentified item', reason: 'Could not verify this match against a real line item.' });
       return;
     }
+    if (seenDocLine[m.lineId]) {
+      unmatched.push({ item: item || 'unidentified item', reason: 'Another match for this line was already proposed - only the first is shown' });
+      return;
+    }
+    seenDocLine[m.lineId] = true;
     var drops = [];
     var fin = (m.fields && typeof m.fields === 'object' && !Array.isArray(m.fields)) ? m.fields : {};
     var isEdit = !!ctxById[m.lineId].currentValues;
