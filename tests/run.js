@@ -18682,6 +18682,44 @@ testAsync('SPEC-QTE-009 T-17: an exception in the list render or the event log n
   assertEqual(ctx.DB.qt[0].status, 'Sent'); assertEqual(qmToasts.length, 1); assertContains(qmToasts[0], 'marked Sent');
 }));
 
+// ── SPEC-AI-GAP-013 T-C: characterization of the shared normalizer (CSV path), written against the UNREFACTORED code ──
+function tcRun(reply) {
+  resetDB(); mkOrdTwoLines(); ctx.AI = { key: 'test-key' };
+  _mockAnthropic = { status: 200, text: JSON.stringify(reply) };
+  return ctx.rfqParseUpdateFromFile([{}], [{ id: 'LA' }, { id: 'LB' }]).then(function(r){ _mockAnthropic = null; return r; });
+}
+testAsync('SPEC-AI-GAP-013 T-C1: csv path keeps only the six allowed field keys', async function() {
+  var r = await tcRun({ matches: [{ lineId: 'LA', fields: { cost: 1, currency: 'USD', moq: 'a', leadTime: 'b', paymentTerms: 'c', notes: 'd', supId: 'X', evil: 1, unitBasis: 'u', costBasis: 'stated' } }], unmatched: [] });
+  assertEqual(JSON.stringify(Object.keys(r.matches[0].fields).sort()), JSON.stringify(['cost','currency','leadTime','moq','notes','paymentTerms']), 'only the whitelist survives');
+});
+testAsync('SPEC-AI-GAP-013 T-C2: csv path with array/string/missing fields keeps the match with empty fields', async function() {
+  var r = await tcRun({ matches: [{ lineId: 'LA', fields: [1,2] }, { lineId: 'LB', fields: 'x' }], unmatched: [] });
+  assertEqual(r.matches.length, 2); assertEqual(JSON.stringify(r.matches[0].fields), '{}'); assertEqual(JSON.stringify(r.matches[1].fields), '{}');
+  var r2 = await tcRun({ matches: [{ lineId: 'LA' }], unmatched: [] });
+  assertEqual(JSON.stringify(r2.matches[0].fields), '{}', 'missing fields → {}');
+});
+testAsync('SPEC-AI-GAP-013 T-C3: csv path passes wrongly-typed values through untouched (no R1-R4 outside strictDoc)', async function() {
+  var r = await tcRun({ matches: [{ lineId: 'LA', fields: { cost: 'abc', currency: 123, notes: { a: 1 }, moq: 0 } }], unmatched: [] });
+  var f = r.matches[0].fields;
+  assertEqual(f.cost, 'abc'); assertEqual(f.currency, 123); assertEqual(JSON.stringify(f.notes), '{"a":1}'); assertEqual(f.moq, 0);
+});
+testAsync('SPEC-AI-GAP-013 T-C4: csv path redirects unknown/missing/non-string lineId to unmatched as {row, reason}', async function() {
+  var r = await tcRun({ matches: [{ lineId: 'NOPE', fields: { cost: 5 } }, { lineId: 7, fields: {} }, null, { fields: { cost: 1 } }], unmatched: [{ row: { a: 1 }, reason: 'r0' }] });
+  assertEqual(r.matches.length, 0);
+  assertEqual(r.unmatched.length, 5, 'the model-supplied entry plus four redirected');
+  assertEqual(r.unmatched[0].reason, 'r0', 'model unmatched passes through first, untouched');
+  assertEqual(JSON.stringify(r.unmatched[1].row), '{"cost":5}'); assertEqual(r.unmatched[1].reason, 'Could not verify this match against a real line item.');
+  assertEqual(JSON.stringify(r.unmatched[3].row), '{}', 'null match → empty row');
+});
+testAsync('SPEC-AI-GAP-013 T-C5: csv path shape guards return null', async function() {
+  for (var bad of [[], 'x', 5, { matches: {}, unmatched: [] }, { matches: [], unmatched: 'x' }, { matches: [] }]) {
+    resetDB(); mkOrdTwoLines(); ctx.AI = { key: 'test-key' };
+    _mockAnthropic = { status: 200, text: JSON.stringify(bad) };
+    assertEqual(await ctx.rfqParseUpdateFromFile([{}], [{ id: 'LA' }]), null, 'shape ' + JSON.stringify(bad));
+  }
+  _mockAnthropic = null;
+});
+
 
 // ── SUMMARY ────────────────────────────────────────────────────
 _runAsyncTests().then(function() {
