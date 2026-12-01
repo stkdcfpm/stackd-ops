@@ -18931,6 +18931,8 @@ test('SPEC-AI-GAP-013 T-D1 (doc path) effective basis: fail-safe default, printe
   assertEqual(dNorm({ cost: 0, currency: 'USD', costBasis: 'stated', printedFigure: '0' }).matches.length, 0, 'R2 first: a zero cost is never rescued');
   assertEqual(dNorm({ cost: 0.0045, currency: 'USD', costBasis: 'stated', printedFigure: '0.0045' }).matches[0].costBasis, 'stated');
   assertEqual(dNorm({ cost: 5, currency: 'EUR', costBasis: 'stated', printedFigure: '5' }).matches.length, 0, 'no valid currency → dropped');
+  var allowed = ['cost', 'currency', 'moq', 'leadTime', 'paymentTerms', 'notes'];
+  Object.keys(mk({ costBasis: 'stated', printedFigure: '2.5', unitBasis: 'piece', derivation: 'd' }).fields).forEach(function(k) { assert(allowed.indexOf(k) >= 0, 'display-only key ' + k + ' must never be in fields (it would print as a diff row)'); });
 });
 test('SPEC-AI-GAP-013 T-P (doc path) printed-figure grammar fixture table (AC-19c, h, i, j, l)', function() {
   var T = [['12.50', 12.5, true], ['12.50', 12.504, false], ['$12.50', 12.5, true], ['US$12.50', 12.5, true], ['12.50 USD', 12.5, true], ['USD 12.50', 12.5, true], ['1,250.00', 1250, true], ['1.250,00', 1250, true], ['1,250,000', 1250000, true], ['1.250.000', 1250000, true], ['12,50', 12.5, true], ['0.045', 0.045, true], ['0.0045', 0.0045, true], ['2.750', 2.75, false], ['2,750', 2750, false], ['2,750.00', 2750, true], ['1234,567', 1234.567, true], ['1,25,000.00', 125000, false], ['12.', 12, false], ['12,', 12, false], ['0012', 12, true], ['00.5', 0.5, true], ['0.500', 0.5, true], ['1.500', 1.5, false], ['12.500', 12.5, false], ['10-12', 10, false], ['12.50/pc', 12.5, false], ['12.50 or 13.00', 12.5, false], ['(12.50)', 12.5, false], ['12.50 (net)', 12.5, false], ['', 5, false], [null, 5, false], [12.5, 12.5, false], [['12.5'], 12.5, false], ['5.0', 2.5, false], ['300', 300, true], ['1e-7'.replace('1e-7', '0.0000001'), 1e-7, true], ['1500000000000000000000', 1.5e21, true], ['$12.50$', 12.5, false], ['1.2.3', 1.2, false]];
@@ -18981,6 +18983,8 @@ testAsync('SPEC-AI-GAP-013 T-A4 (doc path) Open pre-filled form: supplier, hint 
   ctx.cRfqFileImportApplyInFlight = false; mockEl('ov-rfq').classList.add('on'); ctx.rfqOpenPrefilledFromProposal('O1', 'LA'); assert(!!ctx.cRfqFileImportProposals['LA'], 'modal-open blocks'); assertContains(_docToasts[_docToasts.length - 1], 'Finish the open response first');
   mockEl('ov-rfq').classList.remove('on'); ctx.DB.ord[0].lines[0].rfqResponses.push({ id: 'R9', supId: 'S1', cost: 1, currency: 'USD' });
   ctx.rfqOpenPrefilledFromProposal('O1', 'LA'); assert(!ctx.cRfqFileImportProposals['LA'], 'stale proposal removed'); assertContains(_docToasts[_docToasts.length - 1], 'now exists'); assert(!mockEl('ov-rfq').classList.contains('on'));
+  docFx(); dRender({ lineId: 'LA', fields: { moq: '77 pcs' }, dropReasons: [], warnings: [] }); mockEl('rfq-moq').value = ''; mockEl('rfq-sup').value = ''; ctx.EI.ord = null; ctx.rfqOpenPrefilledFromProposal('O1', 'LA'); ctx.EI.ord = 'O1';
+  assertEqual(mockEl('rfq-moq').value, '', 'openRfqResponse returned early (no order): nothing is written onto a stale form'); assertEqual(mockEl('rfq-sup').value, '');
   docFx(); ctx.cRfqFileImportOrdId = 'O1'; ctx.cRfqFileImportProposals = { LA: { supId: 'S1', fields: { moq: '5' }, source: 'csv' } }; ctx.rfqOpenPrefilledFromProposal('O1', 'LA'); assert(!mockEl('ov-rfq').classList.contains('on'), 'csv proposals never get the button');
   docDone();
 });
@@ -19001,6 +19005,15 @@ test('SPEC-AI-GAP-013 T-N the content block has one builder, the csv reader bran
   assertContains(src, "var reader = new FileReader();\n  reader.onload = function(e) {\n    if (G('ord-fileimport-' + ordId) !== panel) return;\n    var parsed = parseImportCSV(e.target.result);");
   assertContains(src, 'accept=".csv,.pdf,.png,.jpg,.jpeg,.webp"');
   var a = src.indexOf('function rfqRunDocImport'), b = src.indexOf('function rfqSendFileToAI'); assertEqual((src.slice(a, b).match(/fmtN?\(/g) || []).length, 0);
+});
+
+
+test('SPEC-AI-GAP-013 T-W docs: AI prompt, user guide, changelog and version strings describe the PDF/image import', function() {
+  var fs = require('fs'), path = require('path');
+  var src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), guide = fs.readFileSync(path.join(__dirname, '..', 'docs', 'user-guide.md'), 'utf8');
+  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'derived — verify'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Saving ANY RFQ response now requires a currency'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'v2.9.112');
+  assertContains(guide, 'PDF and image quotes (v2.9.112)'); assertContains(guide, 'I have checked the derivation'); assertContains(src, 'REQ/SPEC-AI-GAP-013');
+  assertContains(src, '<title>Stackd Ops v2.9.112</title>'); assert(src.indexOf('v2.9.111</span>\n          <span style="font-size:.5rem;color:var(--m);">Current release') < 0, 'only one Current release label');
 });
 
 

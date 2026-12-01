@@ -1026,3 +1026,28 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 **Detail:** `saveQte()` never logs a `status_changed` event for quotes (invoices and Purchase Orders do). `REQ-QTE-009` adds one event only for the Draft→Sent change made through the customer-quote prompt, so the activity log is incomplete for quote status. Accepted; a consistent fix would log every quote status change in `saveQte()` and needs its own small REQ.
 
 **QTE-GAP-015 closed 2026-11-30 (v2.9.111, `REQ/SPEC-QTE-009`):** generating the customer quote now offers to mark a Draft quote Sent (operator-confirmed). `QTE-GAP-016` stays open.
+
+## AI-GAP-012 amended 2026-12-01 (v2.9.112, `REQ/SPEC-AI-GAP-013`) — PDF and image supplier quotes are now accepted
+`.pdf`, `.png`, `.jpg/.jpeg`, `.webp` go through the document path; `.csv` is unchanged; `.xlsx`, HEIC, GIF stay unsupported (`AI-GAP-014`, workaround Save As CSV). New gaps from this delivery (all open, disclosed, none silently skipped):
+
+### AI-GAP-015 — Document-path accuracy and output budget are not measured *(Open, operator-accepted deviation, 2026-12-01)*
+The model choice rests on a pilot (10 distinct real quotes; text-layer PDFs only for the held-out set; no scanned quote, no genuine chat screenshot, no tiered-price quote) scored against an **operator-unverified answer key**; line matching was never measured. `max_tokens` 16384 is derived from documentation and the pilot's failure at 8192, **not measured** (REQ-D10(b) deviation, REQ v8 §10j). A long document (about 21 pages) fails with "too long for one pass". Close by running a synthetic multi-page document and verified quotes through the final prompt.
+
+### AI-GAP-016 — API retention / processing position for the chosen model is not stated *(Open, operator-accepted, 2026-12-01)*
+The user-facing wording says only that the file is sent to the Anthropic API. The operator should settle the retention position from Anthropic's current commercial terms for their account. `SEC-GAP-003` (API key in browser storage) is inherited unchanged.
+
+### AI-GAP-017 — Derived-ness is not retained after Apply; the printed-figure check proves label honesty only *(Open)*
+A derived cost leaves no trace once Applied and flows to Quote lines; the derivation checkbox leaves no audit trail and can be ticked on a blank derivation ("basis not explained"). `rfqPrintedFigureMatches()` cannot detect a line total proposed as a unit price (printed `300`, cost `300`), a wrong or invented printed figure, a wrong denominator in a derivation, or a currency-symbol mismatch; ambiguous three-digit decimals (`12.500`, `2.750`) and Indian grouping are downgraded to derived (the safe direction).
+
+### AI-GAP-018 — Incoterm, tier prices and unit basis live only in free-text `notes` *(Open)*
+`notes` caveats are not surfaced at commit or Quote conversion; no copy of the source file is stored (no audit trail beyond the operator's chat).
+
+### AI-GAP-019 — PDFs have no inline pre-send preview; page and pixel limits are not checked client-side *(Open)*
+The CSP (`object-src 'none'`) is deliberately not loosened. The API's 100-page PDF limit and 8000×8000 px image limit surface as a generic "AI parse unavailable" (HTTP 400). Client caps: PDF 20 MB, image 7 MB.
+
+### AI-GAP-020 — Currency handling on non-document paths *(Open)*
+The CSV new-response path still inherits the `USD` default for a cost-only proposal; `saveRfqResponse()`'s cost rule still allows `0` on non-doc paths; a CSV proposal with a case-variant or non-option currency (`usd`, `EUR`) now fails Apply visibly (previously saved with a blank currency); the email-parse path shows only the in-form error on a refused save.
+
+### AI-GAP-021 — Contact/bank-detail warning is a heuristic *(Open)*
+Known misses: a space after the international prefix (`00 86 138 0000 0000`); known over-flag: date-like strings (`+1.5 (2026-12-01)`). It warns, never strips. Cosmetic: the derivation checkbox renders centred under the app's label styling.
+
