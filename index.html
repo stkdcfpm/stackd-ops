@@ -3944,7 +3944,7 @@ var AI_DOC_DISCLOSURE = [
   'The entire file is sent, including content this preview does not show.',
   'Image files include EXIF/GPS metadata.',
   'PDFs include any hidden text layer, annotations, embedded attachments and document metadata.',
-  'The file is sent to the Anthropic API.',
+  "The file is sent to the Anthropic API, together with this Order Request's line descriptions and any existing response values from this supplier.",
   "Screenshots may show other people's names, phone numbers and messages."
 ];
 var RFQ_ALLOWED_FIELDS = ['cost', 'currency', 'moq', 'leadTime', 'paymentTerms', 'notes'];
@@ -4111,7 +4111,7 @@ function rfqNormalizeAIFileResult(parsed, lineContexts, opts) {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
   if (!Array.isArray(parsed.matches) || !Array.isArray(parsed.unmatched)) return null;
   var strict = !!(opts && opts.strictDoc);
-  var knownLineIds = {}, ctxById = {};
+  var knownLineIds = Object.create(null), ctxById = Object.create(null); // no prototype: a model-supplied lineId such as __proto__ or constructor must not pass the allow-list
   lineContexts.forEach(function(l){ knownLineIds[l.id] = true; ctxById[l.id] = l; });
   var matches = [];
   var unmatched = [];

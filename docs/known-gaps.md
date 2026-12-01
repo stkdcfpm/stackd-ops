@@ -1051,3 +1051,9 @@ The CSV new-response path still inherits the `USD` default for a cost-only propo
 ### AI-GAP-021 — Contact/bank-detail warning is a heuristic *(Open)*
 Known misses: a space after the international prefix (`00 86 138 0000 0000`); known over-flag: date-like strings (`+1.5 (2026-12-01)`). It warns, never strips. Cosmetic: the derivation checkbox renders centred under the app's label styling.
 
+### AI-GAP-017 addendum (security-gate MEDIUM-2/LOW-2, 2026-12-01)
+The `stated` gate compares a model-supplied printed figure with a model-supplied cost, so a hostile document can make a wrong price look `stated`; the badge is not tamper-proof against hostile documents (the "Read from image/PDF — verify against the source" line stays on every proposal and Apply is always an operator click). An in-flight request cannot be cancelled (no AbortController): the file has left the browser once Send is clicked. The checkpoint now also discloses that line descriptions and existing supplier response values travel with the file.
+
+## SEC-GAP-029 — Real-looking quote figures remain in git history of the public repo *(Open, operator decision needed; found 2026-12-01 by the v2.9.112 security-gate)*
+Commit `9d49493` (v2.9.108) added a test fixture with real-looking quote lines and figures, later replaced by synthetic values (`9c84ace`); the current tree is clean but the history is readable (the commit is reachable from `main`). Same class as `SEC-GAP-020`. Options: GitHub-supported history purge plus support-ticket cache/PR-ref purge, or accept. No figures are recorded here.
+
