@@ -19016,12 +19016,53 @@ test('SPEC-AI-GAP-013 T-N the content block has one builder, the csv reader bran
 });
 
 
-test('SPEC-AI-GAP-013 T-W docs: AI prompt, user guide, changelog and version strings describe the PDF/image import', function() {
+test('SPEC-AI-GAP-013 T-W docs (see also T-X): AI prompt, user guide, changelog and version strings describe the PDF/image import', function() {
   var fs = require('fs'), path = require('path');
   var src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), guide = fs.readFileSync(path.join(__dirname, '..', 'docs', 'user-guide.md'), 'utf8');
   assertContains(String(ctx.AI_SYSTEM_PROMPT), 'derived — verify'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Saving ANY RFQ response now requires a currency'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'v2.9.112');
   assertContains(guide, 'PDF and image quotes (v2.9.112)'); assertContains(guide, 'I have checked the derivation'); assertContains(src, 'REQ/SPEC-AI-GAP-013');
   assertContains(src, '<title>Stackd Ops v2.9.112</title>'); assert(src.indexOf('v2.9.111</span>\n          <span style="font-size:.5rem;color:var(--m);">Current release') < 0, 'only one Current release label');
+});
+
+
+function dResp(o) { return Object.assign({ id: 'R1', supId: 'S1', cost: 10, currency: 'USD', cbm: 0, dutyPct: 0, dg: false, moq: '', leadTime: '', paymentTerms: '', notes: '', contactId: null, ts: 't' }, o || {}); }
+testAsync('SPEC-AI-GAP-013 T-E1 (doc path) AC-10e: an existing response with no extracted price keeps its cost and currency; the panel says so; terms apply in place', async function() {
+  docFx(); ctx.DB.ord[0].lines[0].rfqResponses = [dResp()];
+  dRender({ lineId: 'LA', fields: { moq: '500 pcs' }, dropReasons: [], warnings: [] });
+  assertContains(docPanel(), 'no price extracted — existing price unchanged'); assertContains(docPanel(), 'rfq-fileimport-apply-LA');
+  await ctx.rfqApplyFileProposal('O1', 'LA'); var r = ctx.DB.ord[0].lines[0].rfqResponses; assertEqual(r.length, 1, 'updated in place, not added');
+  assertEqual(r[0].cost, 10); assertEqual(r[0].currency, 'USD'); assertEqual(r[0].moq, '500 pcs'); docDone();
+});
+testAsync('SPEC-AI-GAP-013 T-E2 (doc path) AC-11: applying notes persists via the edit path and repoints committedResponseId (id rotation, as REQ-AI-GAP-011)', async function() {
+  docFx(); var line = ctx.DB.ord[0].lines[0]; line.rfqResponses = [dResp()]; line.committedResponseId = 'R1';
+  dRender({ lineId: 'LA', fields: { cost: 11, currency: 'USD', notes: 'FOB Qingdao, valid 30 days' }, costBasis: 'stated', printedFigure: '11.00', dropReasons: [], warnings: [] });
+  await ctx.rfqApplyFileProposal('O1', 'LA'); assertEqual(line.rfqResponses.length, 1); var r = line.rfqResponses[0];
+  assertEqual(r.notes, 'FOB Qingdao, valid 30 days'); assertEqual(r.cost, 11); assert(r.id !== 'R1', 'the replacement response gets a fresh id'); assertEqual(line.committedResponseId, r.id, 'committed pointer follows the edit'); docDone();
+});
+testAsync('SPEC-AI-GAP-013 T-X (doc path) AC-18e/20/20b/20c: mocked-reply handling of a stated total in notes, a per-carton basis, an absent moq and a unit-matched price (model behaviour itself is pilot-verified, not unit-tested)', async function() {
+  docFx(); var blk = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'QQ==' } };
+  var lc = [{ id: 'LA', orderVolumeUnit: 'carton' }, { id: 'LB', orderVolumeUnit: 'piece' }];
+  _mockAnthropic = { status: 200, text: JSON.stringify({ matches: [
+    { lineId: 'LA', item: 'boards', fields: { cost: 42, currency: 'USD', costBasis: 'stated', printedFigure: '42.00', unitBasis: 'carton', notes: 'Stated total USD 9,999 does not equal the line sum' } },
+    { lineId: 'LB', item: 'pieces', fields: { cost: 1.75, currency: 'USD', costBasis: 'stated', printedFigure: '1.75', unitBasis: 'piece' } }], unmatched: [] }) };
+  var r = await ctx.rfqParseUpdateFromDoc(blk, lc); var a = r.matches[0], b = r.matches[1];
+  assertEqual(a.fields.cost, 42, 'no unit conversion'); assertEqual(a.unitBasis, 'carton'); assertEqual(a.costBasis, 'stated'); assertContains(a.fields.notes, 'Stated total USD 9,999 does not equal the line sum');
+  assert(!('moq' in a.fields) && !('moq' in b.fields), 'moq stays absent when not supplied'); assertEqual(b.unitBasis, 'piece'); assertEqual(b.fields.cost, 1.75); docDone();
+});
+test('SPEC-AI-GAP-013 T-Y (doc path) aiFileCheck accepts application/x-pdf for .pdf; duplicate lineId keeps the first match and reports the rest', function() {
+  assertEqual(ctx.aiFileCheck({ name: 'a.pdf', size: 5, type: 'application/x-pdf' }).ok, true); assertEqual(ctx.aiFileCheck({ name: 'a.pdf', size: 5, type: 'text/plain' }).ok, true, 'an unrelated type is not a pdf/image contradiction');
+  assertEqual(ctx.aiFileCheck({ name: 'a.png', size: 5, type: 'application/x-pdf' }).ok, false);
+  var r = ctx.rfqNormalizeAIFileResult({ matches: [{ lineId: 'LA', item: 'tier 1', fields: { cost: 5, currency: 'USD' } }, { lineId: 'LA', item: 'tier 2', fields: { cost: 4, currency: 'USD' } }], unmatched: [] }, DLC, { strictDoc: true });
+  assertEqual(r.matches.length, 1); assertEqual(r.matches[0].fields.cost, 5, 'first match kept'); assertEqual(r.unmatched.length, 1); assertEqual(r.unmatched[0].item, 'tier 2'); assertContains(r.unmatched[0].reason, 'already proposed');
+});
+testAsync('SPEC-AI-GAP-013 T-Z (doc path) AC-15/5c/10d2: nothing from a real Send is persisted; cancel during the sniff is inert; the currency helper line is set', async function() {
+  docFx(); _mockAnthropic = { status: 200, text: JSON.stringify({ matches: [{ lineId: 'LA', item: 'x', fields: { moq: '5 pcs' } }], unmatched: [] }) };
+  await docParse(dFile('a.png', PNG_B, { type: 'image/png' })); ctx.rfqSendDocToAI('O1'); await _dtick(); await _dtick(); assertEqual(_anthropicCalls, 1);
+  var all = JSON.stringify(ctx.DB) + JSON.stringify(mockStorage || {}) + JSON.stringify(ctx.cRfqFileImportProposals); var b64 = Buffer.from(PNG_B).toString('base64');
+  assert(all.indexOf(b64) < 0 && all.indexOf('blob:') < 0 && all.indexOf('a.png') < 0, 'no base64, object URL or file name persisted after a real Send');
+  ctx.rfqOpenPrefilledFromProposal('O1', 'LA'); assertContains(mockEl('rfq-cur-hint').textContent, 'choose one'); ctx.openRfqResponse('LA'); assertEqual(mockEl('rfq-cur-hint').textContent, '', 'helper line cleared on open');
+  mockEl('ov-rfq').classList.remove('on'); docFx(); mockEl('rfq-fileimport-file-O1').files = [dFile('a.png', PNG_B, { type: 'image/png' })]; ctx.rfqRunFileImport('O1'); ctx.rfqCloseFileImport('O1'); await _dtick();
+  assertEqual(_created, 0, 'cancel during the sniff: no checkpoint, no object URL'); assertEqual(ctx.cRfqFileImportPendingDoc, null); docDone();
 });
 
 
