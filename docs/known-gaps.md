@@ -1057,3 +1057,16 @@ The `stated` gate compares a model-supplied printed figure with a model-supplied
 ## SEC-GAP-029 — Real-looking quote figures remain in git history of the public repo *(Open, operator decision needed; found 2026-12-01 by the v2.9.112 security-gate)*
 Commit `9d49493` (v2.9.108) added a test fixture with real-looking quote lines and figures, later replaced by synthetic values (`9c84ace`); the current tree is clean but the history is readable (the commit is reachable from `main`). Same class as `SEC-GAP-020`. Options: GitHub-supported history purge plus support-ticket cache/PR-ref purge, or accept. No figures are recorded here.
 
+## AI-GAP-022 — The in-app AI assistant has no read tool for Shipments (or Quotes, Order Requests, Contacts, Line Items) *(Open, capability request recorded 2026-12-03, operator to return to it)*
+**Found:** the operator asked the assistant to "list items from SHP-002" and it correctly said it has no shipment tool. Read tools today: `get_invoices`, `get_payments`, `get_kpis`, `get_pos`, `get_suppliers`, `get_buyers` (`index.html`, the AI tool list). Same read/write asymmetry class as `ORD-GAP-002` and `AI-GAP-008`; `RPT-GAP-002` (quote funnel) already wants a `get_quotes` tool.
+**Guardrails to design in before building (for a REQ, through the normal gates):**
+1. **Read-only, no new write path.** A read tool must not bypass invoice locking, status rules or any `handleAIAction()` confirmation; writes stay on the existing action-block path.
+2. **Data leaves the browser.** Tool results are sent to the Anthropic API inside the conversation. Return only the fields needed (no bank details, no free-text notes that can carry contact details, minimal buyer/supplier personal data); state the flow in the AI panel text and `docs/user-guide.md` (same posture as `SEC-GAP-003`/`AI-GAP-016`).
+3. **Stored text is untrusted data, not instructions.** Notes, descriptions and names can carry prompt-injection text; tool output must be wrapped as data, and a test with an injection fixture is required (the model has no write tool, but `handleAIAction()` action blocks are a path).
+4. **Bounded output.** Row and character caps with an explicit "N more not shown", so a large ledger cannot blow the context or cost.
+5. **Compute in code, not by the model.** Totals, landed cost, DG flags and balances come from the existing calculators (`cInv`, `cQte`, `invHasDG`), never recomputed by the model; never sum mixed currencies (`CUR-GAP-001/002`, `RPT-GAP-003`).
+6. **Tolerant but exact lookup.** Resolve by reference (`SHP-002` vs `SHP-0002`), return "not found" rather than guessing, and return real ids so a follow-up action can reference them (the `get_suppliers`/`get_buyers` pattern).
+7. **Shipment-specific:** `linkedInvs[]` holds invoice numbers, `linkedInvIds[]` real ids (`REQ/SPEC-SHIP-002`); the tool must resolve through ids and report unresolved numbers explicitly, not drop them.
+8. **Cloud Data vs local:** read from `DB` (already the merged view) and never call Supabase directly from the tool.
+9. **Process:** REQ → SPEC → gates; `AI_SYSTEM_PROMPT` tool list and quirks updated; one tool per entity with a minimal schema; mutation-tested field whitelist so a new field is never exposed by accident.
+
