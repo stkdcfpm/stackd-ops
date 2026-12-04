@@ -87,7 +87,7 @@ Last updated: 2026-11-09 (REQ-RPT-003 — Accounting Export fix, v2.9.96)
 | RPT-GAP-001 | Report/export entry points without direct tests (`openAgingReport`, `openPLReport`, `expCSV`); 27 other `open*` handlers unaudited | Reports / tests | v2.9.96 | **Open** — log only |
 | RPT-GAP-002 | No quote funnel (counts by status, sent→accepted→invoiced) on the dashboard or in the AI assistant; deferred until real quote volume exists | Reports / AI | backlog | **Open, deferred** |
 | QTE-GAP-015 | Customer quote generation does not offer to mark the quote Sent | Quotes | v2.9.111 | **Closed** (REQ-QTE-009) |
-| QTE-GAP-016 | A quote status change made in the quote editor logs no event | Quotes | disclosed REQ-QTE-009 | **Open** |
+| QTE-GAP-016 | A quote status change made in the quote editor logs no event | Quotes | disclosed REQ-QTE-009 | **Closed v2.9.113** |
 | SDLC-GAP-004 | PR preview deploy fails on an invalid `PREVIEW_DEPLOY_TOKEN` secret | SDLC | 2026-11-30 | **Open, operator action** |
 | SEC-GAP-026 | CSV formula injection in the app's CSV exports (was newly reachable for invoice rows) | Security / exports | v2.9.96 | **✓ Closed v2.9.96** (`csvSafe()`; same PR as REQ/SPEC-RPT-003) |
 | AI-GAP-001 (broad) | Agentic multi-step order flow | AI Assistant | v2.9.27 | Deferred v3.0.x — requires server-side proxy |
