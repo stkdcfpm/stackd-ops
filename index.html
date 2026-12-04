@@ -3791,7 +3791,7 @@ async function ordConfirmLineUpdate(ord, lineId, updateId) {
   if (!entry || entry.confirmedBy) return false;
   if (!entry.confirmedBy && !aiOrdLineRule(entry.field, entry.newValue).ok) return false;
   entry.confirmedBy = 'operator';
-  line[entry.field] = entry.source === 'ai' ? aiOrdLineRule(entry.field, entry.newValue).value : entry.newValue;
+  line[entry.field] = aiOrdLineRule(entry.field, entry.newValue).value;
   await persistOrdChange(ord);
   return true;
 }
@@ -13715,7 +13715,7 @@ var AI_SYSTEM_PROMPT = [
   'Quote figures: sellUSD is the live total at the current global rates and savedSellUSD is the total stored when the quote was last saved; drift can be true for many quotes after a rate change — this is expected, not an error. Quote prices are in USD even when the quote currency differs. Margin figures come from the tool; never compute your own.',
   'Order-line proposals: the assistant only records proposals (update_order_line); the operator confirms them in the order line. Payload rules: field must be one of packingSpec, baseUom, baseQty, sourceCountry, qtyStatus, variantOption; baseQty is a number from 0 to 1,000,000,000,000 or null; qtyStatus is exactly Unknown, Estimated or Confirmed; the other fields are text of up to 200 characters; ordId and lineId come from get_order_requests.',
   'Never repeat the placeholder [no text reply] in an answer.',
-  'Data flow: the user\'s questions and the data the tools return are sent to the Anthropic API (Claude); the assistant never receives bank details, e-mail addresses, phone numbers or notes through the tools.',
+  'Data flow: the user\'s questions and the data the tools return are sent to the Anthropic API (Claude); the tools do not read the bank-detail, e-mail, phone or notes fields, but free-text fields that are sent (item specs, line descriptions, client names) can contain anything the operator or a buyer typed.',
   '',
   '## VAT Return (MTD)',
   'Invoices tab → VAT Return button. Opens a Making Tax Digital (VAT 100) calculator. Select From and To dates (defaults to previous calendar quarter). Click Calculate to see all 9 HMRC VAT boxes computed from invoices in the period.',
@@ -13889,7 +13889,7 @@ var AI_ACTION_ERRORS = {
 };
 function parseAIAction(text) {
   text = String(text == null ? '' : text);
-  var tailRe = /@{1,2}(A(C(T(I(O(N)?)?)?)?)?)?$/;
+  var tailRe = /@@(A(C(T(I(O(N)?)?)?)?)?)?$/;
   var start = text.indexOf('@@ACTION');
   if (start === -1) {
     if (tailRe.test(text)) return { clean: text.replace(tailRe, '').trim(), action: null, error: 'truncated' };
@@ -14044,6 +14044,7 @@ function handleAIAction(action) {
 var AI_CHAT_MODEL = 'claude-haiku-4-5-20251001';   // chat only; other haiku call sites are non-chat features
 var AI_CHAT_MAX_TOKENS = 2048;
 var AI_TOOL_ROW_CAP = 25;
+var AI_MAX_TOOL_CALLS = 8;                          // tool calls executed per round; extra calls get an error result
 var AI_TOOL_MAX_CHARS = 60000;                      // a CHARACTER budget on the shown records (a single oversized record is still returned)
 var AI_NAV_TABS = { dash:'Dashboard', contacts:'Contacts', ord:'Orders', sup:'Suppliers', li:'Line Items', buy:'Buyers', qt:'Quotes', po:'Purchase Orders', inv:'Invoices', sh:'Shipments', import:'Import Data', cfg:'Settings' };
 var AI_DISCLOSURE = 'Your questions and the data the tools return are sent to the Anthropic API (Claude).';
@@ -14073,7 +14074,7 @@ function aiSupName(id) { var x = DB.sup.find(function(s){ return s.id === id; })
 function aiShipmentInvoices(sh) {
   var nums = (Array.isArray(sh.linkedInvs) ? sh.linkedInvs : String(sh.linkedInvs || '').split(',')).filter(function(x){ return typeof x === 'string' || typeof x === 'number'; }).map(function(x){ return String(x).trim(); }).filter(Boolean);
   var ids = (Array.isArray(sh.linkedInvIds) ? sh.linkedInvIds : []).filter(function(x){ return typeof x === 'string' && x; });
-  var out = [], seen = {}, unmatched = [], seenUnres = {};
+  var out = [], seen = Object.create(null), unmatched = [], seenUnres = Object.create(null);
   ids.forEach(function(id){ var inv = DB.inv.find(function(i){ return i.id === id; });
     if (!inv) { if (!seenUnres[id]) { seenUnres[id] = 1; out.push({ id: id, unresolved: true }); } return; }
     if (!seen[inv.id]) { seen[inv.id] = 1; out.push({ num: inv.num, id: inv.id }); } });
@@ -14406,7 +14407,7 @@ function _aiExecTool(name, inp) {
       if (has(inp.shipment_ref)) {
         mShip = aiMatchRefs(DB.sh.filter(function(x){ return has(x.ref); }), function(x){ return x.ref; }, inp.shipment_ref);
         shipRefs = mShip.matches.map(function(x){ return x.ref; });
-        var idSet = {};
+        var idSet = Object.create(null);
         mShip.matches.forEach(function(x){
           var si = aiShipmentInvoices(x);
           si.invoices.forEach(function(e){ if (!e.unresolved) idSet[e.id] = 1; });
@@ -14428,6 +14429,7 @@ function _aiExecTool(name, inp) {
       if (numGiven && mNum.level) out5.matchLevel = mNum.level;
       if (!recs5.length) {
         if (mShip && unm.length) { out5.notFound = false; out5.hint = 'The shipment has no resolvable invoices — see unmatchedNumbers.'; }
+        else if (mShip && !numGiven) { out5.notFound = false; out5.hint = 'The shipment matched but has no linked invoices.'; }
         else { out5.emptyResult = true; out5.hint = HINT_FILT; }
       }
       return JSON.stringify(out5);
@@ -14450,7 +14452,13 @@ function aiRenderActionButton(action) {
     return btn;
   }
   var once = key === 'update_order_line';
-  btn.textContent = once ? '▶ Record proposal on order line' : '▶ Review in ' + AI_ACTION_LABELS[key] + ' form';
+  var what = '';
+  if (once) {
+    var pl = action.payload || {};
+    var po = DB.ord.find(function(o){ return o.id === pl.ordId; });
+    what = ': ' + (po ? (po.num || 'order') : 'unknown order') + ' · ' + String(pl.field) + ' → ' + (pl.newValue === null ? '(empty)' : String(pl.newValue).slice(0, 60));
+  }
+  btn.textContent = once ? '▶ Record proposal on order line' + what : '▶ Review in ' + AI_ACTION_LABELS[key] + ' form';
   btn.onclick = function(){ if (once) btn.disabled = true; handleAIAction(action); };
   return btn;
 }
@@ -14519,10 +14527,15 @@ async function sendAIMsg() {
       if (data.stop_reason === 'tool_use') {
         replyEl.textContent = 'Querying your data…';
         loopHistory.push({ role: 'assistant', content: data.content });
-        var toolResults = [];
+        var toolResults = [], toolCalls = 0;
         for (var _ci = 0; _ci < data.content.length; _ci++) {
           var _blk = data.content[_ci];
           if (_blk.type === 'tool_use') {
+            toolCalls++;
+            if (toolCalls > AI_MAX_TOOL_CALLS) {
+              toolResults.push({ type: 'tool_result', tool_use_id: _blk.id, content: JSON.stringify({ error: 'Too many lookups in one step; ask for fewer at a time.' }) });
+              continue;
+            }
             if (knownTools.indexOf(_blk.name) !== -1) ranTools.push(_blk.name);
             toolResults.push({
               type: 'tool_result',

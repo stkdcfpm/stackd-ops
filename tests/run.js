@@ -19319,6 +19319,40 @@ test('T-P1: parseAIAction — error paths, later blocks, tails, precedence', () 
   assertEqual(P(undefined).clean, '');
 });
 
+function aiWelcome(mode) {
+  var oce = ctx.document.createElement, ms = mockEl('ai-msgs'), oa = ms.appendChild, oc = ms.children, om = ctx._aiMode, got = null;
+  ms.children = []; ms.appendChild = function(c){ got = c; }; ctx.document.createElement = function(){ return { style: {}, textContent: '' }; }; ctx._aiMode = mode;
+  var otm = ctx.toggleAIMode; ctx.toggleAIMode = function(){};
+  try { ctx.openAIChat(); } finally { ctx.document.createElement = oce; ms.appendChild = oa; ms.children = oc; ctx._aiMode = om; ctx.toggleAIMode = otm; }
+  return got ? got.textContent : '';
+}
+test('T-P2b: both welcome texts carry the disclosure', () => {
+  assertContains(aiWelcome('ops'), ctx.AI_DISCLOSURE, 'ops welcome'); assertContains(aiWelcome('compliance'), ctx.AI_DISCLOSURE, 'compliance welcome');
+  assertContains(aiWelcome('ops'), 'Hello!'); assertContains(aiWelcome('compliance'), 'Compliance Reviewer active');
+});
+test('Gate fixes: lone @ is not a truncated marker; matched shipment with no invoices; button shows the target; call cap; canonical confirm', () => {
+  var P = ctx.parseAIAction; assertEqual(P('email me @').error, null); assertEqual(P('email me @').clean, 'email me @'); assertEqual(P('see @ACT').error, null); assertEqual(P('x @@ACT').error, 'truncated');
+  aiShipFx(); ctx.DB.sh.push({ id: 'h8', ref: 'SHP-8', status: 'x', linkedInvs: [] });
+  var r = aiRaw('get_invoice_lines', { shipment_ref: 'SHP-8' }); assertEqual(r.notFound, false); assertEqual(r.hint, 'The shipment matched but has no linked invoices.');
+  ctx.DB.inv.push({ id: 'constructor', num: 'INV77', status: 'Sent', lineItems: [] }); ctx.DB.sh.push({ id: 'h9', ref: 'SHP-9', status: 'x', linkedInvIds: ['i1'] });
+  assertEqual(aiRaw('get_invoice_lines', { shipment_ref: 'SHP-9' }).records.length, 1, 'an inherited-name id cannot match by accident');
+  aiOrdFx(); var oce = ctx.document.createElement; ctx.document.createElement = function(){ return { style: {}, disabled: false, textContent: '' }; };
+  try { var b = ctx.aiRenderActionButton({ action: 'update_order_line', payload: { ordId: 'o1', lineId: 'l1', field: 'sourceCountry', newValue: 'X' } }); assertEqual(b.textContent, '▶ Record proposal on order line: ORD-0001 · sourceCountry → X');
+    assertContains(ctx.aiRenderActionButton({ action: 'update_order_line', payload: { ordId: 'nope', field: 'f', newValue: null } }).textContent, 'unknown order · f → (empty)'); } finally { ctx.document.createElement = oce; }
+});
+testAsync('Gate fixes: more than 8 tool calls in one round get an error result, not execution', async function() {
+  var fx = aiChatFx();
+  try {
+    var blocks = []; for (var i = 0; i < 10; i++) blocks.push({ type: 'tool_use', id: 't' + i, name: 'get_kpis', input: {} });
+    _mockAnthropicSeq = [{ stop_reason: 'tool_use', content: blocks }, { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] }];
+    await ctx.sendAIMsg(); var tr = _anthropicBodies[1].messages[_anthropicBodies[1].messages.length - 1].content;
+    assertEqual(tr.length, 10, 'every tool_use id gets a result'); assertContains(tr[9].content, 'Too many lookups'); assertNotContains(tr[7].content, 'Too many');
+  } finally { fx.restore(); }
+});
+testAsync('Gate fixes: confirm stores the canonical value for a non-ai source too', async function() {
+  aiOrdFx(); var o = ctx.DB.ord[0], l = o.lines[0]; l.lineUpdates = [{ id: 'u1', source: 'buyer', field: 'qtyStatus', newValue: 'confirmed', confirmedBy: null }];
+  assertEqual(await ctx.ordConfirmLineUpdate(o, 'l1', 'u1'), true); assertEqual(l.qtyStatus, 'Confirmed');
+});
 test('T-P2: prompts, tabs, disclosure, version strings', () => {
   var sys = String(ctx.AI_SYSTEM_PROMPT), comp = String(ctx.AI_COMPLIANCE_PROMPT);
   ctx.AI_TOOLS.forEach(function(t){ assertContains(sys, t.name, 'system prompt names ' + t.name); assertContains(comp, t.name, 'compliance prompt names ' + t.name); });
@@ -19390,7 +19424,7 @@ test('T-U3: aiRenderActionButton — labels, re-clickable create_*, one-shot upd
   var oce = ctx.document.createElement; ctx.document.createElement = function(){ return { style: {}, disabled: false, textContent: '', className: '' }; };
   var oh = ctx.handleAIAction, calls = 0; ctx.handleAIAction = function(){ calls++; };
   try {
-    var b = ctx.aiRenderActionButton({ action: 'update_order_line', payload: {} }); assertEqual(b.textContent, '▶ Record proposal on order line'); assert(!b.disabled); b.onclick(); assert(b.disabled); assertEqual(calls, 1);
+    var b = ctx.aiRenderActionButton({ action: 'update_order_line', payload: {} }); assertContains(b.textContent, '▶ Record proposal on order line'); assert(!b.disabled); b.onclick(); assert(b.disabled); assertEqual(calls, 1);
     var c = ctx.aiRenderActionButton({ action: 'create_po', payload: {} }); assertEqual(c.textContent, '▶ Review in PO form'); c.onclick(); c.onclick(); assert(!c.disabled); assertEqual(calls, 3);
     ['constructor', 'toString', '__proto__', 'nope', '', 5, undefined].forEach(function(k){ var u = ctx.aiRenderActionButton({ action: k }); assertEqual(u.textContent, 'Unsupported action'); assert(u.disabled, 'disabled ' + String(k)); });
     assertEqual(ctx.aiRenderActionButton(null).textContent, 'Unsupported action');
