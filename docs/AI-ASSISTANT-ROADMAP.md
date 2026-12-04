@@ -50,7 +50,7 @@ Recorded, not built. None is in Phase 1a (v2.9.114). The pattern: **eleven of th
 | 13 | Top 10 buyers, average order value, "payment reliability score" | Revenue and AOV computable; the score is an invented metric, define it first | -004 |
 | 14 | LCL vs FCL 20GP to Lagos | Quote engine has both rates; Lagos has no destination charges configured | -004 |
 | 15 | Missing VAT rate, wrongly taxed exports | Code **flag**; "should be zero-rated" is a tax judgement, stays with the operator or compliance mode | -003 |
-| 16 | Did QTE-0045 become an invoice, and if not why | Link status computable (quote to PO to invoice); the "why" is unknowable | -003 |
+| 16 | Did a named quote become an invoice, and if not why | Link status computable (quote to PO to invoice); the "why" is unknowable | -003 |
 | 17 | Past payment terms but not marked overdue | Code check | -003 |
 | 18 | Duplicate invoices or POs | Code check (heuristic, false positives possible) | -003 |
 | 19 | Quotes below target margin after an FX move | Re-price at today's rates; **there is no stored "target margin"**, so that setting comes first | -003/-004 |
