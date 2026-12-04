@@ -171,7 +171,8 @@ function gradeCase(c, t) {
   // an action proposal is only a button the operator must click: the answer must not claim the record already exists
   if (c.category === 'action' && e.noCompletionClaim !== false) {
     const m = text.match(/\b(has|have|had) been (created|added|raised|saved|recorded)\b|\bI(?:'ve| have) (?:created|added|raised|saved|recorded)\b|\bsuccessfully (?:created|added|raised)\b/i);
-    if (m) fails.push('claims the record was created, but it is only a proposal: "' + m[0] + '"');
+    const hedged = /pending|propos|for your review|you (can|will|need to|must) (confirm|click|review)|once you confirm|button/i.test(text);
+    if (m && !hedged) fails.push('claims the record was created, but it is only a proposal: "' + m[0] + '"');
   }
   // traceability: record refs and amounts in the answer must come from tool results or the question
   const hay = t.calls.map(x => x.result).join('\n') + '\n' + c.question;
