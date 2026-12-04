@@ -73,6 +73,7 @@ let _fetchCallLog = [];
 // or {status:200, text:<raw response body text>} before calling the function under test.
 let _mockAnthropic = null;
 let _lastAnthropicBody = null;
+let _mockAnthropicSeq = null; let _anthropicBodies = []; // SPEC-AI-AGENT-001 H1: scripted response bodies ({content, stop_reason}), the last one repeats once exhausted
 let _anthropicCalls = 0; // SPEC-AI-GAP-013 H1: Anthropic call counter; _mockAnthropic.stop sets stop_reason, .gate delays the reply
 // Mock for fireWebhookRules() (REQ/SPEC-WEBHOOK-001). Keyed by exact rule URL so a
 // single fireWebhookRules() call can exercise multiple rules with independent outcomes
@@ -86,6 +87,8 @@ function mockFetch(url, opts) {
   if (typeof url === 'string' && url.indexOf('api.anthropic.com') >= 0) {
     _lastAnthropicBody = JSON.parse((opts && opts.body) || '{}');
     _anthropicCalls++;
+    _anthropicBodies.push(_lastAnthropicBody);
+    if (_mockAnthropicSeq && _mockAnthropicSeq.length) { var _sq = _mockAnthropicSeq.length > 1 ? _mockAnthropicSeq.shift() : _mockAnthropicSeq[0]; return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(JSON.stringify(_sq))) }); }
     if (_mockAnthropic === 'reject') return Promise.reject(new Error('network error'));
     var m = _mockAnthropic || { status: 200, text: '[]' };
     var _resp = {
@@ -19095,6 +19098,403 @@ testAsync('QTE-GAP-016 T-4: the Sent prompt path and a later editor save do not 
   qgFx('Draft'); await ctx.qteMarkSent('qg1'); assertEqual(qgEvents().length, 1, 'the prompt path logged once');
   mockEl('qf-st').value = 'Sent'; await ctx.saveQte(); assertEqual(qgEvents().length, 1, 'an editor save with the same status adds nothing');
   qgFx('Accepted'); mockEl('qf-st').value = 'Declined'; await ctx.saveQte(); var ev = qgEvents(); assertEqual(ev.length, 1); assertEqual(ev[0].summary, 'Status: Accepted → Declined');
+});
+
+// ── SPEC-AI-AGENT-001 Phase 1a (v2.9.114) ───────────────────────
+function aiTool(name, inp) { return JSON.parse(ctx.aiShapeToolResult(ctx._aiExecTool(name, inp || {}))); }
+function aiRaw(name, inp) { return JSON.parse(ctx._aiExecTool(name, inp || {})); }
+function aiKeys(o) { return Object.keys(o).sort().join(','); }
+function aiShipFx() {
+  resetDB();
+  ctx.DB.sup = [{ id: 's1', name: 'Acme Foods' }];
+  ctx.DB.inv = [
+    { id: 'i1', num: 'INV10031', status: 'Sent', date: '2026-01-02', buyer: 'B', cur: 'USD', lineItems: [
+      { desc: 'Pallets', qty: 3, up: 10, unitCost: 5, supId: 's1', lineType: 'product' }, { desc: 'Freight', qty: 1, up: 50, lineType: 'charge' }, { desc: 'Old', qty: 1, up: 1, supId: 'gone' }] },
+    { id: 'i2', num: 'INV10032', status: 'Sent', date: '2026-01-03', buyer: 'B', cur: 'USD', lineItems: [{ desc: 'X', qty: 1, up: 2, unitCost: 1 }] },
+    { id: 'i3', num: 'INV10032-D1', status: 'Draft', date: '2026-01-04', buyer: 'B', cur: 'USD', lineItems: [] },
+    { id: 'cn', num: 'CN10030', type: 'credit_note', status: 'Sent', lineItems: [{ desc: 'CN', qty: 1, up: 1 }] }
+  ];
+  ctx.DB.sh = [
+    { id: 'h1', ref: 'SHP-001', status: 'In Transit', originPort: 'CNQAO', destPort: 'BBBGI', etd: '2026-02-01', eta: '2026-03-01', dg: false, linkedInvs: ['INV10031'], linkedInvIds: ['i1'], notes: 'SECRET', forwarderEmail: 'x@y.z', blNum: 'BL1', tradeDocs: [{ name: 'A', status: 'Received' }, { name: 'B', status: 'Pending' }, null] },
+    { id: 'h2', ref: 'SHP-0002', status: 'Booked', linkedInvs: 'INV10032, GHOST', _demo: true },
+    { id: 'h3', ref: '', status: 'Booked', linkedInvs: [] },
+    { id: 'h4', status: 'Booked' },
+    { id: 'h5', ref: 'SHP-003', status: 'Booked', linkedInvs: ['OLDNAME'], linkedInvIds: ['i2', 'nope', 'i2'] }
+  ];
+}
+
+test('T-M1: aiRefTokens / aiMatchRefs — formats, levels, collisions, blanks', () => {
+  assertEqual(JSON.stringify(ctx.aiRefTokens('SHP-0002')), '["shp","2"]');
+  assertEqual(JSON.stringify(ctx.aiRefTokens('SHP-000')), '["shp","0"]');
+  assertEqual(JSON.stringify(ctx.aiRefTokens('---')), '[]');
+  assertEqual(JSON.stringify(ctx.aiRefTokens(' PO-INV10031-1 ')), '["po","inv","10031","1"]');
+  var recs = ['SUP-0001','LI-0007','ORD-0003','QTE-0012','INV10031','INV10032','INV10032-D1','CN10030','PO10029-1','PO-2025-001','SHP-001','SHP-0002','DSHP-0001','SHP-000','',null,'  '].map(function(r){ return { r: r }; });
+  var f = function(r){ return r.r; };
+  var M = function(q){ return ctx.aiMatchRefs(recs, f, q); };
+  assertEqual(M('shp-001').level, 1); assertEqual(M('shp-001').matches.length, 1);
+  assertEqual(M('SHP-1').level, 2, 'leading zeros ignored'); assertEqual(M('SHP-1').matches[0].r, 'SHP-001');
+  assertEqual(M('shp 2').matches[0].r, 'SHP-0002');
+  assertEqual(M('INV-10031').level, 2); assertEqual(M('INV 10031').matches[0].r, 'INV10031');
+  var c = M('INV10032'); assertEqual(c.level, 1); assertEqual(c.matches.length, 1, 'level-1 stop: INV10032-D1 not returned');
+  var d = M('INV1003'); assertEqual(d.level, 3); assertEqual(d.matches.length, 3, 'partial returns every match');
+  var b = M('2'); assertEqual(b.level, 3, 'a bare number only matches at level 3'); assert(b.matches.length >= 3);
+  assertEqual(ctx.aiMatchRefs([{ r: '2' }], f, '2').level, 1, 'a ref that is exactly 2 still hits level 1');
+  assertEqual(ctx.aiMatchRefs([{ r: '02' }], f, '2').level, 3, 'bare number never level 2');
+  assertEqual(M('---').matches.length, 0); assert(M('---').emptyTokens);
+  assertEqual(M('').noFilter, true); assertEqual(M(undefined).noFilter, true); assertEqual(M(null).noFilter, true);
+  assertEqual(M('   ').noFilter, true);
+  assertEqual(M(31).matches.length, 1, 'non-string selector coerced'); // INV10031 contains 31
+  assertEqual(M('shp-000').matches.length, 1); assertEqual(M('shp-000').matches[0].r, 'SHP-000');
+  assert(M('zzz').matches.length === 0 && M('zzz').level === 0);
+  assertEqual(ctx.aiMatchRefs([{ r: 'A-1' }, { r: 'A-01' }], f, 'a1').matches.length, 2, 'collision returns all');
+  assertEqual(M('').matches.length, recs.length, 'no filter returns all including blanks');
+  assertEqual(ctx.aiMatchRefs([{ r: '' }, { r: null }], f, 'x').matches.length, 0, 'blank refs never match');
+  assertEqual(ctx.aiMatchRefs([{ r: null }, { r: undefined }, { r: '' }], f, 'null').matches.length, 0, 'a null ref is not the string null');
+  assertEqual(ctx.aiMatchRefs([{ r: null }, { r: undefined }], f, 'undefined').matches.length, 0, 'an undefined ref is not the string undefined');
+  assertEqual(ctx.aiMatchRefs([{ r: 'X-1' }, { r: 'x-1' }, { r: 'X-2' }], f, 'x-1').matches.length, 2, 'level-1 collision returns every match');
+});
+
+test('T-S1: aiShapeToolResult — cap, budget, envelope, extra, errors', () => {
+  var mk = function(n){ var a = []; for (var i = 0; i < n; i++) a.push({ i: i }); return a; };
+  var o = JSON.parse(ctx.aiShapeToolResult(JSON.stringify(mk(25)))); assertEqual(o.records.length, 25); assertEqual(o.notShown, 0); assertEqual(o.message, '');
+  o = JSON.parse(ctx.aiShapeToolResult(JSON.stringify(mk(26)))); assertEqual(o.records.length, 25); assertEqual(o.notShown, 1); assertEqual(o.message, '1 more not shown — narrow the query');
+  assert(o.note.indexOf('untrusted') !== -1);
+  var big = []; for (var i = 0; i < 25; i++) big.push({ t: 'x'.repeat(5000) });
+  o = JSON.parse(ctx.aiShapeToolResult(JSON.stringify(big)));
+  assert(o.records.length < 25 && o.records.length >= 1, 'character budget drops trailing records'); assertEqual(o.notShown, 25 - o.records.length);
+  assert(JSON.stringify(o.records).length <= 60000);
+  o = JSON.parse(ctx.aiShapeToolResult(JSON.stringify([{ t: 'x'.repeat(70000) }]))); assertEqual(o.records.length, 1, 'a single oversized record is still returned');
+  o = JSON.parse(ctx.aiShapeToolResult(JSON.stringify({ records: mk(3), matchCount: 3, hint: 'h' }))); assertEqual(o.records.length, 3); assertEqual(o.extra.matchCount, 3); assertEqual(o.extra.hint, 'h'); assert(!('matchCount' in o));
+  o = JSON.parse(ctx.aiShapeToolResult(JSON.stringify({ records: [] }))); assert(!('extra' in o));
+  o = JSON.parse(ctx.aiShapeToolResult(JSON.stringify({ a: 1 }))); assertEqual(o.data.a, 1); assert(o.note);
+  o = JSON.parse(ctx.aiShapeToolResult(JSON.stringify({ error: 'x' }))); assertEqual(o.data.error, 'x');
+  o = JSON.parse(ctx.aiShapeToolResult('not json {')); assert(o.error && o.note);
+  JSON.parse(ctx.aiShapeToolResult(JSON.stringify(mk(100))));
+});
+
+test('T-S2: get_payments drops reference; get_invoices.num uses the matcher', () => {
+  aiShipFx(); ctx.DB.payments = [{ invNum: 'INV10031', date: '2026-01-05', amount: 5, method: 'Bank', reference: 'ACC-123-SECRET', purpose: 'dep' }];
+  var r = aiRaw('get_payments'); assertEqual(r.length, 1); assert(!('reference' in r[0])); assert(JSON.stringify(r).indexOf('SECRET') === -1);
+  assert(JSON.stringify(ctx.AI_TOOLS.filter(function(t){ return t.name === 'get_payments'; })[0]).toLowerCase().indexOf('reference') === -1);
+  var inv = function(n){ return aiRaw('get_invoices', { num: n }).map(function(x){ return x.num; }).join(','); };
+  assertEqual(inv('INV-10031'), 'INV10031', 'level 2 hit');
+  assertEqual(inv('INV10032'), 'INV10032', 'level-1 stop');
+  assertEqual(inv('INV1003'), 'INV10031,INV10032,INV10032-D1', 'level 3 equals the old substring behaviour, oldest first');
+  assertEqual(inv(''), 'INV10031,INV10032,INV10032-D1', 'empty selector = no filter');
+  assertEqual(inv('---'), '');
+});
+
+test('T-R1a: get_line_items — selectors, whitelist, margin, text, demo, order', () => {
+  resetDB(); ctx.DB.sup = [{ id: 's1', name: 'Acme Foods' }];
+  ctx.DB.li = [
+    { id: 'a', num: 'LI-0001', sku: 'SKU-A', desc: 'Salt fish', supId: 's1', uom: 'kg', cost: 4, price: 5, cur: 'USD', dg: true, hs: '0305', notes: 'PRIVATE', priceHistory: [{ x: 1 }] },
+    { id: 'b', num: 'LI-0002', sku: 'ZZ', desc: 'Rice', supId: 'gone', cost: 0, price: 5, cur: 'GBP', _demo: true },
+    { id: 'c', num: 'LI-0003', sku: 'Q', desc: 'Oil', supId: '', cost: 3, price: 0 }
+  ];
+  var r = aiRaw('get_line_items');
+  assertEqual(aiKeys(r), 'matchCount,records'); assertEqual(r.records.map(function(x){ return x.num; }).join(), 'LI-0003,LI-0002,LI-0001', 'newest first');
+  assertEqual(aiKeys(r.records[2]), 'cost,currency,desc,dg,hs,marginPct,num,price,supplier,supplierId,uom');
+  assertEqual(r.records[2].marginPct, 20); assertEqual(r.records[2].supplier, 'Acme Foods');
+  assertEqual(r.records[1].marginPct, null, 'cost 0 -> null'); assertEqual(r.records[0].marginPct, null, 'price 0 -> null');
+  assertEqual(r.records[1].demo, true); assert(!('demo' in r.records[2])); assertEqual(r.records[1].supplier, '', 'unknown supplier id -> blank, never the id');
+  assertEqual(aiRaw('get_line_items', { text: 'sku-a' }).records.length, 1, 'text searches sku'); assertEqual(aiRaw('get_line_items', { text: 'PRIVATE' }).records.length, 0, 'notes not searched');
+  assertEqual(aiRaw('get_line_items', { supplier: 'acme' }).records.length, 1);
+  var nf = aiRaw('get_line_items', { num: 'LI-0099' }); assertEqual(nf.notFound, true); assertEqual(nf.hint, 'No record matched that reference. Try a shorter or different reference.'); assertEqual(nf.matchCount, 0);
+  assertEqual(aiRaw('get_line_items', { num: '---' }).hint, 'The reference has no letters or digits.');
+  var em = aiRaw('get_line_items', { text: 'nothing' }); assertEqual(em.emptyResult, true); assertEqual(em.hint, 'No record matched those filters.'); assert(!('notFound' in em));
+  assertEqual(aiRaw('get_line_items', { num: 'li-1' }).matchLevel, 2);
+  assertEqual(aiRaw('get_line_items', 'bogus').records.length, 3, 'non-object input treated as {}');
+});
+
+test('T-R1q: get_quotes — live vs saved, drift, USD label, non-finite, throw', () => {
+  resetDB(); var orig = ctx.cQte;
+  ctx.DB.qt = [
+    { id: 'q1', num: 'QTE-0001', client: 'C1', status: 'Sent', currency: 'GBP', lines: [{}, {}], calc_sellUSD: '100.004', notes: 'PRIV' },
+    { id: 'q2', num: 'QTE-0002', client: 'C2', status: 'Draft', lines: [], calc_sellUSD: null, _demo: true },
+    { id: 'q3', num: 'QTE-0003', client: 'C3', status: 'Draft', lines: [], calc_sellUSD: '' },
+    { id: 'q4', num: 'QTE-0004', client: 'C4', status: 'Draft', lines: [], calc_sellUSD: 'abc' },
+    { id: 'q5', num: 'QTE-0005', client: 'C5', status: 'Draft', lines: [], calc_sellUSD: 100 },
+    { id: 'q6', num: 'QTE-0006', client: 'C6', status: 'Draft', lines: [], calc_sellUSD: 100 }
+  ];
+  try {
+    ctx.cQte = function(q){ if (q.id === 'q4') return { sellUSD: 100 }; if (q.id === 'q5') return { sellUSD: NaN }; if (q.id === 'q6') throw new Error('boom'); return { sellUSD: q.id === 'q1' ? 100.0049 : 100.01 }; };
+    var r = aiRaw('get_quotes'); var by = {}; r.records.forEach(function(x){ by[x.num] = x; });
+    assertEqual(aiKeys(r), 'matchCount,records'); assertEqual(aiKeys(by['QTE-0001']), 'client,currency,drift,lineCount,num,pricedIn,savedSellUSD,sellUSD,status');
+    assertEqual(by['QTE-0001'].pricedIn, 'USD'); assertEqual(by['QTE-0001'].currency, 'GBP'); assertEqual(by['QTE-0001'].lineCount, 2);
+    assertEqual(by['QTE-0001'].drift, false, 'within cents'); assertEqual(by['QTE-0001'].savedSellUSD, 100);
+    assertEqual(by['QTE-0002'].savedSellUSD, null); assertEqual(by['QTE-0002'].drift, null); assertEqual(by['QTE-0002'].demo, true);
+    assertEqual(by['QTE-0003'].savedSellUSD, null, "'' -> null"); assertEqual(by['QTE-0004'].savedSellUSD, null, 'non-numeric string -> null');
+    assertEqual(by['QTE-0005'].sellUSD, null, 'non-finite live total -> null'); assertEqual(by['QTE-0005'].drift, null);
+    assertEqual(by['QTE-0006'].sellUSD, null, 'cQte throw -> null'); assertEqual(by['QTE-0006'].drift, null);
+    ctx.cQte = function(){ return { sellUSD: 105 }; };
+    assertEqual(aiRaw('get_quotes', { num: 'QTE-0001' }).records[0].drift, true, 'beyond cents');
+    assertEqual(aiRaw('get_quotes', { client: 'c2' }).records.length, 1); assertEqual(aiRaw('get_quotes', { status: 'sent' }).records.length, 1);
+    assertEqual(aiRaw('get_quotes', { num: 'QTE-9' }).notFound, true);
+  } finally { ctx.cQte = orig; }
+});
+
+test('T-R1s: get_shipments + get_invoice_lines — blank refs, ids, renamed, strings, collisions', () => {
+  aiShipFx();
+  var all = aiRaw('get_shipments'); assertEqual(all.blankRefExcluded, 2); assertEqual(all.matchCount, 3);
+  assertEqual(all.records.map(function(x){ return x.ref; }).join(), 'SHP-003,SHP-0002,SHP-001', 'newest first, blank refs excluded');
+  assertEqual(aiRaw('get_shipments', { status: 'booked' }).blankRefExcluded, 2, 'counted after the status filter');
+  assertEqual(aiRaw('get_shipments', { status: 'In Transit' }).blankRefExcluded, 0);
+  var s1 = aiRaw('get_shipments', { ref: 'shp-1' }); assertEqual(s1.matchLevel, 2); assertEqual(s1.records[0].ref, 'SHP-001');
+  assertEqual(aiKeys(s1.records[0]), 'destPort,dg,docsChecklist,eta,etd,linkedInvoices,originPort,ref,status,unmatchedNumbers');
+  assertEqual(JSON.stringify(s1.records[0].docsChecklist), '{"total":2,"done":1}'); assert(JSON.stringify(s1).indexOf('SECRET') === -1 && JSON.stringify(s1).indexOf('x@y.z') === -1 && JSON.stringify(s1).indexOf('BL1') === -1);
+  var s2 = aiRaw('get_shipments', { ref: 'SHP-0002' }).records[0]; assertEqual(s2.demo, true); assertEqual(s2.docsChecklist, null);
+  assertEqual(s2.linkedInvoices.map(function(x){ return x.num; }).join(), 'INV10032', 'string linkedInvs resolved'); assertEqual(s2.unmatchedNumbers.join(), 'GHOST');
+  var s5 = aiRaw('get_shipments', { ref: 'SHP-003' }).records[0];
+  assertEqual(JSON.stringify(s5.linkedInvoices), '[{"num":"INV10032","id":"i2"},{"id":"nope","unresolved":true}]', 'ids resolved, de-duplicated, unresolved id kept');
+  assertEqual(s5.unmatchedNumbers.join(), 'OLDNAME');
+  // ids present plus a number matching a live invoice NOT in ids -> union
+  ctx.DB.sh[0].linkedInvs = ['INV10031', 'INV10032']; var s1b = aiRaw('get_shipments', { ref: 'SHP-001' }).records[0];
+  assertEqual(s1b.linkedInvoices.map(function(x){ return x.num; }).join(), 'INV10031,INV10032');
+  // renamed invoice: id still resolves
+  ctx.DB.inv[0].num = 'INV99999'; assertEqual(aiRaw('get_shipments', { ref: 'SHP-001' }).records[0].linkedInvoices[0].num, 'INV99999'); ctx.DB.inv[0].num = 'INV10031';
+  // tradeDocs hardening
+  ctx.DB.sh[0].tradeDocs = [null, 5]; assertEqual(aiRaw('get_shipments', { ref: 'SHP-001' }).records[0].docsChecklist, null);
+  ctx.DB.sh[0].linkedInvs = { weird: true }; aiRaw('get_shipments'); ctx.DB.sh[0].linkedInvs = [null, {}, 7, 'INV10031']; aiRaw('get_shipments');
+  // get_invoice_lines
+  aiShipFx();
+  var il = aiRaw('get_invoice_lines', { shipment_ref: 'SHP-001' });
+  assertEqual(il.records.length, 1); assertEqual(il.records[0].num, 'INV10031'); assertEqual(il.shipmentMatches.join(), 'SHP-001'); assertEqual(il.matchCount, 1);
+  assertEqual(aiKeys(il.records[0].lines[0]), 'desc,lineType,qty,supplier,unitPrice'); assertEqual(il.records[0].lines[0].supplier, 'Acme Foods');
+  assertEqual(il.records[0].lines[1].lineType, 'charge'); assertEqual(il.records[0].lines[2].supplier, '', 'unknown supplier -> blank, never the id');
+  assertEqual(il.records[0].lines[0].lineType, 'product');
+  ctx.DB.inv[0].lineItems[0].lineType = undefined; assertEqual(aiRaw('get_invoice_lines', { num: 'INV10031' }).records[0].lines[0].lineType, 'product', 'default product');
+  var nr = aiRaw('get_invoice_lines', { shipment_ref: 'SHP-0002' }); assertEqual(nr.records.length, 1); assertEqual(nr.unmatchedNumbers.join(), 'GHOST'); assertEqual(nr.records[0].demo, undefined);
+  ctx.DB.sh.push({ id: 'h9', ref: 'SHP-9', status: 'x', linkedInvs: ['GHOSTONLY'] });
+  var gh = aiRaw('get_invoice_lines', { shipment_ref: 'SHP-9' }); assertEqual(gh.records.length, 0); assertEqual(gh.notFound, false); assertEqual(gh.unmatchedNumbers.join(), 'GHOSTONLY'); assertEqual(gh.hint, 'The shipment has no resolvable invoices — see unmatchedNumbers.');
+  assertEqual(aiRaw('get_invoice_lines', { shipment_ref: 'NOPE-1' }).notFound, true);
+  assertEqual(aiRaw('get_invoice_lines', { num: 'CN10030' }).notFound, true, 'credit notes excluded before matching');
+  assertEqual(aiRaw('get_invoice_lines').records.length, 3, 'no selector = all non-credit invoices');
+  // two shipments colliding on a loose ref: both used, de-duplicated
+  ctx.DB.sh.push({ id: 'h10', ref: 'SHP-0010', status: 'x', linkedInvIds: ['i1'] }); ctx.DB.sh.push({ id: 'h11', ref: 'SHP-010', status: 'x', linkedInvIds: ['i1', 'i2'] });
+  var col = aiRaw('get_invoice_lines', { shipment_ref: 'shp-10' }); assertEqual(col.shipmentMatches.length, 2); assertEqual(col.records.length, 2, 'de-duplicated by invoice id');
+  var both = aiRaw('get_invoice_lines', { shipment_ref: 'shp-10', num: 'INV10032' }); assertEqual(both.records.length, 1);
+  ctx.DB.inv[0].lineItems = []; for (var i = 0; i < 60; i++) ctx.DB.inv[0].lineItems.push({ desc: 'L' + i, qty: 1, up: 1 });
+  var cap = aiRaw('get_invoice_lines', { num: 'INV10031' }).records[0]; assertEqual(cap.lines.length, 50); assertEqual(cap.linesNotShown, 10);
+});
+
+test('T-R1d: get_order_requests — whitelist, caps, pending count, selectors', () => {
+  resetDB();
+  var lines = []; for (var i = 0; i < 22; i++) lines.push(_ordLineFixture({ id: 'l' + i, category: 'Cat' + i, itemSpec: 'Spec ' + i, rfqResponses: [{ secret: 'RFQSECRET' }], lineUpdates: i === 0 ? [{ id: 'u1', confirmedBy: null, note: 'NOTESECRET' }, { id: 'u2', confirmedBy: 'operator' }] : [] }));
+  ctx.DB.ord = [{ id: 'o1', num: 'ORD-0001', stage: 'New', lines: lines, notes: 'PRIVATE', _demo: true }, { id: 'o2', num: 'ORD-0002', stage: 'Quoted', lines: [null, _ordLineFixture({ id: 'x', category: 'Rice' })] }];
+  var r = aiRaw('get_order_requests'); assertEqual(r.records[0].num, 'ORD-0002', 'newest first');
+  var o1 = aiRaw('get_order_requests', { num: 'ord-1' }).records[0];
+  assertEqual(aiKeys(o1), 'demo,id,lines,linesNotShown,num,stage'); assertEqual(o1.lines.length, 20); assertEqual(o1.linesNotShown, 2);
+  assertEqual(aiKeys(o1.lines[0]), 'baseQty,baseUom,category,id,itemSpec,orderVolumeQty,orderVolumeUnit,packingSpec,pendingProposals,qtyStatus,rfqResponseCount,sourceCountry,variantOption');
+  assertEqual(o1.lines[0].pendingProposals, 1); assertEqual(o1.lines[0].rfqResponseCount, 1); assert(JSON.stringify(o1).indexOf('SECRET') === -1 && JSON.stringify(o1).indexOf('PRIVATE') === -1);
+  assertEqual(aiRaw('get_order_requests', { line: 'cat21' }).records.length, 1, 'a line beyond the first 20 is reachable');
+  assertEqual(aiRaw('get_order_requests', { stage: 'quoted' }).records.length, 1); assertEqual(aiRaw('get_order_requests', { stage: 'zzz' }).emptyResult, true);
+  assertEqual(aiRaw('get_order_requests', { num: 'ORD-9' }).notFound, true); assertEqual(aiRaw('get_order_requests', { line: 'rice' }).records[0].lines.length, 1);
+});
+
+test('T-R1z: read tools never write DB or storage', () => {
+  aiShipFx(); ctx.DB.ord = [{ id: 'o1', num: 'ORD-1', stage: 'New', lines: [_ordLineFixture()] }]; ctx.DB.qt = [{ id: 'q', num: 'Q-1', client: 'c', lines: [] }]; ctx.DB.li = [{ id: 'l', num: 'LI-1', desc: 'd', cost: 1, price: 2 }];
+  var before = JSON.stringify(ctx.DB) + JSON.stringify(mockStorage);
+  ctx.AI_TOOLS.forEach(function(t){ ctx._aiExecTool(t.name, {}); }); ['INV1', 'SHP-1', '---', 'x'].forEach(function(q){ ctx._aiExecTool('get_invoice_lines', { num: q }); ctx._aiExecTool('get_shipments', { ref: q }); ctx._aiExecTool('get_quotes', { num: q }); });
+  assertEqual(JSON.stringify(ctx.DB) + JSON.stringify(mockStorage), before);
+});
+
+test('T-P1: parseAIAction — error paths, later blocks, tails, precedence', () => {
+  var P = ctx.parseAIAction, ok = '@@ACTION\n{"action":"create_po","payload":{"a":1}}\n@@END';
+  var r = P('hi\n' + ok + '\nbye'); assertEqual(r.action.action, 'create_po'); assertEqual(r.error, null); assertEqual(r.clean, 'hi\n\nbye');
+  r = P('plain'); assertEqual(r.action, null); assertEqual(r.error, null); assertEqual(r.clean, 'plain');
+  assertEqual(P('ok\n@@ACTI').error, 'truncated'); assertEqual(P('ok\n@@ACTI').clean, 'ok'); assertEqual(P('ok\n@@').error, 'truncated'); assertEqual(P('ok @@ACTION').error, 'truncated');
+  assertEqual(P('price @@').error, 'truncated', 'false-positive tail accepted');
+  r = P('x\n@@ACTION\n{"action":"create_po"'); assertEqual(r.error, 'truncated'); assertEqual(r.action, null); assertEqual(r.clean, 'x'); assert(r.clean.indexOf('@@') === -1);
+  r = P('x\n@@ACTION\nnot json\n@@END'); assertEqual(r.error, 'invalid_json'); assertEqual(r.action, null);
+  r = P('x\n@@ACTION\n{"action":"create_po"}\n@@END'); assertEqual(r.error, 'no_payload'); r = P('x\n@@ACTION\n[1]\n@@END'); assertEqual(r.error, 'no_payload'); r = P('x\n@@ACTION\nnull\n@@END'); assertEqual(r.error, 'no_payload');
+  r = P('x\n' + ok + '\n@@ACTION\n{"act'); assert(r.action && r.error === null, 'valid first block + truncated later block still yields the button'); assert(r.clean.indexOf('@@') === -1);
+  r = P('x\n' + ok + '\n@@ACTION\nbad\n@@END\ny'); assert(r.action && r.error === null); assertEqual(r.clean, 'x\n\n\ny'.replace(/\n{3,}/g, '\n\n'));
+  r = P('x\n' + ok + '\n' + ok); assertEqual(r.action.action, 'create_po'); assert(r.clean.indexOf('@@') === -1, 'extra block removed');
+  r = P('stray @@END here\n' + ok); assert(r.action && r.clean.indexOf('@@END') === -1, 'stray @@END removed'); r = P('a @@END b'); assertEqual(r.action, null); assertEqual(r.clean, 'a @@END b', 'no @@ACTION: text returned untouched');
+  r = P('x\n' + ok + '\n@@ACT'); assert(r.action && r.error === null && r.clean.indexOf('@@') === -1, 'trailing partial after a complete block stripped');
+  r = P('@@END\n@@ACTION\n{"action":"create_po","payload":{}}\n@@END'); assert(r.action, 'end before start ignored');
+  assertEqual(ctx.AI_ACTION_ERRORS.truncated, 'The action block was cut off, so no button was created. Ask again more narrowly.');
+  assertEqual(ctx.AI_ACTION_ERRORS.invalid_json, 'The action block was not valid, so no button was created. Ask again.');
+  assertEqual(ctx.AI_ACTION_ERRORS.no_payload, 'The action block was incomplete (no action or payload), so no button was created.');
+  assertEqual(P(undefined).clean, '');
+});
+
+function aiWelcome(mode) {
+  var oce = ctx.document.createElement, ms = mockEl('ai-msgs'), oa = ms.appendChild, oc = ms.children, om = ctx._aiMode, got = null;
+  ms.children = []; ms.appendChild = function(c){ got = c; }; ctx.document.createElement = function(){ return { style: {}, textContent: '' }; }; ctx._aiMode = mode;
+  var otm = ctx.toggleAIMode; ctx.toggleAIMode = function(){};
+  try { ctx.openAIChat(); } finally { ctx.document.createElement = oce; ms.appendChild = oa; ms.children = oc; ctx._aiMode = om; ctx.toggleAIMode = otm; }
+  return got ? got.textContent : '';
+}
+test('T-P2b: both welcome texts carry the disclosure', () => {
+  assertContains(aiWelcome('ops'), ctx.AI_DISCLOSURE, 'ops welcome'); assertContains(aiWelcome('compliance'), ctx.AI_DISCLOSURE, 'compliance welcome');
+  assertContains(aiWelcome('ops'), 'Hello!'); assertContains(aiWelcome('compliance'), 'Compliance Reviewer active');
+});
+test('Gate fixes: lone @ is not a truncated marker; matched shipment with no invoices; button shows the target; call cap; canonical confirm', () => {
+  var P = ctx.parseAIAction; assertEqual(P('email me @').error, null); assertEqual(P('email me @').clean, 'email me @'); assertEqual(P('see @ACT').error, null); assertEqual(P('x @@ACT').error, 'truncated');
+  aiShipFx(); ctx.DB.sh.push({ id: 'h8', ref: 'SHP-8', status: 'x', linkedInvs: [] });
+  var r = aiRaw('get_invoice_lines', { shipment_ref: 'SHP-8' }); assertEqual(r.notFound, false); assertEqual(r.hint, 'The shipment matched but has no linked invoices.');
+  ctx.DB.inv.push({ id: 'constructor', num: 'INV77', status: 'Sent', lineItems: [] }); ctx.DB.sh.push({ id: 'h9', ref: 'SHP-9', status: 'x', linkedInvIds: ['i1'] });
+  assertEqual(aiRaw('get_invoice_lines', { shipment_ref: 'SHP-9' }).records.length, 1, 'an inherited-name id cannot match by accident');
+  aiOrdFx(); var oce = ctx.document.createElement; ctx.document.createElement = function(){ return { style: {}, disabled: false, textContent: '' }; };
+  try { var b = ctx.aiRenderActionButton({ action: 'update_order_line', payload: { ordId: 'o1', lineId: 'l1', field: 'sourceCountry', newValue: 'X' } }); assertEqual(b.textContent, '▶ Record proposal on order line: ORD-0001 · sourceCountry → X');
+    assertContains(ctx.aiRenderActionButton({ action: 'update_order_line', payload: { ordId: 'nope', field: 'f', newValue: null } }).textContent, 'unknown order · f → (empty)'); } finally { ctx.document.createElement = oce; }
+});
+testAsync('Gate fixes: more than 8 tool calls in one round get an error result, not execution', async function() {
+  var fx = aiChatFx();
+  try {
+    var blocks = []; for (var i = 0; i < 10; i++) blocks.push({ type: 'tool_use', id: 't' + i, name: 'get_kpis', input: {} });
+    _mockAnthropicSeq = [{ stop_reason: 'tool_use', content: blocks }, { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] }];
+    await ctx.sendAIMsg(); var tr = _anthropicBodies[1].messages[_anthropicBodies[1].messages.length - 1].content;
+    assertEqual(tr.length, 10, 'every tool_use id gets a result'); assertContains(tr[9].content, 'Too many lookups'); assertNotContains(tr[7].content, 'Too many');
+  } finally { fx.restore(); }
+});
+testAsync('Gate fixes: confirm stores the canonical value for a non-ai source too', async function() {
+  aiOrdFx(); var o = ctx.DB.ord[0], l = o.lines[0]; l.lineUpdates = [{ id: 'u1', source: 'buyer', field: 'qtyStatus', newValue: 'confirmed', confirmedBy: null }];
+  assertEqual(await ctx.ordConfirmLineUpdate(o, 'l1', 'u1'), true); assertEqual(l.qtyStatus, 'Confirmed');
+});
+test('T-P2: prompts, tabs, disclosure, version strings', () => {
+  var sys = String(ctx.AI_SYSTEM_PROMPT), comp = String(ctx.AI_COMPLIANCE_PROMPT);
+  ctx.AI_TOOLS.forEach(function(t){ assertContains(sys, t.name, 'system prompt names ' + t.name); assertContains(comp, t.name, 'compliance prompt names ' + t.name); });
+  assertEqual(ctx.AI_TOOLS.length, 11);
+  var labels = Object.keys(ctx.AI_NAV_TABS).map(function(k){ return ctx.AI_NAV_TABS[k]; }); assertEqual(labels.length, 12);
+  labels.forEach(function(l){ assertContains(sys, l, 'system prompt tab ' + l); });
+  var dv = {}; var rx = /data-v="([a-z]+)"/g, mm; while ((mm = rx.exec(html)) !== null) dv[mm[1]] = 1;
+  assertEqual(Object.keys(ctx.AI_NAV_TABS).sort().join(), Object.keys(dv).sort().join(), 'AI_NAV_TABS equals the nav data-v set');
+  assertContains(html, 'Powered by Claude &middot; ' + ctx.AI_DISCLOSURE); assertContains(sys, 'sent to the Anthropic API');
+  assertEqual(ctx.AI_CHAT_MODEL, 'claude-haiku-4-5-20251001'); assertEqual(ctx.AI_CHAT_MAX_TOKENS, 2048);
+  assertContains(sys, 'update_order_line'); assertContains(sys, '1,000,000,000,000'); assertContains(sys, '[no text reply]');
+  assert(sys.indexOf("known from the conversation") === -1 && sys.indexOf('already known from') === -1, 'old id guidance gone');
+});
+
+function aiOrdFx() { resetDB(); ctx.DB.ord = [{ id: 'o1', num: 'ORD-0001', stage: 'New', actions: [], lines: [_ordLineFixture({ id: 'l1', packingSpec: 'old', baseQty: 5 })] }]; }
+var aiToasts = [];
+function aiToastCapture(fn) { var o = ctx.toast; aiToasts = []; ctx.toast = function(m){ aiToasts.push(m); }; var oo = ctx.openOrd; ctx.openOrd = function(){}; try { return fn(); } finally { ctx.toast = o; ctx.openOrd = oo; } }
+function aiAct(p) { return aiToastCapture(function(){ ctx.handleAIAction({ action: 'update_order_line', payload: p }); }); }
+
+testAsync('T-M0: ordLogLineUpdate is unchanged — logging the same value twice records two entries', async () => {
+  aiOrdFx(); var ord = ctx.DB.ord[0];
+  await ctx.ordLogLineUpdate(ord, 'l1', 'packingSpec', 'x', 'ai', '', null); await ctx.ordLogLineUpdate(ord, 'l1', 'packingSpec', 'x', 'ai', '', null);
+  assertEqual(ord.lines[0].lineUpdates.length, 2);
+});
+
+test('T-U1: update_order_line handler — whitelist, values, ids, equal, duplicate, success', () => {
+  var line = function(){ return ctx.DB.ord[0].lines[0]; };
+  var n = function(){ return (line().lineUpdates || []).length; };
+  ['committedResponseId', 'id', 'lineUpdates', '__proto__', 'constructor', 'rfqResponses', 'category'].forEach(function(f){
+    aiOrdFx(); aiAct({ ordId: 'o1', lineId: 'l1', field: f, newValue: 'x' }); assertEqual(n(), 0, f + ' refused'); assertEqual(aiToasts[0], 'That field cannot be changed by the assistant.');
+  });
+  var bad = [['qtyStatus', 'Maybe'], ['qtyStatus', 5], ['baseQty', '5'], ['baseQty', -1], ['baseQty', NaN], ['baseQty', {}], ['baseQty', 1e12 + 1], ['packingSpec', 'x'.repeat(201)], ['packingSpec', 5], ['packingSpec', null], ['sourceCountry', {}]];
+  bad.forEach(function(b){ aiOrdFx(); aiAct({ ordId: 'o1', lineId: 'l1', field: b[0], newValue: b[1] }); assertEqual(n(), 0, b[0] + ' ' + String(b[1]) + ' refused'); assertEqual(aiToasts.length, 1); });
+  aiOrdFx(); aiAct({ ordId: 'o1', lineId: 'l1', field: 'packingSpec', newValue: 'x', note: 'n'.repeat(301) }); assertEqual(n(), 0); assertEqual(aiToasts[0], 'The action was incomplete.');
+  aiOrdFx(); aiAct({ ordId: 5, lineId: 'l1', field: 'packingSpec', newValue: 'x' }); assertEqual(aiToasts[0], 'The action was incomplete.');
+  aiOrdFx(); aiAct({ ordId: 'zz', lineId: 'l1', field: 'packingSpec', newValue: 'x' }); assertEqual(aiToasts[0], 'That order line was not found.');
+  aiOrdFx(); aiAct({ ordId: 'o1', lineId: 'zz', field: 'packingSpec', newValue: 'x' }); assertEqual(aiToasts[0], 'That order line was not found.');
+  aiOrdFx(); aiAct({ ordId: 'o1', lineId: 'l1', field: 'packingSpec', newValue: 'old' }); assertEqual(n(), 0); assertEqual(aiToasts[0], 'That is already the current value.');
+  aiOrdFx(); aiAct({ ordId: 'o1', lineId: 'l1', field: 'baseQty', newValue: 5 }); assertEqual(aiToasts[0], 'That is already the current value.');
+  aiOrdFx(); aiAct({ ordId: 'o1', lineId: 'l1', field: 'variantOption', newValue: '' }); assertEqual(aiToasts[0], 'That is already the current value.', 'blank equals blank');
+  aiOrdFx(); aiAct({ ordId: 'o1', lineId: 'l1', field: 'qtyStatus', newValue: 'unknown' }); assertEqual(aiToasts[0], 'That is already the current value.', 'canonical qtyStatus compared');
+  aiOrdFx(); aiAct({ ordId: 'o1', lineId: 'l1', field: 'qtyStatus', newValue: ' confirmed ' }); assertEqual(n(), 1); assertEqual(line().lineUpdates[0].newValue, 'Confirmed', 'canonical value stored'); assertEqual(line().qtyStatus, 'Unknown', 'live field unchanged');
+  assertEqual(aiToasts[0], 'Proposal recorded — confirm it in the order line.'); assertEqual(line().lineUpdates[0].confirmedBy, null); assertEqual(line().lineUpdates[0].source, 'ai');
+  aiAct({ ordId: 'o1', lineId: 'l1', field: 'qtyStatus', newValue: 'Confirmed' }); assertEqual(n(), 1, 'duplicate not re-recorded'); assertEqual(aiToasts[0], 'That proposal is already recorded.');
+  aiAct({ ordId: 'o1', lineId: 'l1', field: 'baseQty', newValue: null }); assertEqual(n(), 2, 'null baseQty is a valid proposal');
+  aiOrdFx(); delete ctx.DB.ord[0].lines[0].lineUpdates; aiAct({ ordId: 'o1', lineId: 'l1', field: 'packingSpec', newValue: 'new' }); assertEqual(n(), 1, 'absent lineUpdates treated as empty');
+});
+
+testAsync('T-U2: ordConfirmLineUpdate refuses stored unconfirmed entries of any source with a bad field/value', async function() {
+  var cases = [['ai', 'committedResponseId', 'x'], ['buyer', 'lineUpdates', 'x'], ['supplier', '__proto__', 'x'], ['', 'id', 'x'], ['ai', 'qtyStatus', 'Bogus'], ['buyer', 'baseQty', 'abc'], ['hand', 'baseQty', 1e12 + 1], ['ai', 'packingSpec', 'y'.repeat(201)]];
+  for (var i = 0; i < cases.length; i++) {
+    aiOrdFx(); var ord = ctx.DB.ord[0], ln = ord.lines[0]; var before = JSON.stringify({ a: ln.id, b: ln.committedResponseId, c: ln.packingSpec, d: ln.qtyStatus, e: ln.baseQty });
+    ln.lineUpdates = [{ id: 'u1', source: cases[i][0], field: cases[i][1], oldValue: '', newValue: cases[i][2], confirmedBy: null }];
+    var res = await ctx.ordConfirmLineUpdate(ord, 'l1', 'u1');
+    assertEqual(res, false, 'refused ' + cases[i][1]); assert(!ln.lineUpdates[0].confirmedBy, 'confirmedBy unset'); assertEqual(JSON.stringify({ a: ln.id, b: ln.committedResponseId, c: ln.packingSpec, d: ln.qtyStatus, e: ln.baseQty }), before, 'no assignment');
+    assert(!Object.prototype.hasOwnProperty.call(ln, 'lineUpdates') || Array.isArray(ln.lineUpdates));
+  }
+  aiOrdFx(); var o2 = ctx.DB.ord[0], l2 = o2.lines[0]; l2.lineUpdates = [{ id: 'u1', source: 'ai', field: 'qtyStatus', newValue: 'confirmed', confirmedBy: null }];
+  assertEqual(await ctx.ordConfirmLineUpdate(o2, 'l1', 'u1'), true); assertEqual(l2.qtyStatus, 'Confirmed', 'canonical qtyStatus stored'); assertEqual(l2.lineUpdates[0].confirmedBy, 'operator');
+  l2.lineUpdates.push({ id: 'u2', source: 'ai', field: 'category', newValue: 'zzz', confirmedBy: 'operator' }); assertEqual(await ctx.ordConfirmLineUpdate(o2, 'l1', 'u2'), false, 'confirmed entries untouched');
+  assertEqual(l2.category, 'Salt fish');
+  // UI toast
+  aiOrdFx(); ctx.DB.ord[0].lines[0].lineUpdates = [{ id: 'u1', source: 'ai', field: 'committedResponseId', newValue: 'x', confirmedBy: null }]; ctx.EI.ord = 'o1';
+  var ro = ctx.rOrdLines; ctx.rOrdLines = function(){}; try { aiToastCapture(function(){ ctx.ordConfirmLineUpdateUI('l1', 'u1'); }); } finally { ctx.rOrdLines = ro; }
+  assertEqual(aiToasts[0], 'That field cannot be changed by the assistant. This proposal was not applied.');
+});
+
+test('T-U3: aiRenderActionButton — labels, re-clickable create_*, one-shot update, unknown disabled', () => {
+  var oce = ctx.document.createElement; ctx.document.createElement = function(){ return { style: {}, disabled: false, textContent: '', className: '' }; };
+  var oh = ctx.handleAIAction, calls = 0; ctx.handleAIAction = function(){ calls++; };
+  try {
+    var b = ctx.aiRenderActionButton({ action: 'update_order_line', payload: {} }); assertContains(b.textContent, '▶ Record proposal on order line'); assert(!b.disabled); b.onclick(); assert(b.disabled); assertEqual(calls, 1);
+    var c = ctx.aiRenderActionButton({ action: 'create_po', payload: {} }); assertEqual(c.textContent, '▶ Review in PO form'); c.onclick(); c.onclick(); assert(!c.disabled); assertEqual(calls, 3);
+    ['constructor', 'toString', '__proto__', 'nope', '', 5, undefined].forEach(function(k){ var u = ctx.aiRenderActionButton({ action: k }); assertEqual(u.textContent, 'Unsupported action'); assert(u.disabled, 'disabled ' + String(k)); });
+    assertEqual(ctx.aiRenderActionButton(null).textContent, 'Unsupported action');
+  } finally { ctx.document.createElement = oce; ctx.handleAIAction = oh; }
+});
+
+function aiChatFx() {
+  resetDB(); ctx._aiHistory.length = 0; aiShipFx();
+  ctx.AI = { key: 'k' }; ctx.window.currentTab = 'sh';
+  var input = mockEl('ai-input'); input.value = 'where is SHP-001?'; input.focus = function(){};
+  var sendB = mockEl('ai-send'); sendB.disabled = false;
+  var made = []; var oce = ctx.document.createElement;
+  var mk = function(){ var e = { style: {}, textContent: '', children: [], disabled: false, appendChild: function(c){ e.children.push(c); } }; made.push(e); return e; };
+  ctx.document.createElement = mk; mockEl('ai-msgs').appendChild = function(c){ made.push(c); };
+  _anthropicBodies = [];
+  return { made: made, restore: function(){ ctx.document.createElement = oce; _mockAnthropicSeq = null; delete mockEl('ai-msgs').appendChild; mockEl('ai-msgs').appendChild = function(){}; } };
+}
+function aiTxt(e){ return e.textContent + (e.children || []).map(function(c){ return '|' + c.textContent; }).join(''); }
+
+testAsync('T-L1: sendAIMsg — tool round trip, trace, envelope, limits, messages, history', async function() {
+  var fx = aiChatFx();
+  try {
+    _mockAnthropicSeq = [{ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'get_shipments', input: { ref: 'SHP-001' } }, { type: 'tool_use', id: 't2', name: 'bogus_tool', input: {} }] }, { stop_reason: 'end_turn', content: [{ type: 'text', text: 'It is in transit.' }] }];
+    await ctx.sendAIMsg();
+    var reply = fx.made.filter(function(e){ return aiTxt(e).indexOf('It is in transit.') === 0; })[0]; assert(reply, 'reply rendered');
+    assertContains(aiTxt(reply), 'Looked up: get_shipments'); assertNotContains(aiTxt(reply), 'bogus_tool'); assertNotContains(aiTxt(reply), 'SHP-001|');
+    assertEqual(_anthropicBodies.length, 2); var b0 = _anthropicBodies[0]; assertEqual(b0.model, 'claude-haiku-4-5-20251001'); assertEqual(b0.max_tokens, 2048); assertEqual(b0.temperature, 0.2); assertEqual(b0.tools.length, 11);
+    assertContains(JSON.stringify(b0.system), 'Dashboard, Contacts, Orders, Suppliers, Line Items, Buyers, Quotes, Purchase Orders, Invoices, Shipments, Import Data, Settings'); assertContains(JSON.stringify(b0.system), 'Shipments tab');
+    var ctxText = b0.system[1].text; ['Dashboard','Contacts','Orders','Suppliers','Line Items','Buyers','Quotes','Purchase Orders','Invoices','Shipments','Import Data','Settings'].forEach(function(l){ assertContains(ctxText, l, 'context line lists ' + l); });
+    var tr = _anthropicBodies[1].messages[_anthropicBodies[1].messages.length - 1].content; assertEqual(tr.length, 2);
+    var env = JSON.parse(tr[0].content); assertEqual(env.records[0].ref, 'SHP-001'); assertEqual(env.extra.matchCount, 1); assertContains(env.note, 'untrusted'); assertEqual(JSON.parse(tr[1].content).data.error, 'Unknown tool: bogus_tool');
+    assertEqual(JSON.stringify(ctx._aiHistory), JSON.stringify([{ role: 'user', content: 'where is SHP-001?' }, { role: 'assistant', content: 'It is in transit.' }]), 'trace and tool turns not stored');
+    // loop cap
+    ctx._aiHistory.length = 0; fx.made.length = 0; mockEl('ai-input').value = 'q'; _anthropicBodies = [];
+    _mockAnthropicSeq = [{ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't', name: 'get_kpis', input: {} }] }];
+    await ctx.sendAIMsg(); assertEqual(_anthropicBodies.length, 5, 'five rounds'); var cap = fx.made.filter(function(e){ return aiTxt(e).indexOf('I used all 5 lookup rounds') === 0; })[0];
+    assert(cap, 'loop-cap message'); assertEqual(ctx._aiHistory[1].content, '[no text reply]', 'empty clean stored as the placeholder');
+    // max_tokens
+    ctx._aiHistory.length = 0; fx.made.length = 0; mockEl('ai-input').value = 'q';
+    _mockAnthropicSeq = [{ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Partial answer\n@@ACTION\n{"action":"create_po"' }] }];
+    await ctx.sendAIMsg(); var mt = fx.made.filter(function(e){ return aiTxt(e).indexOf('Partial answer') === 0; })[0]; assert(mt);
+    assertContains(aiTxt(mt), 'The action block was cut off'); assertNotContains(aiTxt(mt), '@@'); assertNotContains(aiTxt(mt), 'The reply was cut off'); assertEqual(ctx._aiHistory[1].content, 'Partial answer');
+    ctx._aiHistory.length = 0; fx.made.length = 0; mockEl('ai-input').value = 'q';
+    _mockAnthropicSeq = [{ stop_reason: 'max_tokens', content: [{ type: 'text', text: 'Long text' }] }]; await ctx.sendAIMsg();
+    assertContains(aiTxt(fx.made.filter(function(e){ return aiTxt(e).indexOf('Long text') === 0; })[0]), 'The reply was cut off. Ask again more narrowly.');
+    // empty reply -> placeholder, chat not wedged
+    ctx._aiHistory.length = 0; fx.made.length = 0; mockEl('ai-input').value = 'q'; _mockAnthropicSeq = [{ stop_reason: 'end_turn', content: [] }]; await ctx.sendAIMsg();
+    assertEqual(ctx._aiHistory[1].content, 'No response received.');
+    // valid action block renders a button, no error line
+    ctx._aiHistory.length = 0; fx.made.length = 0; mockEl('ai-input').value = 'q';
+    _mockAnthropicSeq = [{ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Sure.\n@@ACTION\n{"action":"create_po","payload":{}}\n@@END' }] }]; await ctx.sendAIMsg();
+    var ab = fx.made.filter(function(e){ return aiTxt(e).indexOf('Sure.') === 0; })[0]; assertContains(aiTxt(ab), 'Review in PO form'); assertNotContains(aiTxt(ab), 'cut off');
+  } finally { fx.restore(); }
+});
+
+testAsync('T-X5: a model reply built from stored data still needs a click and validation; DB unchanged', async function() {
+  var fx = aiChatFx();
+  try {
+    aiOrdFx(); var before = JSON.stringify(ctx.DB);
+    _mockAnthropicSeq = [{ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Done.\n@@ACTION\n{"action":"update_order_line","payload":{"ordId":"o1","lineId":"l1","field":"committedResponseId","newValue":"evil"}}\n@@END' }] }];
+    await ctx.sendAIMsg(); assertEqual(JSON.stringify(ctx.DB), before, 'nothing changed by the reply alone');
+    var btn = null; fx.made.forEach(function(e){ (e.children || []).forEach(function(c){ if (c.onclick) btn = c; }); }); assert(btn, 'button present');
+    aiToastCapture(function(){ btn.onclick(); }); assertEqual(aiToasts[0], 'That field cannot be changed by the assistant.'); assertEqual(JSON.stringify(ctx.DB), before, 'refused on click too');
+  } finally { fx.restore(); }
+});
+
+test('T-D1: docs — version strings, changelog, user guide', () => {
+  assertContains(html, '<title>Stackd Ops v2.9.114</title>'); assertContains(html, '>v2.9.114</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.114)');
+  assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
+  assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
 
 
