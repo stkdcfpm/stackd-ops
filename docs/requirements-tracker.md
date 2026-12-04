@@ -131,3 +131,5 @@ All active requirements have FM-1 clearance. See STACKD_CONTEXT.md for full exce
 | 2 | New fields on existing entities (e.g. supplierId, role on DB.con) | 2026-06-21 |
 | 3 | New internal-only K key / DB entity with no Sheets sync (K.ev / DB.events) | 2026-06-21 |
 | 4 | Live external database dependency for Suppliers + Buyers only (`REQ-CLOUD-001`, Supabase) — scope-specific, not a general category; condition: mandatory backed-up/rollback-verified migration (see `REQ-CLOUD-001-v3.md`) | 2026-08-21 |
+
+| v2.9.114 | REQ-AI-AGENT-001 v6 / SPEC-AI-AGENT-001 v3 — AI assistant Phase 1a (five read tools, reference matcher, result envelope, parser errors, `update_order_line` hardening, disclosure) | Shipped; closes AI-GAP-023, AI-GAP-024, partly AI-GAP-022; opens AI-GAP-026 | 1406 → 1423 tests |
