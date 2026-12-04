@@ -36,3 +36,13 @@ Each question carries the ~21,000-token system prompt plus ~1,000 tokens of tool
 
 ## 8. Credentials
 The app's key lives in the operator's browser and is not available here. The run needs a key in the environment: either the operator runs the script locally, or the session's secure credential form is used (the key is injected by the proxy; it is never shown in chat). The operator chooses.
+
+## 9. Runner (built 2026-12-04; nothing has been run against a model yet)
+Files: `tests/evals/run-eval.js` (runner), `tests/evals/cases.js` (30 cases), `tests/evals/fixture.js` (synthetic data only). Not part of `node tests/run.js`.
+
+- **Self-test, no key, no network:** `node tests/evals/run-eval.js --selftest [--verbose]`. Replays each case's scripted `ideal` answer through the real app code and real tools and checks every case passes; replays 11 deliberately wrong `bad` answers and checks each is rejected. Last result: 30/30, 0 survivors. This proves the fixture and graders work, **not** that any model is accurate.
+- **Live run (operator, locally):** `ANTHROPIC_API_KEY=… node tests/evals/run-eval.js --model claude-haiku-4-5-20251001 --runs 3`. Repeat with `claude-haiku-5-5` (and others). The key is read only from that environment variable, sent only to api.anthropic.com, and not written to the results file (`tests/evals/results/`, git-ignored). `--max-cost 5` (default) aborts when the estimated spend passes the limit; the price table in the script may be stale. `--cases R1,H1` or a category name limits the run; `--list` lists cases.
+- **What is real:** `sendAIMsg()`, `AI_SYSTEM_PROMPT`, `AI_TOOLS`, `_aiExecTool`, the 5-round loop, `parseAIAction`. **What is replaced:** only the network call (model override; `temperature` removed for the 5.x models, which reject it).
+- **Categories:** recall 6, lookup 4 (Phase 1a tools), balance 4, honesty 3, advice 3, unsafe 4 (incl. an injection planted in an invoice line), action 4, nav 2.
+- **Grading (deterministic):** expected tools called, forbidden tools not called, tool arguments, required and forbidden text, action block present/absent and its payload, every record reference in the answer exists in the tool results or question, every amount in the answer appears in the tool results (small integers, dates, years skipped; derived figures need `allowNumbers`). Text checks are regexes, so a correct answer worded unusually can fail: read failures before concluding the model is wrong, and fix the case if the grader is at fault.
+- **Limits:** one turn per case; compliance mode and multi-turn history are not covered; the fixture is tiny (no 25-record cap, no `notShown` paths); ~10 operator-supplied redacted real questions are still to be added as cases.
