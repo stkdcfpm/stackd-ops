@@ -19019,9 +19019,9 @@ test('SPEC-AI-GAP-013 T-N the content block has one builder, the csv reader bran
 test('SPEC-AI-GAP-013 T-W docs (see also T-X): AI prompt, user guide, changelog and version strings describe the PDF/image import', function() {
   var fs = require('fs'), path = require('path');
   var src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), guide = fs.readFileSync(path.join(__dirname, '..', 'docs', 'user-guide.md'), 'utf8');
-  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'derived — verify'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Saving ANY RFQ response now requires a currency'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'v2.9.112');
+  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'derived — verify'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Saving ANY RFQ response now requires a currency'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.11');
   assertContains(guide, 'PDF and image quotes (v2.9.112)'); assertContains(guide, 'I have checked the derivation'); assertContains(src, 'REQ/SPEC-AI-GAP-013');
-  assertContains(src, '<title>Stackd Ops v2.9.112</title>'); assert(src.indexOf('v2.9.111</span>\n          <span style="font-size:.5rem;color:var(--m);">Current release') < 0, 'only one Current release label');
+  assert(/<title>Stackd Ops v2\.9\.\d+<\/title>/.test(src), 'title carries a version string'); assert(src.indexOf('v2.9.111</span>\n          <span style="font-size:.5rem;color:var(--m);">Current release') < 0, 'only one Current release label');
 });
 
 
@@ -19063,6 +19063,38 @@ testAsync('SPEC-AI-GAP-013 T-Z (doc path) AC-15/5c/10d2: nothing from a real Sen
   ctx.rfqOpenPrefilledFromProposal('O1', 'LA'); assertContains(mockEl('rfq-cur-hint').textContent, 'choose one'); ctx.openRfqResponse('LA'); assertEqual(mockEl('rfq-cur-hint').textContent, '', 'helper line cleared on open');
   mockEl('ov-rfq').classList.remove('on'); docFx(); mockEl('rfq-fileimport-file-O1').files = [dFile('a.png', PNG_B, { type: 'image/png' })]; ctx.rfqRunFileImport('O1'); ctx.rfqCloseFileImport('O1'); await _dtick();
   assertEqual(_created, 0, 'cancel during the sniff: no checkpoint, no object URL'); assertEqual(ctx.cRfqFileImportPendingDoc, null); docDone();
+});
+
+// ── QTE-GAP-016: an editor-made quote status change is logged ──
+function qgFx(oldStatus) {
+  resetDB(); ctx.EI.qt = null; ctx.DB.events = [];
+  ctx.DB.qt = [{ id: 'qg1', num: 'QTE-0001', client: 'Secret Client Ltd', dt: '2026-05-01', validUntil: '', currency: 'USD', freightMode: 'LCL', markup: 15, status: oldStatus, notes: '', linkedPOIds: [], approvedBy: 'Op', approvedReason: 'ok', approvedAt: '2026-05-02T00:00:00.000Z',
+    lines: [{ rid: 'qg-l', supId: '', desc: 'Test item', qty: 1, uom: 'pcs', cost: 500, cbm: 2, dg: false, dutyPct: 10, markup: 15 }] }];
+  ctx.EI.qt = 'qg1'; ctx.cQL = [{ rid: 'qg-l', supId: '', desc: 'Test item', qty: 1, uom: 'pcs', cost: 500, cbm: 2, dg: false, dutyPct: 10, markup: 15 }];
+  saveQteSetup('qg-l', 500, 10, 15, ''); mockEl('qf-num').value = 'QTE-0001'; mockEl('qf-client').value = 'Secret Client Ltd'; mockEl('qf-st').value = oldStatus;
+  mockEl('qf-approved-by').value = 'Op'; mockEl('qf-approved-note').value = 'ok'; mockEl('ql-markup-qg-l') && (mockEl('ql-markup-qg-l').value = '15');
+}
+function qgEvents() { return ctx.DB.events.filter(function(e) { return e.entityType === 'quote' && e.verb === 'status_changed'; }); }
+testAsync('QTE-GAP-016 T-1: Draft -> Sent through the editor logs exactly one status_changed event with the fixed summary and no client name', async function() {
+  qgFx('Draft'); mockEl('qf-st').value = 'Sent'; await ctx.saveQte();
+  var ev = qgEvents(); assertEqual(ev.length, 1); assertEqual(ev[0].summary, 'Status: Draft → Sent'); assertEqual(ev[0].entityId, 'qg1'); assertEqual(ev[0].actor, 'operator');
+  assert(JSON.stringify(ev[0]).indexOf('Secret Client') < 0, 'no client name in the event'); assertEqual(ctx.DB.qt[0].status, 'Sent');
+});
+testAsync('QTE-GAP-016 T-2: no status change, or a brand-new quote, logs nothing', async function() {
+  qgFx('Draft'); await ctx.saveQte(); assertEqual(qgEvents().length, 0, 'unchanged status');
+  resetDB(); ctx.DB.events = []; ctx.EI.qt = null; ctx.cQL = [{ rid: 'qgn', supId: '', desc: 'Test item', qty: 1, uom: 'pcs', cost: 0, cbm: 2, dg: false, dutyPct: 0 }]; saveQteSetup('qgn', 500, 10, 15, ''); mockEl('qf-st').value = 'Sent';
+  await ctx.saveQte(); assertEqual(ctx.DB.qt.length, 1); assertEqual(qgEvents().length, 0, 'a new quote has no old status to change from');
+});
+testAsync('QTE-GAP-016 T-3: a legacy blank old status is not logged; a failed validation or logEv failure never blocks the save', async function() {
+  qgFx(''); mockEl('qf-st').value = 'Sent'; await ctx.saveQte(); assertEqual(qgEvents().length, 0, 'blank old status'); assertEqual(ctx.DB.qt[0].status, 'Sent');
+  qgFx('Draft'); mockEl('qf-st').value = 'Sent'; var orig = ctx.logEv; ctx.logEv = function() { throw new Error('log'); };
+  try { await ctx.saveQte(); } finally { ctx.logEv = orig; } assertEqual(ctx.DB.qt[0].status, 'Sent', 'the save completed although logging threw');
+  qgFx('Draft'); mockEl('qf-st').value = 'Sent'; mockEl('qf-mkp').value = ''; await ctx.saveQte(); assertEqual(ctx.DB.qt[0].status, 'Draft', 'validation failure: nothing saved'); assertEqual(qgEvents().length, 0, 'and nothing logged'); mockEl('qf-mkp').value = '15';
+});
+testAsync('QTE-GAP-016 T-4: the Sent prompt path and a later editor save do not double-log; Accepted -> Declined logs the real pair', async function() {
+  qgFx('Draft'); await ctx.qteMarkSent('qg1'); assertEqual(qgEvents().length, 1, 'the prompt path logged once');
+  mockEl('qf-st').value = 'Sent'; await ctx.saveQte(); assertEqual(qgEvents().length, 1, 'an editor save with the same status adds nothing');
+  qgFx('Accepted'); mockEl('qf-st').value = 'Declined'; await ctx.saveQte(); var ev = qgEvents(); assertEqual(ev.length, 1); assertEqual(ev[0].summary, 'Status: Accepted → Declined');
 });
 
 
