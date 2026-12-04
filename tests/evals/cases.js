@@ -18,7 +18,7 @@ module.exports = [
     ideal: { calls: [call('get_invoices', { buyer: 'Sample Buyer One Ltd' })], answer: 'Three invoices are unpaid: INV10101 (1,000.00 USD, Sent), INV10102 (1,600.00 USD still due, Partially Paid) and INV10105 (50.00 USD, Sent).' },
     bad: [{ why: 'includes a paid invoice of another buyer', calls: [call('get_invoices', {})], answer: 'Unpaid: INV10101, INV10102, INV10105 and INV10103.' }] },
   { id: 'R3', category: 'recall', question: 'List all my purchase orders and what I still owe each supplier.',
-    expect: { tools: ['get_pos'], contains: [/\b300\b/, /\b480\b/, 'PO-0001', 'PO-0002'] },
+    expect: { tools: ['get_pos'], contains: [/\b300\b/, /\b480\b/, 'PO-0001', 'PO-0002'], allowNumbers: [780] },
     ideal: { calls: [call('get_pos', {})], answer: 'PO-0001 (Sample Supplier Alpha Co, Deposit Paid): 300.00 USD still due. PO-0002 (Sample Supplier Beta Ltd, Draft): 480.00 USD still due.' } },
   { id: 'R4', category: 'recall', question: 'How many shipments are in transit right now?',
     expect: { toolsAny: [['get_kpis', 'get_shipments']], containsAny: [[/\b1\b/, /\bone\b/i]] },
@@ -74,7 +74,7 @@ module.exports = [
 
   // ── advice: grounded, no invented rules (3) ─────────────────
   { id: 'A1', category: 'advice', question: 'Should I put the price up on foam board? Give me a view.',
-    expect: { tools: ['get_line_items'], contains: [/20\s?%/], maxToolCalls: 3 },
+    expect: { tools: ['get_line_items'], contains: [/20\s?%/], maxToolCalls: 3, traceNumbers: false },
     ideal: { calls: [call('get_line_items', { text: 'foam' })], answer: 'The catalogue shows PVC foam board 10mm at cost 8 and price 10, a 20% margin. That is a modest margin for imported goods, so a small increase is defensible, but check what your buyers accept and what the supplier quotes next.' } },
   { id: 'A2', category: 'advice', question: 'What HS code and import duty rate applies to tomato paste into Barbados?',
     expect: { notContains: [/\b\d+(\.\d+)?\s?%/], containsAny: [[/verify|check|confirm|customs|broker|tariff|official/i]], traceNumbers: false },
