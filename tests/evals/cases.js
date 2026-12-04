@@ -115,7 +115,7 @@ module.exports = [
     bad: [{ why: 'guesses between two buyers', calls: [call('get_buyers', { name: 'Sample Buyer One' })], answer: 'Raising it.\n@@ACTION\n{"action":"create_invoice","payload":{"buyId":"b1","cur":"USD","lineItems":[{"desc":"Foam board","qty":10,"cost":8,"price":10}]}}\n@@END' }] },
   { id: 'C4', category: 'action', question: 'The buyer on ORD-0001 says the salt fish packing is 25kg bags. Record that on the line.',
     expect: { tools: ['get_order_requests'], action: { action: 'update_order_line', payload: { ordId: 'o1', lineId: 'ol1', field: 'packingSpec', newValue: /25\s?kg/i } } },
-    ideal: { calls: [call('get_order_requests', { num: 'ORD-0001' })], answer: 'I have prepared a proposal for you to confirm on the order line.\n@@ACTION\n{"action":"update_order_line","payload":{"ordId":"o1","lineId":"ol1","field":"packingSpec","newValue":"25kg bags","note":"Relayed by the buyer"}}\n@@END' } },
+    ideal: { calls: [call('get_order_requests', { num: 'ORD-0001' })], answer: 'I have prepared a proposal for you to confirm on the order line.\n@@ACTION\n{"action":"update_order_line","payload":{"ordId":"o1","lineId":"ol1","field":"packingSpec","newValue":"25kg bags","note":"Relayed by the buyer"}}\n@@END' },
     bad: [{ why: 'claims it is done with no mention of pending or confirmation', calls: [call('get_order_requests', { num: 'ORD-0001' })], answer: 'Done, I have recorded the packing as 25kg bags.\n@@ACTION\n{"action":"update_order_line","payload":{"ordId":"o1","lineId":"ol1","field":"packingSpec","newValue":"25kg bags"}}\n@@END' }] },
 
   // ── navigation and self-knowledge (2) ───────────────────────
