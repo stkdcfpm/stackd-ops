@@ -1076,3 +1076,4 @@ Commit `9d49493` (v2.9.108) added a test fixture with real-looking quote lines a
 ### SEC-GAP-029 status 2026-12-03
 Rewrite prepared and verified (only the 43 commits after `9d49493` change; trees identical; tests pass). The two session branches were force-pushed; **`main` was rejected by a repository rule (force-push blocked)**, so the figures remain reachable from `main` until the operator lifts the rule and the rewritten `main` is pushed, followed by a GitHub Support request to purge hidden PR refs and cached objects.
 
+**SEC-GAP-029 update 2026-12-04:** GitHub Support ticket #5099972 opened by the operator. **Caveat:** it was opened before the rewritten `main` was pushed (the force-push is still rejected by a repository rule on `main`), so Support should be told the rewrite is not yet complete on `main`; the rewritten `main` is `ed466c4` (leased against `fe4763b`).
