@@ -3,7 +3,7 @@
 Status: planning record, not a REQ. Source: the operator's answers to the four decisions in `docs/REQ-AI-AGENT-001-v4.md` §8. Every item still needs its own REQ → SPEC → gates before any build.
 
 ## 1. Rulings recorded
-- **D1 (model):** run an **eval** to decide (design in `docs/EVAL-AI-ASSISTANT-001.md`; nothing is run until the operator signs off inputs, grading and cost).
+- **D1 (model):** run an **eval** to decide (design in `docs/EVAL-AI-ASSISTANT-001.md`). **Sign-offs 2026-12-04:** inputs = ~30 cases, operator supplies ~10 real (redacted) questions; grading = deterministic script only, no LLM judge; run route = **the operator runs the script locally with their own key** and sends back the results file (no key shared in the session).
 - **D2 ("much more"):** the items in §2, plus two earlier asks: (a) **trigger an e-mail from a status, with approval guardrails**; (b) **data-analysis function that checks buyer statement statuses**.
 - **D3 (customer-facing documents in `open_document`):** **yes, with guardrails and approval workflows.** Design consequence: a customer quote document opens only through the existing customer dialog (`qteCustFromList`, acknowledgement gates, Sent prompt); nothing is sent, e-mailed or status-changed by the assistant.
 - **D4 (contact e-mail/phone):** **case by case, where exposure risk is minimal.** Design rule adopted: contact details stay **out of the model path**. A tool may return `hasEmail: true`; an approved send step resolves the address in code at send time. Any exception must be listed per tool in a REQ with a risk note.
