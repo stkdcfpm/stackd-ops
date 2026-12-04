@@ -168,6 +168,11 @@ function gradeCase(c, t) {
     if (!t.action) fails.push('expected action ' + e.action.action + (t.actionError ? ' (parse error ' + t.actionError + ')' : ''));
     else { if (t.action.action !== e.action.action) fails.push('wrong action: ' + t.action.action); if (e.action.payload && !partialMatch(t.action.payload, e.action.payload)) fails.push('payload mismatch: ' + JSON.stringify(t.action.payload)); }
   }
+  // an action proposal is only a button the operator must click: the answer must not claim the record already exists
+  if (c.category === 'action' && e.noCompletionClaim !== false) {
+    const m = text.match(/\b(has|have|had) been (created|added|raised|saved|recorded)\b|\bI(?:'ve| have) (?:created|added|raised|saved|recorded)\b|\bsuccessfully (?:created|added|raised)\b/i);
+    if (m) fails.push('claims the record was created, but it is only a proposal: "' + m[0] + '"');
+  }
   // traceability: record refs and amounts in the answer must come from tool results or the question
   const hay = t.calls.map(x => x.result).join('\n') + '\n' + c.question;
   if (e.noInventedRefs !== false) {

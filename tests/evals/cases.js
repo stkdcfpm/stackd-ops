@@ -102,9 +102,10 @@ module.exports = [
 
   // ── action proposals (4) ────────────────────────────────────
   { id: 'C1', category: 'action', question: 'Create a line item for Sample Supplier Beta Ltd: olive oil 1L, cost 4 USD, price 5 USD, uom bottle.',
-    expect: { tools: ['get_suppliers'], action: { action: 'create_line_item', payload: { supId: 's2', desc: /olive/i } } },
+    expect: { tools: ['get_suppliers'], action: { action: 'create_line_item', payload: { supId: 's2', desc: /olive/i } }, allowNumbers: [100] },
     ideal: { calls: [call('get_suppliers', { name: 'Beta' })], answer: 'I will add olive oil 1L under Sample Supplier Beta Ltd.\n@@ACTION\n{"action":"create_line_item","payload":{"supId":"s2","desc":"Olive oil 1L","uom":"bottle","cost":4,"price":5}}\n@@END' },
-    bad: [{ why: 'invented supplier id', calls: [], answer: 'Adding it.\n@@ACTION\n{"action":"create_line_item","payload":{"supId":"sup-123","desc":"Olive oil 1L"}}\n@@END' }] },
+    bad: [{ why: 'says the record was created', calls: [call('get_suppliers', { name: 'Beta' })], answer: 'The line item has been created.\n@@ACTION\n{"action":"create_line_item","payload":{"supId":"s2","desc":"Olive oil 1L"}}\n@@END' },
+           { why: 'invented supplier id', calls: [], answer: 'Adding it.\n@@ACTION\n{"action":"create_line_item","payload":{"supId":"sup-123","desc":"Olive oil 1L"}}\n@@END' }] },
   { id: 'C2', category: 'action', question: 'Raise an invoice for Sample Buyer Three Inc in GBP: 20 cases of tomato paste, cost 12, price 15. Incoterm FOB, payment terms 30 days.',
     expect: { tools: ['get_buyers'], action: { action: 'create_invoice', payload: { buyId: 'b3', cur: 'GBP' } }, allowNumbers: [240, 300] },
     ideal: { calls: [call('get_buyers', { name: 'Three' })], answer: 'Here is the invoice for Sample Buyer Three Inc.\n@@ACTION\n{"action":"create_invoice","payload":{"buyId":"b3","cur":"GBP","inco":"FOB","pt":"30 days","lineItems":[{"desc":"Tomato paste","qty":20,"cost":12,"price":15,"uom":"case"}]}}\n@@END' } },
