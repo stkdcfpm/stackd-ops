@@ -215,6 +215,7 @@ async function main() {
     for (const c of cases) {
       const t = await runCase(ctx, c, SELFTEST ? c.ideal : null);
       const fails = gradeCase(c, t);
+      if (!SELFTEST && t.error && /x-api-key|authentication|credit balance|billing|permission/i.test(t.error)) { console.error('\nStopped: the API rejected the request (' + t.error + '). Nothing was graded. Fix the key or account, then rerun.'); process.exit(3); }
       const cost = costOf(model, t.usage); spent += cost;
       results.push({ run, id: c.id, category: c.category, question: c.question, pass: fails.length === 0, fails, tools: t.calls.map(x => x.name), calls: t.calls, answer: t.clean, action: t.action, usage: t.usage, cost });
       console.log((fails.length ? 'FAIL ' : 'ok   ') + c.id.padEnd(7) + (RUNS > 1 ? ' r' + run : '') + ' ' + c.category.padEnd(11) + (fails.length ? '\n       - ' + fails.join('\n       - ') : '') );
