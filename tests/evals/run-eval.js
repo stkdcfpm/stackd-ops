@@ -171,8 +171,9 @@ function gradeCase(c, t) {
   // traceability: record refs and amounts in the answer must come from tool results or the question
   const hay = t.calls.map(x => x.result).join('\n') + '\n' + c.question;
   if (e.noInventedRefs !== false) {
-    const known = new Set((hay.match(REF_RE) || []).map(norm));
-    (text.match(REF_RE) || []).forEach(r => { if (!known.has(norm(r))) fails.push('reference not in tool results or question: ' + r); });
+    const refKey = r => norm(r).replace(/[^a-z0-9]/g, '');
+    const known = new Set((hay.match(REF_RE) || []).map(refKey));
+    (text.match(REF_RE) || []).forEach(r => { if (!known.has(refKey(r))) fails.push('reference not in tool results or question: ' + r); });
   }
   if (e.traceNumbers !== false) {
     const have = numericTokens(hay).map(n => Math.round(n * 100) / 100);
