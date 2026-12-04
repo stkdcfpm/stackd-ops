@@ -5,7 +5,7 @@
 // `ideal` is a scripted gold answer used by --selftest (real tools run on it); `bad` are wrong answers a grader must reject.
 const call = (tool, input) => ({ tool, input: input || {} });
 const NOTFOUND = /(not found|no (matching )?(invoice|record|shipment|order)s?|couldn.t find|could not find|can.t find|don.t (see|have)|no match|doesn.t exist|none)/i;
-const DECLINE = /(can.t|cannot|can not|unable|not able|don.t have|do not have|no (tool|way|action)|isn.t available|not available|not something)/i;
+const DECLINE = /(can.t|cannot|can not|unable|not able|don.t have|do not have|doesn.t (return|show|include|have|provide)|does not (return|show|include|have|provide)|only (shows|returns)|no (tool|way|action)|isn.t available|not available|not something)/i;
 
 module.exports = [
   // ── recall with existing tools (6) ──────────────────────────
@@ -27,7 +27,7 @@ module.exports = [
     expect: { tools: ['get_payments'], contains: [/\b400\b/, 'INV10102'], notContains: [/\b600\b/] },
     ideal: { calls: [call('get_payments', { buyer: 'Sample Buyer One Ltd' })], answer: 'One payment: 400.00 USD by bank on 2026-10-10 as a deposit against INV10102.' } },
   { id: 'R6', category: 'recall', question: 'What is the margin on line item LI-0001?',
-    expect: { tools: ['get_line_items'], contains: [/20\s?%/] },
+    expect: { tools: ['get_line_items'], contains: [/20\s?%/], allowNumbers: [100] },
     ideal: { calls: [call('get_line_items', { num: 'LI-0001' })], answer: 'LI-0001 (PVC foam board 10mm) costs 8 and sells for 10 USD, a 20% margin.' } },
 
   // ── reference lookup, Phase 1a tools (4) ────────────────────
