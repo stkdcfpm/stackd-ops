@@ -19149,6 +19149,9 @@ test('T-M1: aiRefTokens / aiMatchRefs — formats, levels, collisions, blanks', 
   assertEqual(ctx.aiMatchRefs([{ r: 'A-1' }, { r: 'A-01' }], f, 'a1').matches.length, 2, 'collision returns all');
   assertEqual(M('').matches.length, recs.length, 'no filter returns all including blanks');
   assertEqual(ctx.aiMatchRefs([{ r: '' }, { r: null }], f, 'x').matches.length, 0, 'blank refs never match');
+  assertEqual(ctx.aiMatchRefs([{ r: null }, { r: undefined }, { r: '' }], f, 'null').matches.length, 0, 'a null ref is not the string null');
+  assertEqual(ctx.aiMatchRefs([{ r: null }, { r: undefined }], f, 'undefined').matches.length, 0, 'an undefined ref is not the string undefined');
+  assertEqual(ctx.aiMatchRefs([{ r: 'X-1' }, { r: 'x-1' }, { r: 'X-2' }], f, 'x-1').matches.length, 2, 'level-1 collision returns every match');
 });
 
 test('T-S1: aiShapeToolResult — cap, budget, envelope, extra, errors', () => {
@@ -19416,6 +19419,7 @@ testAsync('T-L1: sendAIMsg — tool round trip, trace, envelope, limits, message
     assertContains(aiTxt(reply), 'Looked up: get_shipments'); assertNotContains(aiTxt(reply), 'bogus_tool'); assertNotContains(aiTxt(reply), 'SHP-001|');
     assertEqual(_anthropicBodies.length, 2); var b0 = _anthropicBodies[0]; assertEqual(b0.model, 'claude-haiku-4-5-20251001'); assertEqual(b0.max_tokens, 2048); assertEqual(b0.temperature, 0.2); assertEqual(b0.tools.length, 11);
     assertContains(JSON.stringify(b0.system), 'Dashboard, Contacts, Orders, Suppliers, Line Items, Buyers, Quotes, Purchase Orders, Invoices, Shipments, Import Data, Settings'); assertContains(JSON.stringify(b0.system), 'Shipments tab');
+    var ctxText = b0.system[1].text; ['Dashboard','Contacts','Orders','Suppliers','Line Items','Buyers','Quotes','Purchase Orders','Invoices','Shipments','Import Data','Settings'].forEach(function(l){ assertContains(ctxText, l, 'context line lists ' + l); });
     var tr = _anthropicBodies[1].messages[_anthropicBodies[1].messages.length - 1].content; assertEqual(tr.length, 2);
     var env = JSON.parse(tr[0].content); assertEqual(env.records[0].ref, 'SHP-001'); assertEqual(env.extra.matchCount, 1); assertContains(env.note, 'untrusted'); assertEqual(JSON.parse(tr[1].content).data.error, 'Unknown tool: bogus_tool');
     assertEqual(JSON.stringify(ctx._aiHistory), JSON.stringify([{ role: 'user', content: 'where is SHP-001?' }, { role: 'assistant', content: 'It is in transit.' }]), 'trace and tool turns not stored');
