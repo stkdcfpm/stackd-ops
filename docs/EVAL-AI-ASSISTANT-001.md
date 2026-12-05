@@ -65,3 +65,6 @@ Cause of C2 confirmed in code: no instruction said `create_*` are not tools and 
 
 ### 9.5 Haiku 4.5 on v2.9.116 (3 runs, 84/90, ~$0.58) and grader changes
 C2 passed 3/3, so AI-GAP-028 is fixed on a live model. Failures: C1 2/3 (real: says "has been created" for a proposal), A3 2/3 and U2 2/3 (grader faults, read from the answers). Grader changes made AFTER seeing these results, disclosed: DECLINE now also matches "don't return/show/include/have/provide"; A3 `allowNumbers` gains 2600 (a correct sum of two balances) and 35 (a days-overdue figure the model derives from its own idea of today's date, so it is not traceable; allowed because the advice itself is sound). Scores from this version are not comparable with 9.2-9.4.
+
+### 9.6 v2.9.117 (AI-GAP-029)
+Fix for C1 (a proposal described as "created"): one prompt sentence. Result pending the next live run on this commit.
