@@ -34,6 +34,8 @@ An Order Request tracks a single buyer's ask from first enquiry through to reali
 
 Each Order Request has one or more lines describing what was actually asked for — category, item/spec, the stated order volume (e.g. "1 container," not yet a costable quantity), a packing spec, a base unit of measure/quantity (the costable figure, once packing is confirmed), and a Qty Status (Unknown/Estimated/Confirmed) that you set independently — it's never auto-derived just because a base quantity got filled in.
 
+Each row in the Orders list has **Edit** and **Del**. Del asks for confirmation and removes only the Order Request, not any linked Quote, Purchase Order or Invoice. The deletion is remembered on this device, so the automatic backfill of legacy orders will not bring it back.
+
 Each line also has a **"Check gaps" button**. Clicking it runs two checks:
 - A **structural check** (instant, no AI needed) — flags any of packing spec, base UOM, base qty, source country, or Qty Status that's still unset/Unknown.
 - A **semantic check** (only runs if a Claude API key is configured in Settings) — looks for values that are present but vague or inconsistent (e.g. a generic item description, an order volume that doesn't reconcile with the base unit), and phrases each one as a specific question you could send the buyer or supplier to resolve it.

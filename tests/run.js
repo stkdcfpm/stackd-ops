@@ -19668,8 +19668,48 @@ test('RPT-GAP-003 T-M3: Aging report and Buyer Statement warn on mixed currency'
   assertContains(mockEl('stmt-body').innerHTML, 'Mixed currencies (GBP, USD)');
 });
 
+testAsync('ORD-DEL T-1: delOrdUI confirms, deletes, leaves Quote alone; backfill does not re-create it', async function() {
+  resetDB(); delete mockStorage['st_ord_dismissed']; delete mockStorage['st_ord_cloud_migration_ts'];
+  ctx._sb = null; ctx.toast = function(){};
+  mockEl('ord-tbody').innerHTML = ''; mockEl('ord-tbl'); mockEl('ord-em');
+  ctx.DB.con = [{ id: 'C1', name: 'Con One', num: 'CON-1' }];
+  ctx.DB.qt = [{ id: 'Q1', num: 'QTE-T1', sourceContactId: 'C1', status: 'Sent', lines: [] }];
+  ctx.DB.ord = [{ id: 'O1', num: 'ORD-T1', contactId: 'C1', stage: 'Quoted', description: 'd', actions: [], lines: [], activeQuoteId: 'Q1' }];
+  var asked = [];
+  ctx.confirm = function(m){ asked.push(m); return false; };
+  await ctx.delOrdUI('O1');
+  assertEqual(ctx.DB.ord.length, 1, 'cancel keeps the order');
+  assertContains(asked[0], 'ORD-T1'); assertContains(asked[0], 'NOT deleted');
+  ctx.confirm = function(m){ return true; };
+  await ctx.delOrdUI('O1');
+  assertEqual(ctx.DB.ord.length, 0, 'order removed');
+  assertEqual(ctx.DB.qt.length, 1, 'linked quote untouched');
+  ctx.backfillOrderRequests();
+  assertEqual(ctx.DB.ord.length, 0, 'backfill must not resurrect it');
+  assert(mockEl('ord-tbody').innerHTML.indexOf('delOrdUI') < 0, 'row gone');
+  delete mockStorage['st_ord_dismissed'];
+  ctx.backfillOrderRequests();
+  assertEqual(ctx.DB.ord.length, 1, 'without the tombstone backfill does re-create (guards the test itself)');
+  ctx.DB.ord = [{ id: 'O2', num: 'ORD-T2', contactId: 'C1', stage: 'Quoted', description: 'x', actions: [], lines: [], activeQuoteId: 'Q1' }];
+  ctx.rOrd();
+  assertContains(mockEl('ord-tbody').innerHTML, "delOrdUI('O2')");
+  delete mockStorage['st_ord_dismissed'];
+});
+testAsync('ORD-DEL T-2: a deleted legacy (contact enquiry) order is not re-created', async function() {
+  resetDB(); delete mockStorage['st_ord_dismissed']; delete mockStorage['st_ord_cloud_migration_ts'];
+  ctx._sb = null;
+  ctx.DB.con = [{ id: 'C9', name: 'Con Nine', num: 'CON-9', status: 'open', enquiries: [{ ts: '2026-01-01', summary: 'asked' }] }];
+  ctx.backfillOrderRequests();
+  assertEqual(ctx.DB.ord.length, 1, 'legacy order created');
+  var id = ctx.DB.ord[0].id;
+  await ctx.delOrd(id);
+  ctx.backfillOrderRequests();
+  assertEqual(ctx.DB.ord.length, 0, 'not resurrected');
+  delete mockStorage['st_ord_dismissed'];
+});
+
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.120</title>'); assertContains(html, '>v2.9.120</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.120)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.121</title>'); assertContains(html, '>v2.9.121</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.121)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
