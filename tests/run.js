@@ -2263,12 +2263,12 @@ test('RPT-003 AC10: parity holds for catalogue-linked, unlinked, pass-through fi
   assertEqual(acctParityClass(nullCost).cls, 5, 'unitCost:null counts as explicit -> not an exception (control)');
   assert(acctParityClass(nullCost).ok, 'null cost parity: both 0');
 });
-test('RPT-003 AC10: displayed (iCalc) COGS can differ from the live (cInv) figure a parity-tested export matches', () => {
+test('RPT-003 AC10: displayed (iCalc) COGS equals the live (cInv) figure the parity-tested export matches (INV-GAP-016)', () => {
   acctSeed();
   const inv = realInv({ calc_cogs: 9527.82 }, [{ rid: 'a', lid: '', desc: 'x', qty: 10, up: 25, unitCost: 1180, lineType: 'product' }]);
   const p = acctParityClass(inv);
   assertEqual(p.cls, 5, 'parity-tested'); assert(p.ok, 'export equals live cInv');
-  assert(Math.abs(ctx.iCalc(inv).cogs - p.live) > 0.005, 'displayed iCalc figure differs from the live/exported one');
+  assert(Math.abs(ctx.iCalc(inv).cogs - p.live) < 0.005, 'INV-GAP-016: displayed iCalc COGS now equals the live/exported figure');
 });
 
 // ---- AC16 / AC19 : payments unchanged, read-only
@@ -4499,8 +4499,8 @@ test('iCalc — uses calc_grandTotal over live liT', function() {
               calc_grossProfit:'500', calc_margin:'5', calc_balanceDue:'9999' };
   var c = ctx.iCalc(inv);
   assertEqual(c.grand, 9999, 'grand from calc_grandTotal');
-  assertEqual(c.np,    500,  'np from calc_netProfit');
-  assertEqual(c.cogs,  9499, 'cogs from calc_cogs');
+  assertEqual(c.np,    -9399, 'INV-GAP-016: np is live (live grand 100 minus the cInv cost fallback 9499); stored 500 ignored');
+  assertEqual(c.cogs,  9499, 'cogs: lines carry no cost info, so cInv falls back to the stored calc_cogs');
 });
 
 test('iCalc — falls back to cInv when calc_ fields absent', function() {
@@ -19022,7 +19022,7 @@ test('SPEC-AI-GAP-013 T-N the content block has one builder, the csv reader bran
 test('SPEC-AI-GAP-013 T-W docs (see also T-X): AI prompt, user guide, changelog and version strings describe the PDF/image import', function() {
   var fs = require('fs'), path = require('path');
   var src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), guide = fs.readFileSync(path.join(__dirname, '..', 'docs', 'user-guide.md'), 'utf8');
-  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'derived — verify'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Saving ANY RFQ response now requires a currency'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.11');
+  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'derived — verify'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Saving ANY RFQ response now requires a currency'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.1');
   assertContains(guide, 'PDF and image quotes (v2.9.112)'); assertContains(guide, 'I have checked the derivation'); assertContains(src, 'REQ/SPEC-AI-GAP-013');
   assert(/<title>Stackd Ops v2\.9\.\d+<\/title>/.test(src), 'title carries a version string'); assert(src.indexOf('v2.9.111</span>\n          <span style="font-size:.5rem;color:var(--m);">Current release') < 0, 'only one Current release label');
 });
@@ -19607,8 +19607,129 @@ testAsync('AI-GAP-031 T-K1: each failure cause gives its own reason; nothing sen
   _mockAnthropic = null; docDone();
 });
 
+test('RPT-GAP-003 T-M1: rptCurWarnText — only warns when figures cannot be trusted; box escapes', function() {
+  const w = (invs, d) => ctx.rptCurWarnText(invs, d);
+  assertEqual(w([{ cur: 'USD' }, { cur: 'USD' }], true), '', 'all USD: silent');
+  assertEqual(w([{}, { cur: '' }, { cur: 'usd' }], true), '', 'blank and lower-case USD count as USD');
+  assertEqual(w([], true), ''); assertEqual(w(null, true), '', 'empty and null are silent');
+  assertContains(w([{ cur: 'USD' }, { cur: 'GBP' }], false), 'Mixed currencies (GBP, USD)');
+  assertContains(w([{ cur: 'gbp' }, { cur: 'GBP' }, { cur: 'USD' }], false), '(GBP, USD)', 'case-folded, de-duplicated, sorted');
+  assertEqual(w([{ cur: 'GBP' }, { cur: 'GBP' }], false), '', 'one non-USD currency on a report that prints its own currency: silent');
+  assertContains(w([{ cur: 'GBP' }], true), 'in GBP but this report prints every figure with a $', 'one non-USD currency on a $-labelled report');
+  assertEqual(w([{ cur: 'USD' }], true), '');
+  const box = ctx.rptCurWarnBox(w([{ cur: '<i>x' }, { cur: 'USD' }], false));
+  assert(box.indexOf('<I>') < 0 && box.indexOf('&lt;I&gt;') >= 0, 'currency text from data is escaped: ' + box);
+  assertEqual(ctx.rptCurWarnBox(''), '', 'no text, no box');
+});
+
+test('RPT-GAP-003 T-M2: P&L report warns on mixed or non-USD invoices, keeps the COGS warning, changes no figure', function() {
+  const lines = [{ qty: 2, up: 500, unitCost: 300 }];
+  plFx();
+  ctx.DB.inv = [plInv({ num: 'A1', cur: 'USD', lineItems: lines }), plInv({ num: 'A2', cur: 'USD', lineItems: lines })];
+  ctx.renderPLReport();
+  assert(mockEl('pl-warn').innerHTML.indexOf('Mixed currencies') < 0, 'all USD: no currency warning');
+  const usdRows = JSON.stringify(plRows());
+  assert(mockEl('pl-warn').style.display === 'none', 'all USD with cost data: no warning box at all');
+  plFx();
+  ctx.DB.inv = [plInv({ num: 'A1', cur: 'USD', lineItems: lines }), plInv({ num: 'A2', cur: 'GBP', lineItems: lines })];
+  ctx.renderPLReport();
+  assertContains(mockEl('pl-warn').innerHTML, 'Mixed currencies (GBP, USD)');
+  assertEqual(mockEl('pl-warn').style.display, 'block');
+  assertEqual(JSON.stringify(plRows()), usdRows, 'warning only: every figure identical to the all-USD run');
+  plFx();
+  ctx.DB.inv = [plInv({ num: 'A1', cur: 'USD' }), plInv({ num: 'A2', cur: 'GBP' })];
+  ctx.renderPLReport();
+  assertContains(mockEl('pl-warn').innerHTML, 'Mixed currencies (GBP, USD)');
+  assertContains(mockEl('pl-warn').innerHTML, 'no COGS data', 'with no cost data both warnings show together');
+  plFx();
+  ctx.DB.inv = [plInv({ num: 'A1', cur: 'GBP', lineItems: lines })];
+  ctx.renderPLReport();
+  assertContains(mockEl('pl-warn').innerHTML, 'in GBP but this report prints every figure with a $');
+});
+
+test('RPT-GAP-003 T-M3: Aging report and Buyer Statement warn on mixed currency', function() {
+  const inv = (num, cur) => ({ id: num, num: num, buyer: 'Mix Buyer', status: 'Sent', type: 'invoice', cur: cur, date: '2026-01-01', dep: 0, taxRate: 0, chargesIncluded: true, lineItems: [{ qty: 1, up: 1000 }] });
+  resetDB(); mockEl('aging-kpi').innerHTML = ''; mockEl('aging-tbl').innerHTML = '';
+  ctx.DB.inv = [inv('M1', 'USD')];
+  ctx.renderAgingReport();
+  assert(mockEl('aging-kpi').innerHTML.indexOf('Mixed currencies') < 0 && mockEl('aging-kpi').innerHTML.indexOf('prints every figure') < 0, 'USD only: silent');
+  ctx.DB.inv = [inv('M1', 'USD'), inv('M2', 'GBP')];
+  ctx.renderAgingReport();
+  assertContains(mockEl('aging-kpi').innerHTML, 'Mixed currencies (GBP, USD)');
+  ctx.DB.inv = [inv('M2', 'GBP')];
+  ctx.renderAgingReport();
+  assertContains(mockEl('aging-kpi').innerHTML, 'in GBP but this report prints every figure with a $');
+  mockEl('stmt-body').innerHTML = '';
+  ctx.DB.inv = [inv('M2', 'GBP'), inv('M3', 'GBP')];
+  ctx.renderStatement('Mix Buyer');
+  assert(mockEl('stmt-body').innerHTML.indexOf('Mixed currencies') < 0, 'statement prints its own currency: one non-USD currency is fine');
+  ctx.DB.inv = [inv('M1', 'USD'), inv('M2', 'GBP')];
+  ctx.renderStatement('Mix Buyer');
+  assertContains(mockEl('stmt-body').innerHTML, 'Mixed currencies (GBP, USD)');
+});
+
+testAsync('ORD-DEL T-1: delOrdUI confirms, deletes, leaves Quote alone; backfill does not re-create it', async function() {
+  resetDB(); delete mockStorage['st_ord_dismissed']; delete mockStorage['st_ord_cloud_migration_ts'];
+  ctx._sb = null; ctx.toast = function(){};
+  mockEl('ord-tbody').innerHTML = ''; mockEl('ord-tbl'); mockEl('ord-em');
+  ctx.DB.con = [{ id: 'C1', name: 'Con One', num: 'CON-1' }];
+  ctx.DB.qt = [{ id: 'Q1', num: 'QTE-T1', sourceContactId: 'C1', status: 'Sent', lines: [] }];
+  ctx.DB.ord = [{ id: 'O1', num: 'ORD-T1', contactId: 'C1', stage: 'Quoted', description: 'd', actions: [], lines: [], activeQuoteId: 'Q1' }];
+  var asked = [];
+  ctx.confirm = function(m){ asked.push(m); return false; };
+  await ctx.delOrdUI('O1');
+  assertEqual(ctx.DB.ord.length, 1, 'cancel keeps the order');
+  assertContains(asked[0], 'ORD-T1'); assertContains(asked[0], 'NOT deleted');
+  ctx.confirm = function(m){ return true; };
+  await ctx.delOrdUI('O1');
+  assertEqual(ctx.DB.ord.length, 0, 'order removed');
+  assertEqual(ctx.DB.qt.length, 1, 'linked quote untouched');
+  ctx.backfillOrderRequests();
+  assertEqual(ctx.DB.ord.length, 0, 'backfill must not resurrect it');
+  assert(mockEl('ord-tbody').innerHTML.indexOf('delOrdUI') < 0, 'row gone');
+  delete mockStorage['st_ord_dismissed'];
+  ctx.backfillOrderRequests();
+  assertEqual(ctx.DB.ord.length, 1, 'without the tombstone backfill does re-create (guards the test itself)');
+  ctx.DB.ord = [{ id: 'O2', num: 'ORD-T2', contactId: 'C1', stage: 'Quoted', description: 'x', actions: [], lines: [], activeQuoteId: 'Q1' }];
+  ctx.rOrd();
+  assertContains(mockEl('ord-tbody').innerHTML, "delOrdUI('O2')");
+  delete mockStorage['st_ord_dismissed'];
+});
+testAsync('ORD-DEL T-2: a deleted legacy (contact enquiry) order is not re-created', async function() {
+  resetDB(); delete mockStorage['st_ord_dismissed']; delete mockStorage['st_ord_cloud_migration_ts'];
+  ctx._sb = null;
+  ctx.DB.con = [{ id: 'C9', name: 'Con Nine', num: 'CON-9', status: 'open', enquiries: [{ ts: '2026-01-01', summary: 'asked' }] }];
+  ctx.backfillOrderRequests();
+  assertEqual(ctx.DB.ord.length, 1, 'legacy order created');
+  var id = ctx.DB.ord[0].id;
+  await ctx.delOrd(id);
+  ctx.backfillOrderRequests();
+  assertEqual(ctx.DB.ord.length, 0, 'not resurrected');
+  delete mockStorage['st_ord_dismissed'];
+});
+
+test('INV-GAP-016 T-1: invoice with lines uses live cost/profit; stored calc_* only when there are no lines', () => {
+  resetDB();
+  const lines = [{ rid: 'a', desc: 'x', qty: 10, up: 100, unitCost: 60, lineType: 'product' }];
+  const stale = { id: 'g1', num: 'T1', status: 'Paid', cur: 'USD', taxRate: 0, chargesIncluded: true, lineItems: lines,
+    calc_grandTotal: '1000', calc_cogs: '300', calc_grossProfit: '700', calc_netProfit: '700', calc_margin: '70' };
+  const c = ctx.iCalc(stale);
+  assertEqual(c.cogs, 600, 'live cogs'); assertEqual(c.np, 400, 'live np'); assertEqual(c.gp, 400, 'live gp');
+  assertEqual(Math.round(c.mgn * 100) / 100, 40, 'live margin');
+  const summary = { id: 'g2', num: 'T2', status: 'Paid', cur: 'USD', taxRate: 0, lineItems: [],
+    calc_grandTotal: '1000', calc_cogs: '300', calc_grossProfit: '700', calc_netProfit: '700', calc_margin: '70' };
+  const s = ctx.iCalc(summary);
+  assertEqual(s.np, 700, 'no lines: stored np kept'); assertEqual(s.cogs, 300, 'no lines: stored cogs kept'); assertEqual(s.mgn, 70, 'no lines: stored margin kept');
+  const noKey = { id: 'g3', num: 'T3', status: 'Paid', cur: 'USD', taxRate: 0, calc_netProfit: '55' };
+  assertEqual(ctx.iCalc(noKey).np, 55, 'lineItems key absent: stored kept');
+});
+test('INV-GAP-016 T-2: dashboard tile label no longer claims all costs', () => {
+  assert(html.indexOf('After all costs') < 0, 'old claim removed');
+  assertContains(html, 'Invoiced margin: product cost only, before freight, overhead and credits');
+});
+
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.119</title>'); assertContains(html, '>v2.9.119</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.119)'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.122</title>'); assertContains(html, '>v2.9.122</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.122)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });

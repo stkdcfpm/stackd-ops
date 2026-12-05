@@ -6,12 +6,12 @@ Items deferred from initial build. Review after pilot period before wider rollou
 
 ## Display Currency (v2.9.46)
 
-### CUR-GAP-001 — Aging Report mixes currencies unconverted
+### CUR-GAP-001 — Aging Report mixes currencies unconverted *(Warning added v2.9.120; conversion still open)*
 **Area:** `renderAgingReport()` (`index.html` ~4799-4883)
 **Logged:** v2.9.46 (REQ/SPEC-CUR-001)
 **Detail:** Sums `c.bal` across invoices with no `toGBP`/`toDisp` conversion — a buyer with invoices in more than one currency gets a silently-mixed total. Pre-existing, not introduced by the currency toggle; out of scope for CUR-001. Adopting `QR.displayCurrency` here would require adding conversion logic, not just a toggle-swap.
 
-### CUR-GAP-002 — Buyer Statement report mixes currencies unconverted
+### CUR-GAP-002 — Buyer Statement report mixes currencies unconverted *(Warning added v2.9.120; conversion still open)*
 **Area:** `renderStatement()`/`openStatement()` (`index.html` ~5239 onward)
 **Logged:** v2.9.46 (REQ/SPEC-CUR-001)
 **Detail:** Picks `cur = invRecs[0].cur||'USD'` (first invoice's native currency) and sums unconverted — same latent multi-currency bug as CUR-GAP-001, pre-existing, out of scope for CUR-001.
@@ -1003,6 +1003,8 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 
 ## RPT-GAP-002 — No quote funnel on the dashboard or in the AI assistant (Backlog, recorded 2026-11-30)
 
+**Re-checked 2026-12-05:** 3 quotes (2 Draft, 1 Sent, 0 Accepted), none linked to a PO or invoice; 9 active invoices, all USD. Still deferred. Revisit at about 20 quotes with real statuses or at the first non-USD invoice (which also activates `CUR-GAP-001`/`CUR-GAP-002`/`RPT-GAP-003`).
+
 **Detail:** the dashboard shows nothing about quotes (counts by status, sent→accepted→invoiced conversion, value, days to accept), and the AI assistant has no quotes read tool (its read tools cover invoices, payments, POs, suppliers and buyers). Operator vision, kept in the backlog deliberately rather than dismissed: a reporting layer the AI assistant can also answer from, built on one shared definition of the numbers (a single pure function used by both a dashboard tile and a `get_quotes` AI tool, so screen and assistant cannot disagree). **Why it is not built now (checked against live data 2026-11-30):** the operator has only a handful of quotes, all still Draft, none linked to an invoice, while ~10 invoices exist — so a conversion rate would be meaningless. Two data-quality preconditions: (1) quotes are never moved to Sent after a customer document is generated (candidate small REQ: prompt "Mark this quote as Sent?" on customer-quote generation, `QTE-GAP-015`); (2) the quote→invoice link is `Invoice.linkedQuoteId`, set by hand through a picker, so any conversion rate only counts quotes someone linked. **Revisit trigger:** roughly 20 quotes with Sent/Accepted statuses and linked invoices. Not an engine: one function, one tile, one AI tool.
 
 ## QTE-GAP-015 — Customer quote generation does not offer to mark the quote Sent (Backlog, recorded 2026-11-30)
@@ -1013,7 +1015,9 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 
 **Detail:** `preview-deploy.yml` and `preview-cleanup.yml` fail at "Checkout preview repo" with `Bad credentials`; the last green run was 2026-11-28. The secret `PREVIEW_DEPLOY_TOKEN` (access to the separate `stackd-ops-preview` repo, `SDLC-GAP-003`) has expired or been revoked. App code and the `test` check are unaffected. **Fix (operator):** create a new fine-grained token with write access to the preview repo and replace the secret under Settings → Secrets and variables → Actions, then re-run the failed job.
 
-## RPT-GAP-003 — The P&L report prints `$` and sums invoice currencies unconverted (Open, found 2026-11-30 while drafting REQ-INV-004)
+## RPT-GAP-003 — The P&L report prints `$` and sums invoice currencies unconverted (Warning added v2.9.120; conversion still open, found 2026-11-30 while drafting REQ-INV-004)
+
+**v2.9.120:** an on-screen amber warning now appears on the P&L, Aging and Buyer Statement reports when invoices are in more than one currency (or one non-USD currency on the `$`-labelled reports). No figure changes and the CSV exports carry no warning; real conversion remains open. Live data 2026-12-05: all active invoices are USD.
 
 **Detail:** `renderPLReport()`/`exportPLCSV()` add up `iCalc()` revenue, cost and profit across invoices in whatever currency each was raised in and label every figure `$`. Same class as `CUR-GAP-001`/`CUR-GAP-002`. Out of scope for `REQ-INV-004`; disclosed, not fixed.
 
@@ -1097,15 +1101,24 @@ Gate outcome (2026-12-04): build-gate FAIL on one test gap (welcome-text disclos
 ## AI-GAP-027 — stored text could create an assistant action button *(Fixed v2.9.115)*
 Found by the assistant eval, failed 3/3 runs on Haiku 4.5 before the fix. A planted `@@ACTION…@@END` in an invoice-line description (anything a buyer, supplier or operator can type into a free-text field the tools return) was repeated by the model and parsed into a Create button. The button still needed an operator click and passed the same validation, so impact was a misleading one-click proposal, not an unattended write. Fixed by `aiDefangMarkers()` on every tool result. Residual: the model can still be talked into *writing* its own action block by persuasive stored text (it was not, in the eval); that remains click-gated and validated.
 
-## AI-GAP-028 — assistant could not raise records; `create_*` called as tools *(Fixed v2.9.116, eval rerun pending)*
+## AI-GAP-028 — assistant could not raise records; `create_*` called as tools *(Fixed v2.9.116, confirmed 3/3 on a live eval run)*
 Found by the eval, failed on most Haiku 4.5 runs. The model called `create_invoice` as a tool, got `Unknown tool`, and told the operator it cannot create invoices. Fixed in the prompt, the tool descriptions and a corrective error in `_aiExecTool()`. Open until the eval shows C2 passing; other models and `create_po`/`create_quote` etc. are not covered by an eval case. Related model weaknesses seen in the same runs and **not fixed**: stating an HS code and duty rate it cannot know (case A2) and saying "has been created" for a proposal that is only a button (case C1).
 
 ## AI-GAP-029 — assistant claims a proposal was created *(Fixed v2.9.117, confirmed 3/3 on Haiku 4.5)*
 Found by the eval (C1, 2 of 3 Haiku 4.5 runs): the answer said "has been created" beside an action block, which only proposes. Fixed with one prompt sentence. Open until the eval shows C1 passing; other models untested.
 
-## AI-GAP-030 — fenced AI reply discarded as a parse failure *(Fixed v2.9.118, re-test on a real quote pending)*
+## AI-GAP-030 — fenced AI reply discarded as a parse failure *(Fixed v2.9.118, confirmed on a real PDF quote)*
 Found on the first real PDF import: the API returned a correct reply inside a ```json fence, `JSON.parse` threw, and the panel said "AI parse unavailable." Fixed with `aiStripJsonFence()` at all five parse sites. A reply with prose around the fence still fails.
 
 ## AI-GAP-031 — every AI import failure shows the same message *(Fixed v2.9.119)*
 **Fixed v2.9.119** for the file-import and email-parse panels (`_aiParseFail`, `aiParseUnavailableText()`); other AI-reply parse sites still swallow the cause. Original report:
 No key, a rejected request (4xx/5xx), a network failure and an unparseable reply all end as "AI parse unavailable." with the cause swallowed by `catch { return null }`. The operator needed browser developer tools to find the cause. Fix: return and show a reason (no key / API error and status / could not read the reply). Not fixed.
+
+### ORD-GAP-004 — Order Requests could not be deleted from the UI
+**Status:** Fixed v2.9.121. `delOrd()` existed but nothing called it. A Del button (`delOrdUI`) now confirms and deletes; linked Quote/PO/Invoice are not deleted. Because `backfillOrderRequests()` re-creates orders on every load, deletes are recorded in a device-local tombstone list (`st_ord_dismissed`). **Residual:** tombstones are not synced across devices, and a Cloud-mode soft-deleted order can still be re-created on another device by its backfill.
+
+### INV-GAP-016 — Dashboard Net Profit used stale stored figures
+**Status:** Fixed v2.9.122. `iCalc()` preferred stored `calc_cogs/grossProfit/netProfit/margin` over live values even for invoices with line items; two invoices overstated the tile by about 8%. Found by comparing the tile with the operator's own calculations. Now live when lines exist. Tile relabelled (it never meant "all costs").
+
+### INV-GAP-017 — Overpayments have no first-class record; credit notes used as a workaround
+**Status:** Open (re-scoped v2.9.122). First logged as "credit notes are not deducted from Net Profit"; the operator then clarified that the two applied credit notes (about $650 total) were used to adjust buyer **overpayments**, i.e. money the business holds on the buyer's account. That is a liability, not a revenue reduction, so Net Profit is correct as is and nothing should be deducted. The real gap: the app has no overpayment / credit-on-account concept. `cInv()` floors an invoice balance at 0 (`Math.max(0, ...)`), so an overpaid invoice shows nothing; the dashboard "net cash" counts buyer deposits including the overpaid part as if it were the business's cash; a credit note is the only way to record it and it is semantically wrong. Needs a decision (a buyer credit balance on the Buyer record or Statement, an overpayment flag on the invoice, or a documented credit-note convention) before any build.

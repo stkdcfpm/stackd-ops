@@ -20,6 +20,8 @@ The **AI Assistant** (chat panel, bottom right) can help at almost every one of 
 
 ## Dashboard
 
+The Net Profit tile is **invoiced margin**: invoice total minus sales tax minus product cost (and separately billed charges), over every non-cancelled invoice whatever its status, at current exchange rates. It does not deduct real freight or duty paid, overhead or credit notes. Invoices with line items always use the live calculation.
+
 The Dashboard shows headline KPI tiles (invoices, revenue, margin, outstanding balances) drawn from your current data. A currency selector (GBP/USD/RMB/BBD) lets you view the aggregate figures converted into any currency, using whatever FX rates are configured in Settings. This conversion applies to the Dashboard KPIs, the Buyers list Outstanding column, and a Buyer's "Total invoiced" summary figure — it does **not** apply to a Buyer's own "Outstanding" figure or recent-invoice amounts (always shown in that buyer's native currency), the Buyer Statement report, the Aging Report, or the VAT/MTD export (always GBP, since that's a statutory figure). If your FX rates are more than 24 hours old and you've selected a non-GBP display currency, a staleness warning banner appears next to the converted figures.
 
 ## Contacts
@@ -33,6 +35,8 @@ A **"Check enquiry"** button next to the Enquiry Summary field runs an AI-assist
 An Order Request tracks a single buyer's ask from first enquiry through to realised margin, separately from any Quote or Invoice. Stage flow (forward-only, system-enforced): **New → Qualifying → Quoted → Converting → Processing → Fulfilled**, with two side-exits (Qualifying → Declined, Quoted → Lost). If you need to jump stages out of sequence, an Admin Override is available (type CONFIRM plus a reason — this is permanently logged, unlike other confirm-style actions in the app).
 
 Each Order Request has one or more lines describing what was actually asked for — category, item/spec, the stated order volume (e.g. "1 container," not yet a costable quantity), a packing spec, a base unit of measure/quantity (the costable figure, once packing is confirmed), and a Qty Status (Unknown/Estimated/Confirmed) that you set independently — it's never auto-derived just because a base quantity got filled in.
+
+Each row in the Orders list has **Edit** and **Del**. Del asks for confirmation and removes only the Order Request, not any linked Quote, Purchase Order or Invoice. The deletion is remembered on this device, so the automatic backfill of legacy orders will not bring it back.
 
 Each line also has a **"Check gaps" button**. Clicking it runs two checks:
 - A **structural check** (instant, no AI needed) — flags any of packing spec, base UOM, base qty, source country, or Qty Status that's still unset/Unknown.
@@ -167,6 +171,7 @@ Invoices tab → **P&L**. Revenue, COGS, Gross Profit, Net Profit and Margin % b
 - **Reported gross profit and margin for periods you have already reported may drop.** Run this in the browser console (Developer Tools) before relying on the new numbers; it prints counts only:
   `(()=>{const live=DB.inv.filter(i=>i.status!=='Cancelled'&&i.type!=='credit_note'&&i.type!=='goodwill_credit'&&!isCN(i.num)).map(i=>{const s=parseFloat(i.calc_cogs),nu=(isFinite(s)&&s>0)?s:cInv(i).cogs;return nu-(+i.calc_cogs||0)}).filter(d=>Math.abs(d)>0.005);return{invoicesChanged:live.length,totalCostAdded:Math.round(live.reduce((a,b)=>a+b,0))}})()`
 - **The warning banner** ("N invoice(s) have no COGS data") counts invoices with no usable cost at all. An invoice made only of Charge or Pass-through lines has no cost and is counted too; that is expected.
+- **Currency warning (v2.9.120).** If the invoices in the report are in more than one currency, or in a single currency other than USD, an amber box says so; the Aging report and the Buyer Statement show the same warning. It is on screen only: nothing is converted, no figure changes and the CSV exports carry no warning. Nothing shows while every invoice is USD.
 - **Known limitations.** The report prints `$` and adds up invoices in different currencies without converting them (`RPT-GAP-003`). A hand-stamped or imported invoice with a stored cost that differs from its live line cost can still show a different gross and net profit (`REQ-INV-004`). The invoice-list CSV export uses a different cost basis (`RPT-GAP-004`). Do not correct an invoice by re-saving it in the app: a re-save can drop its stored figures.
 
 ## Accounting Export
