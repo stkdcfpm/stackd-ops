@@ -19022,7 +19022,7 @@ test('SPEC-AI-GAP-013 T-N the content block has one builder, the csv reader bran
 test('SPEC-AI-GAP-013 T-W docs (see also T-X): AI prompt, user guide, changelog and version strings describe the PDF/image import', function() {
   var fs = require('fs'), path = require('path');
   var src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), guide = fs.readFileSync(path.join(__dirname, '..', 'docs', 'user-guide.md'), 'utf8');
-  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'derived — verify'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Saving ANY RFQ response now requires a currency'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.11');
+  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'derived — verify'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Saving ANY RFQ response now requires a currency'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.1');
   assertContains(guide, 'PDF and image quotes (v2.9.112)'); assertContains(guide, 'I have checked the derivation'); assertContains(src, 'REQ/SPEC-AI-GAP-013');
   assert(/<title>Stackd Ops v2\.9\.\d+<\/title>/.test(src), 'title carries a version string'); assert(src.indexOf('v2.9.111</span>\n          <span style="font-size:.5rem;color:var(--m);">Current release') < 0, 'only one Current release label');
 });
@@ -19607,8 +19607,69 @@ testAsync('AI-GAP-031 T-K1: each failure cause gives its own reason; nothing sen
   _mockAnthropic = null; docDone();
 });
 
+test('RPT-GAP-003 T-M1: rptCurWarnText — only warns when figures cannot be trusted; box escapes', function() {
+  const w = (invs, d) => ctx.rptCurWarnText(invs, d);
+  assertEqual(w([{ cur: 'USD' }, { cur: 'USD' }], true), '', 'all USD: silent');
+  assertEqual(w([{}, { cur: '' }, { cur: 'usd' }], true), '', 'blank and lower-case USD count as USD');
+  assertEqual(w([], true), ''); assertEqual(w(null, true), '', 'empty and null are silent');
+  assertContains(w([{ cur: 'USD' }, { cur: 'GBP' }], false), 'Mixed currencies (GBP, USD)');
+  assertContains(w([{ cur: 'gbp' }, { cur: 'GBP' }, { cur: 'USD' }], false), '(GBP, USD)', 'case-folded, de-duplicated, sorted');
+  assertEqual(w([{ cur: 'GBP' }, { cur: 'GBP' }], false), '', 'one non-USD currency on a report that prints its own currency: silent');
+  assertContains(w([{ cur: 'GBP' }], true), 'in GBP but this report prints every figure with a $', 'one non-USD currency on a $-labelled report');
+  assertEqual(w([{ cur: 'USD' }], true), '');
+  const box = ctx.rptCurWarnBox(w([{ cur: '<i>x' }, { cur: 'USD' }], false));
+  assert(box.indexOf('<I>') < 0 && box.indexOf('&lt;I&gt;') >= 0, 'currency text from data is escaped: ' + box);
+  assertEqual(ctx.rptCurWarnBox(''), '', 'no text, no box');
+});
+
+test('RPT-GAP-003 T-M2: P&L report warns on mixed or non-USD invoices, keeps the COGS warning, changes no figure', function() {
+  const lines = [{ qty: 2, up: 500, unitCost: 300 }];
+  plFx();
+  ctx.DB.inv = [plInv({ num: 'A1', cur: 'USD', lineItems: lines }), plInv({ num: 'A2', cur: 'USD', lineItems: lines })];
+  ctx.renderPLReport();
+  assert(mockEl('pl-warn').innerHTML.indexOf('Mixed currencies') < 0, 'all USD: no currency warning');
+  const usdRows = JSON.stringify(plRows());
+  assert(mockEl('pl-warn').style.display === 'none', 'all USD with cost data: no warning box at all');
+  plFx();
+  ctx.DB.inv = [plInv({ num: 'A1', cur: 'USD', lineItems: lines }), plInv({ num: 'A2', cur: 'GBP', lineItems: lines })];
+  ctx.renderPLReport();
+  assertContains(mockEl('pl-warn').innerHTML, 'Mixed currencies (GBP, USD)');
+  assertEqual(mockEl('pl-warn').style.display, 'block');
+  assertEqual(JSON.stringify(plRows()), usdRows, 'warning only: every figure identical to the all-USD run');
+  plFx();
+  ctx.DB.inv = [plInv({ num: 'A1', cur: 'USD' }), plInv({ num: 'A2', cur: 'GBP' })];
+  ctx.renderPLReport();
+  assertContains(mockEl('pl-warn').innerHTML, 'Mixed currencies (GBP, USD)');
+  assertContains(mockEl('pl-warn').innerHTML, 'no COGS data', 'with no cost data both warnings show together');
+  plFx();
+  ctx.DB.inv = [plInv({ num: 'A1', cur: 'GBP', lineItems: lines })];
+  ctx.renderPLReport();
+  assertContains(mockEl('pl-warn').innerHTML, 'in GBP but this report prints every figure with a $');
+});
+
+test('RPT-GAP-003 T-M3: Aging report and Buyer Statement warn on mixed currency', function() {
+  const inv = (num, cur) => ({ id: num, num: num, buyer: 'Mix Buyer', status: 'Sent', type: 'invoice', cur: cur, date: '2026-01-01', dep: 0, taxRate: 0, chargesIncluded: true, lineItems: [{ qty: 1, up: 1000 }] });
+  resetDB(); mockEl('aging-kpi').innerHTML = ''; mockEl('aging-tbl').innerHTML = '';
+  ctx.DB.inv = [inv('M1', 'USD')];
+  ctx.renderAgingReport();
+  assert(mockEl('aging-kpi').innerHTML.indexOf('Mixed currencies') < 0 && mockEl('aging-kpi').innerHTML.indexOf('prints every figure') < 0, 'USD only: silent');
+  ctx.DB.inv = [inv('M1', 'USD'), inv('M2', 'GBP')];
+  ctx.renderAgingReport();
+  assertContains(mockEl('aging-kpi').innerHTML, 'Mixed currencies (GBP, USD)');
+  ctx.DB.inv = [inv('M2', 'GBP')];
+  ctx.renderAgingReport();
+  assertContains(mockEl('aging-kpi').innerHTML, 'in GBP but this report prints every figure with a $');
+  mockEl('stmt-body').innerHTML = '';
+  ctx.DB.inv = [inv('M2', 'GBP'), inv('M3', 'GBP')];
+  ctx.renderStatement('Mix Buyer');
+  assert(mockEl('stmt-body').innerHTML.indexOf('Mixed currencies') < 0, 'statement prints its own currency: one non-USD currency is fine');
+  ctx.DB.inv = [inv('M1', 'USD'), inv('M2', 'GBP')];
+  ctx.renderStatement('Mix Buyer');
+  assertContains(mockEl('stmt-body').innerHTML, 'Mixed currencies (GBP, USD)');
+});
+
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.119</title>'); assertContains(html, '>v2.9.119</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.119)'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.120</title>'); assertContains(html, '>v2.9.120</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.120)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });

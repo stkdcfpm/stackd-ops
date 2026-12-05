@@ -6,12 +6,12 @@ Items deferred from initial build. Review after pilot period before wider rollou
 
 ## Display Currency (v2.9.46)
 
-### CUR-GAP-001 — Aging Report mixes currencies unconverted
+### CUR-GAP-001 — Aging Report mixes currencies unconverted *(Warning added v2.9.120; conversion still open)*
 **Area:** `renderAgingReport()` (`index.html` ~4799-4883)
 **Logged:** v2.9.46 (REQ/SPEC-CUR-001)
 **Detail:** Sums `c.bal` across invoices with no `toGBP`/`toDisp` conversion — a buyer with invoices in more than one currency gets a silently-mixed total. Pre-existing, not introduced by the currency toggle; out of scope for CUR-001. Adopting `QR.displayCurrency` here would require adding conversion logic, not just a toggle-swap.
 
-### CUR-GAP-002 — Buyer Statement report mixes currencies unconverted
+### CUR-GAP-002 — Buyer Statement report mixes currencies unconverted *(Warning added v2.9.120; conversion still open)*
 **Area:** `renderStatement()`/`openStatement()` (`index.html` ~5239 onward)
 **Logged:** v2.9.46 (REQ/SPEC-CUR-001)
 **Detail:** Picks `cur = invRecs[0].cur||'USD'` (first invoice's native currency) and sums unconverted — same latent multi-currency bug as CUR-GAP-001, pre-existing, out of scope for CUR-001.
@@ -1015,7 +1015,9 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 
 **Detail:** `preview-deploy.yml` and `preview-cleanup.yml` fail at "Checkout preview repo" with `Bad credentials`; the last green run was 2026-11-28. The secret `PREVIEW_DEPLOY_TOKEN` (access to the separate `stackd-ops-preview` repo, `SDLC-GAP-003`) has expired or been revoked. App code and the `test` check are unaffected. **Fix (operator):** create a new fine-grained token with write access to the preview repo and replace the secret under Settings → Secrets and variables → Actions, then re-run the failed job.
 
-## RPT-GAP-003 — The P&L report prints `$` and sums invoice currencies unconverted (Open, found 2026-11-30 while drafting REQ-INV-004)
+## RPT-GAP-003 — The P&L report prints `$` and sums invoice currencies unconverted (Warning added v2.9.120; conversion still open, found 2026-11-30 while drafting REQ-INV-004)
+
+**v2.9.120:** an on-screen amber warning now appears on the P&L, Aging and Buyer Statement reports when invoices are in more than one currency (or one non-USD currency on the `$`-labelled reports). No figure changes and the CSV exports carry no warning; real conversion remains open. Live data 2026-12-05: all active invoices are USD.
 
 **Detail:** `renderPLReport()`/`exportPLCSV()` add up `iCalc()` revenue, cost and profit across invoices in whatever currency each was raised in and label every figure `$`. Same class as `CUR-GAP-001`/`CUR-GAP-002`. Out of scope for `REQ-INV-004`; disclosed, not fixed.
 
