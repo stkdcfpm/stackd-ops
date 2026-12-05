@@ -94,7 +94,7 @@ function mockFetch(url, opts) {
     var _resp = {
       ok: m.status === 200,
       status: m.status,
-      json: () => Promise.resolve({ content: [{ type: 'text', text: m.text || '' }], stop_reason: m.stop || 'end_turn' }),
+      json: () => Promise.resolve((m.status !== 200 && m.errType) ? { error: { type: m.errType, message: 'SECRET-BODY-TEXT' } } : { content: [{ type: 'text', text: m.text || '' }], stop_reason: m.stop || 'end_turn' }),
     };
     return m.gate ? m.gate.then(function(){ return _resp; }) : Promise.resolve(_resp);
   }
@@ -18892,7 +18892,7 @@ testAsync('SPEC-AI-GAP-013 T-U1 (doc path) results: documentNote banner (also wi
   docFx(); _mockAnthropic = { status: 200, text: '{', stop: 'max_tokens' }; await docParse(dFile('a.png', PNG_B, { type: 'image/png' })); ctx.rfqSendDocToAI('O1'); await _dtick(); await _dtick();
   assertContains(docPanel(), 'too long for one pass');
   docFx(); _mockAnthropic = 'reject'; await docParse(dFile('a.png', PNG_B, { type: 'image/png' })); ctx.rfqSendDocToAI('O1'); await _dtick(); await _dtick();
-  assertContains(docPanel(), 'AI parse unavailable.');
+  assertContains(docPanel(), 'AI parse unavailable: could not reach the AI');
   docDone();
 });
 test('SPEC-AI-GAP-013 T-R1 (doc path) currency vocabulary and cost strictness (AC-10a, a2, b)', function() {
@@ -19582,8 +19582,33 @@ testAsync('AI-GAP-030 T-J2: a fenced reply parses on the PDF/image path and the 
   _mockAnthropic = null; docDone();
 });
 
+testAsync('AI-GAP-031 T-K1: each failure cause gives its own reason; nothing sensitive in it', async function() {
+  docFx(); var blk = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'QQ==' } };
+  var why = function(){ return ctx._aiParseFail; };
+  ctx.AI = { key: '' }; assertEqual(await ctx.rfqParseUpdateFromDoc(blk, DLC), null); assertContains(why(), 'no Anthropic API key');
+  ctx.AI = { key: 'test-key-SECRET' };
+  _mockAnthropic = { status: 401, text: '', errType: 'authentication_error' }; assertEqual(await ctx.rfqParseUpdateFromDoc(blk, DLC), null);
+  assertContains(why(), 'key was rejected'); assertContains(why(), 'HTTP 401'); assertContains(why(), 'authentication_error');
+  assert(why().indexOf('SECRET') < 0, 'no key or API body text in the reason: ' + why());
+  _mockAnthropic = { status: 429, text: '', errType: 'rate_limit_error' }; await ctx.rfqParseUpdateFromDoc(blk, DLC); assertContains(why(), 'rate limited');
+  _mockAnthropic = { status: 413, text: '' }; await ctx.rfqParseUpdateFromDoc(blk, DLC); assertContains(why(), 'too large');
+  _mockAnthropic = { status: 529, text: '', errType: 'overloaded_error' }; await ctx.rfqParseUpdateFromDoc(blk, DLC); assertContains(why(), 'busy or down');
+  _mockAnthropic = { status: 400, text: '', errType: 'invalid_request_error' }; await ctx.rfqParseUpdateFromDoc(blk, DLC); assertContains(why(), 'rejected the request'); assertContains(why(), 'invalid_request_error');
+  _mockAnthropic = 'reject'; await ctx.rfqParseUpdateFromDoc(blk, DLC); assertContains(why(), 'could not reach the AI');
+  _mockAnthropic = { status: 200, text: 'Sure:\n```json\n{}\n```' }; await ctx.rfqParseUpdateFromDoc(blk, DLC); assertContains(why(), 'unreadable format');
+  _mockAnthropic = { status: 200, text: '[1,2]' }; assertEqual(await ctx.rfqParseUpdateFromEmail('x', _rfqRespFixture()), null); assertContains(why(), 'not in the expected format');
+  _mockAnthropic = { status: 200, text: '[]' }; assertEqual(await ctx.rfqParseUpdateFromFile([{a:1}], DLC), null); assertContains(why(), 'not in the expected format');
+  _mockAnthropic = { status: 401, text: '', errType: 'x<script>' }; await ctx.rfqParseUpdateFromFile([{a:1}], DLC); assert(why().indexOf('<') < 0, 'type is whitelisted: ' + why());
+  _mockAnthropic = { status: 200, text: '```json\n{"matches":[],"unmatched":[]}\n```' }; var ok = await ctx.rfqParseUpdateFromDoc(blk, DLC); assert(ok && why() === '', 'a success clears the reason');
+  _mockAnthropic = 'reject'; await ctx.rfqParseUpdateFromDoc(blk, DLC);
+  assertContains(ctx.aiParseUnavailableText(), 'AI parse unavailable: could not reach'); ctx._aiParseFail = '';
+  assertEqual(ctx.aiParseUnavailableText(), 'AI parse unavailable.'); ctx._aiParseFail = 'a<b>';
+  assert(ctx.aiParseUnavailableText().indexOf('<b>') < 0, 'escaped'); ctx._aiParseFail = '';
+  _mockAnthropic = null; docDone();
+});
+
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.118</title>'); assertContains(html, '>v2.9.118</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.118)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.119</title>'); assertContains(html, '>v2.9.119</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.119)'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
