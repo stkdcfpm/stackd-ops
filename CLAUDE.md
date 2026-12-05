@@ -321,4 +321,4 @@ See `docs/known-gaps.md` for full entries.
 | 27 | AI assistant could not raise invoices/records — `create_*` called as tools (`AI-GAP-028`), found by the eval | ✓ done (v2.9.116), confirmed 3/3 on Haiku 4.5 |
 | 28 | AI assistant claimed a proposal was "created" (`AI-GAP-029`), found by the eval | ✓ done (v2.9.117), confirmed 3/3 on Haiku 4.5 |
 | 30 | "AI parse unavailable" now shows the real reason (`AI-GAP-031`) | ✓ done (v2.9.119) |
-| 29 | Supplier-quote import discarded fenced AI replies (`AI-GAP-030`), found on the first real PDF | ✓ done (v2.9.118), re-test on a real quote pending |
+| 29 | Supplier-quote import discarded fenced AI replies (`AI-GAP-030`), found on the first real PDF | ✓ done (v2.9.118), confirmed on a real PDF quote |
