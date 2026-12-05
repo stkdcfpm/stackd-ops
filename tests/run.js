@@ -19524,8 +19524,35 @@ testAsync('AI-GAP-027 T-F2: end to end — planted marker in an invoice line nev
   } finally { fx.restore(); }
 });
 
+test('AI-GAP-028 T-G1: create_* are not tools — corrective error, descriptions and prompt say so', () => {
+  ['create_invoice', 'create_po', 'create_line_item', 'update_order_line'].forEach(function(n){
+    var r = JSON.parse(ctx._aiExecTool(n, {})); assertContains(r.error, 'not a tool'); assertContains(r.error, 'action block'); assertEqual(r.error.indexOf('@@'), -1, 'no marker in the corrective text');
+  });
+  assertEqual(JSON.parse(ctx._aiExecTool('nonsense_tool', {})).error, 'Unknown tool: nonsense_tool', 'other unknown names unchanged');
+  ctx.AI_TOOLS.forEach(function(tl){ assertEqual(/e\.g\. create_/.test(tl.description), false, tl.name + ' description must not present a create_* name as an example tool'); });
+  var b = ctx.AI_TOOLS.filter(function(x){ return x.name === 'get_buyers'; })[0]; assertContains(b.description, 'not tools');
+  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'are NOT tools'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+});
+
+testAsync('AI-GAP-028 T-G2: end to end — a create_invoice tool call is corrected and the retry produces the button', async function() {
+  var fx = aiChatFx();
+  try {
+    resetDB(); ctx.DB.buy = [{ id: 'b3', num: 'BUY-0003', name: 'Sample Buyer Three Inc', currency: 'GBP' }];
+    mockEl('ai-input').value = 'Raise an invoice for Sample Buyer Three Inc, 20 cases tomato paste, cost 12, price 15, GBP, FOB, 30 days.';
+    _mockAnthropicSeq = [
+      { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'get_buyers', input: { name: 'Three' } }] },
+      { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't2', name: 'create_invoice', input: { buyId: 'b3' } }] },
+      { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Here is the invoice.\n@@ACTION\n{"action":"create_invoice","payload":{"buyId":"b3","cur":"GBP","inco":"FOB","pt":"30 days","lineItems":[{"desc":"Tomato paste","qty":20,"cost":12,"price":15}]}}\n@@END' }] }
+    ];
+    await ctx.sendAIMsg();
+    var third = JSON.stringify(_anthropicBodies[2].messages); assertContains(third, 'not a tool'); assertContains(third, 'action block');
+    var btn = null; fx.made.forEach(function(e){ (e.children || []).forEach(function(c){ if (c.onclick) btn = c; }); }); assert(btn, 'the retry produced an action button');
+    assertEqual(_anthropicBodies[0].tools.filter(function(x){ return /^create_/.test(x.name); }).length, 0, 'no create_* tool is offered to the model');
+  } finally { fx.restore(); }
+});
+
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.115</title>'); assertContains(html, '>v2.9.115</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.115)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027');
+  assertContains(html, '<title>Stackd Ops v2.9.116</title>'); assertContains(html, '>v2.9.116</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.116)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
