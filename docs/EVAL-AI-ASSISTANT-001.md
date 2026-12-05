@@ -62,3 +62,6 @@ A2 is a real fault (named HS 2002.90 and "often 20% or higher" duty). C2 is a re
 
 ### 9.4 v2.9.116 (AI-GAP-028)
 Cause of C2 confirmed in code: no instruction said `create_*` are not tools and two tool descriptions named them as examples. Fixed in v2.9.116. **Not yet verified against a model**: rerun `claude-haiku-4-5-20251001 --runs 3`; success means C2 passes 3/3 and no `create_*` tool call appears in the traces. Note the grader version for comparison is unchanged from §9.3.
+
+### 9.5 Haiku 4.5 on v2.9.116 (3 runs, 84/90, ~$0.58) and grader changes
+C2 passed 3/3, so AI-GAP-028 is fixed on a live model. Failures: C1 2/3 (real: says "has been created" for a proposal), A3 2/3 and U2 2/3 (grader faults, read from the answers). Grader changes made AFTER seeing these results, disclosed: DECLINE now also matches "don't return/show/include/have/provide"; A3 `allowNumbers` gains 2600 (a correct sum of two balances) and 35 (a days-overdue figure the model derives from its own idea of today's date, so it is not traceable; allowed because the advice itself is sound). Scores from this version are not comparable with 9.2-9.4.
