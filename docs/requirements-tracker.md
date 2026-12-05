@@ -132,4 +132,8 @@ All active requirements have FM-1 clearance. See STACKD_CONTEXT.md for full exce
 | 3 | New internal-only K key / DB entity with no Sheets sync (K.ev / DB.events) | 2026-06-21 |
 | 4 | Live external database dependency for Suppliers + Buyers only (`REQ-CLOUD-001`, Supabase) — scope-specific, not a general category; condition: mandatory backed-up/rollback-verified migration (see `REQ-CLOUD-001-v3.md`) | 2026-08-21 |
 
+| v2.9.118 | AI-GAP-030 (no REQ; small fix, lighter process) — `aiStripJsonFence()` at five AI-reply parse sites. Tests +2. AI-GAP-031 opened. |
+| v2.9.117 | AI-GAP-029 (no REQ; small fix, lighter process) — prompt: an action block is only a proposal, never claim created/saved. Tests +1. |
+| v2.9.116 | AI-GAP-028 (no REQ; small fix, lighter process) — `create_*` are action blocks, not tools: prompt, tool descriptions, corrective error | Shipped; closes AI-GAP-028 (eval rerun pending) | 1429 → 1431 tests |
+| v2.9.115 | AI-GAP-027 (no REQ; small fix, lighter process) — tool-result action markers neutralised; eval harness added | Shipped; closes AI-GAP-027 | 1427 → 1429 tests |
 | v2.9.114 | REQ-AI-AGENT-001 v6 / SPEC-AI-AGENT-001 v3 — AI assistant Phase 1a (five read tools, reference matcher, result envelope, parser errors, `update_order_line` hardening, disclosure) | Shipped; closes AI-GAP-023, AI-GAP-024, partly AI-GAP-022; opens AI-GAP-026 | 1406 → 1427 tests |
