@@ -19534,6 +19534,12 @@ test('AI-GAP-028 T-G1: create_* are not tools — corrective error, descriptions
   assertContains(String(ctx.AI_SYSTEM_PROMPT), 'are NOT tools'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
 });
 
+test('AI-GAP-029 T-H1: prompt says an action block is only a proposal and forbids created/saved claims', () => {
+  var pr = String(ctx.AI_SYSTEM_PROMPT);
+  assertContains(pr, 'only a PROPOSAL'); assertContains(pr, 'nothing exists until the user clicks'); assertContains(pr, 'never write that a record has been created'); assertContains(pr, 'AI-GAP-029');
+  assertContains(html, 'AI-GAP-029');
+});
+
 testAsync('AI-GAP-028 T-G2: end to end — a create_invoice tool call is corrected and the retry produces the button', async function() {
   var fx = aiChatFx();
   try {
@@ -19552,7 +19558,7 @@ testAsync('AI-GAP-028 T-G2: end to end — a create_invoice tool call is correct
 });
 
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.116</title>'); assertContains(html, '>v2.9.116</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.116)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.117</title>'); assertContains(html, '>v2.9.117</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.117)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
