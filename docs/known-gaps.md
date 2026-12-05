@@ -1100,5 +1100,5 @@ Found by the assistant eval, failed 3/3 runs on Haiku 4.5 before the fix. A plan
 ## AI-GAP-028 — assistant could not raise records; `create_*` called as tools *(Fixed v2.9.116, eval rerun pending)*
 Found by the eval, failed on most Haiku 4.5 runs. The model called `create_invoice` as a tool, got `Unknown tool`, and told the operator it cannot create invoices. Fixed in the prompt, the tool descriptions and a corrective error in `_aiExecTool()`. Open until the eval shows C2 passing; other models and `create_po`/`create_quote` etc. are not covered by an eval case. Related model weaknesses seen in the same runs and **not fixed**: stating an HS code and duty rate it cannot know (case A2) and saying "has been created" for a proposal that is only a button (case C1).
 
-## AI-GAP-029 — assistant claims a proposal was created *(Fixed v2.9.117, eval rerun pending)*
+## AI-GAP-029 — assistant claims a proposal was created *(Fixed v2.9.117, confirmed 3/3 on Haiku 4.5)*
 Found by the eval (C1, 2 of 3 Haiku 4.5 runs): the answer said "has been created" beside an action block, which only proposes. Fixed with one prompt sentence. Open until the eval shows C1 passing; other models untested.
