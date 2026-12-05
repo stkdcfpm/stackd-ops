@@ -20,6 +20,8 @@ The **AI Assistant** (chat panel, bottom right) can help at almost every one of 
 
 ## Dashboard
 
+The Net Profit tile is **invoiced margin**: invoice total minus sales tax minus product cost (and separately billed charges), over every non-cancelled invoice whatever its status, at current exchange rates. It does not deduct real freight or duty paid, overhead or credit notes. Invoices with line items always use the live calculation.
+
 The Dashboard shows headline KPI tiles (invoices, revenue, margin, outstanding balances) drawn from your current data. A currency selector (GBP/USD/RMB/BBD) lets you view the aggregate figures converted into any currency, using whatever FX rates are configured in Settings. This conversion applies to the Dashboard KPIs, the Buyers list Outstanding column, and a Buyer's "Total invoiced" summary figure — it does **not** apply to a Buyer's own "Outstanding" figure or recent-invoice amounts (always shown in that buyer's native currency), the Buyer Statement report, the Aging Report, or the VAT/MTD export (always GBP, since that's a statutory figure). If your FX rates are more than 24 hours old and you've selected a non-GBP display currency, a staleness warning banner appears next to the converted figures.
 
 ## Contacts

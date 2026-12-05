@@ -2263,12 +2263,12 @@ test('RPT-003 AC10: parity holds for catalogue-linked, unlinked, pass-through fi
   assertEqual(acctParityClass(nullCost).cls, 5, 'unitCost:null counts as explicit -> not an exception (control)');
   assert(acctParityClass(nullCost).ok, 'null cost parity: both 0');
 });
-test('RPT-003 AC10: displayed (iCalc) COGS can differ from the live (cInv) figure a parity-tested export matches', () => {
+test('RPT-003 AC10: displayed (iCalc) COGS equals the live (cInv) figure the parity-tested export matches (INV-GAP-016)', () => {
   acctSeed();
   const inv = realInv({ calc_cogs: 9527.82 }, [{ rid: 'a', lid: '', desc: 'x', qty: 10, up: 25, unitCost: 1180, lineType: 'product' }]);
   const p = acctParityClass(inv);
   assertEqual(p.cls, 5, 'parity-tested'); assert(p.ok, 'export equals live cInv');
-  assert(Math.abs(ctx.iCalc(inv).cogs - p.live) > 0.005, 'displayed iCalc figure differs from the live/exported one');
+  assert(Math.abs(ctx.iCalc(inv).cogs - p.live) < 0.005, 'INV-GAP-016: displayed iCalc COGS now equals the live/exported figure');
 });
 
 // ---- AC16 / AC19 : payments unchanged, read-only
@@ -4499,8 +4499,8 @@ test('iCalc — uses calc_grandTotal over live liT', function() {
               calc_grossProfit:'500', calc_margin:'5', calc_balanceDue:'9999' };
   var c = ctx.iCalc(inv);
   assertEqual(c.grand, 9999, 'grand from calc_grandTotal');
-  assertEqual(c.np,    500,  'np from calc_netProfit');
-  assertEqual(c.cogs,  9499, 'cogs from calc_cogs');
+  assertEqual(c.np,    -9399, 'INV-GAP-016: np is live (live grand 100 minus the cInv cost fallback 9499); stored 500 ignored');
+  assertEqual(c.cogs,  9499, 'cogs: lines carry no cost info, so cInv falls back to the stored calc_cogs');
 });
 
 test('iCalc — falls back to cInv when calc_ fields absent', function() {
@@ -19708,8 +19708,28 @@ testAsync('ORD-DEL T-2: a deleted legacy (contact enquiry) order is not re-creat
   delete mockStorage['st_ord_dismissed'];
 });
 
+test('INV-GAP-016 T-1: invoice with lines uses live cost/profit; stored calc_* only when there are no lines', () => {
+  resetDB();
+  const lines = [{ rid: 'a', desc: 'x', qty: 10, up: 100, unitCost: 60, lineType: 'product' }];
+  const stale = { id: 'g1', num: 'T1', status: 'Paid', cur: 'USD', taxRate: 0, chargesIncluded: true, lineItems: lines,
+    calc_grandTotal: '1000', calc_cogs: '300', calc_grossProfit: '700', calc_netProfit: '700', calc_margin: '70' };
+  const c = ctx.iCalc(stale);
+  assertEqual(c.cogs, 600, 'live cogs'); assertEqual(c.np, 400, 'live np'); assertEqual(c.gp, 400, 'live gp');
+  assertEqual(Math.round(c.mgn * 100) / 100, 40, 'live margin');
+  const summary = { id: 'g2', num: 'T2', status: 'Paid', cur: 'USD', taxRate: 0, lineItems: [],
+    calc_grandTotal: '1000', calc_cogs: '300', calc_grossProfit: '700', calc_netProfit: '700', calc_margin: '70' };
+  const s = ctx.iCalc(summary);
+  assertEqual(s.np, 700, 'no lines: stored np kept'); assertEqual(s.cogs, 300, 'no lines: stored cogs kept'); assertEqual(s.mgn, 70, 'no lines: stored margin kept');
+  const noKey = { id: 'g3', num: 'T3', status: 'Paid', cur: 'USD', taxRate: 0, calc_netProfit: '55' };
+  assertEqual(ctx.iCalc(noKey).np, 55, 'lineItems key absent: stored kept');
+});
+test('INV-GAP-016 T-2: dashboard tile label no longer claims all costs', () => {
+  assert(html.indexOf('After all costs') < 0, 'old claim removed');
+  assertContains(html, 'Invoiced margin: product cost only, before freight, overhead and credits');
+});
+
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.121</title>'); assertContains(html, '>v2.9.121</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.121)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.122</title>'); assertContains(html, '>v2.9.122</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.122)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });

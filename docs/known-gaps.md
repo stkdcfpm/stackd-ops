@@ -1116,3 +1116,9 @@ No key, a rejected request (4xx/5xx), a network failure and an unparseable reply
 
 ### ORD-GAP-004 — Order Requests could not be deleted from the UI
 **Status:** Fixed v2.9.121. `delOrd()` existed but nothing called it. A Del button (`delOrdUI`) now confirms and deletes; linked Quote/PO/Invoice are not deleted. Because `backfillOrderRequests()` re-creates orders on every load, deletes are recorded in a device-local tombstone list (`st_ord_dismissed`). **Residual:** tombstones are not synced across devices, and a Cloud-mode soft-deleted order can still be re-created on another device by its backfill.
+
+### INV-GAP-016 — Dashboard Net Profit used stale stored figures
+**Status:** Fixed v2.9.122. `iCalc()` preferred stored `calc_cogs/grossProfit/netProfit/margin` over live values even for invoices with line items; two invoices overstated the tile by about 8%. Found by comparing the tile with the operator's own calculations. Now live when lines exist. Tile relabelled (it never meant "all costs").
+
+### INV-GAP-017 — Credit notes are not deducted from Net Profit
+**Status:** Open (found v2.9.122). Credit notes and goodwill credits are excluded from `rDash()`'s invoice set and never reduce an invoice's net profit; applied credit notes linked to invoices therefore overstate profit by their amount. Operator confirmed two applied credit notes (about $650 total) relate to two live invoices. Needs a design decision before a fix.
