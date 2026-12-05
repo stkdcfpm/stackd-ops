@@ -1106,5 +1106,6 @@ Found by the eval (C1, 2 of 3 Haiku 4.5 runs): the answer said "has been created
 ## AI-GAP-030 — fenced AI reply discarded as a parse failure *(Fixed v2.9.118, re-test on a real quote pending)*
 Found on the first real PDF import: the API returned a correct reply inside a ```json fence, `JSON.parse` threw, and the panel said "AI parse unavailable." Fixed with `aiStripJsonFence()` at all five parse sites. A reply with prose around the fence still fails.
 
-## AI-GAP-031 — every AI import failure shows the same message *(Open)*
+## AI-GAP-031 — every AI import failure shows the same message *(Fixed v2.9.119)*
+**Fixed v2.9.119** for the file-import and email-parse panels (`_aiParseFail`, `aiParseUnavailableText()`); other AI-reply parse sites still swallow the cause. Original report:
 No key, a rejected request (4xx/5xx), a network failure and an unparseable reply all end as "AI parse unavailable." with the cause swallowed by `catch { return null }`. The operator needed browser developer tools to find the cause. Fix: return and show a reason (no key / API error and status / could not read the reply). Not fixed.
