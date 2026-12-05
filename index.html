@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23B8283A'/><text x='16' y='23' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='21'>S</text></svg>">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
-<title>Stackd Ops v2.9.117</title>
+<title>Stackd Ops v2.9.118</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Rajdhani:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <!-- SPEC-CLOUD-001: vendored @supabase/supabase-js UMD client (per DASH-GAP-001 precedent) — same-origin static file, version-pinned, no auto-update. Only used for Suppliers/Buyers when Cloud Data is configured in Settings. -->
 <script src="vendor/supabase-js-v2.min.js"></script>
@@ -223,7 +223,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 </div>
 
 <div id="app-shell" style="display:none;">
-<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.117</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
+<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.118</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
 <!-- ONBOARDING BANNER -->
 <div id="onboarding-bar" style="display:none;background:var(--ink);border-left:3px solid var(--gold);padding:14px 18px;margin-bottom:14px;position:relative;">
   <button onclick="dismissOnboarding()" style="position:absolute;top:8px;right:10px;background:none;border:none;color:var(--m);font-size:.7rem;cursor:pointer;line-height:1;" title="Skip">&#10005;</button>
@@ -1393,8 +1393,16 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 
       <div style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.117</span>
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.118</span>
           <span style="font-size:.5rem;color:var(--m);">Current release</span>
+        </div>
+        <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
+          <li>Fix: <strong>Import Supplier Quote File no longer says &ldquo;AI parse unavailable&rdquo; when the AI replied correctly</strong> (<code>AI-GAP-030</code>, found on the first real quote). The AI often wraps its answer in a markdown code fence, which the portal could not read, so a good reply was discarded as a failure. The same fix applies to the supplier-email and CSV import parsers. If the AI adds its own text around the answer, the import still reports it as unavailable.</li>
+        </ul>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.117</span>
         </div>
         <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
           <li>Fix: <strong>the AI assistant no longer says a record &ldquo;has been created&rdquo; when it has only drafted one</strong> (<code>AI-GAP-029</code>, found by the assistant evaluation). The review button is a proposal: nothing is saved until you confirm it. The assistant is now told to say so.</li>
@@ -4264,6 +4272,12 @@ function rfqNormalizeAIFileResult(parsed, lineContexts, opts) {
   return res;
 }
 
+// AI-GAP-030 (v2.9.118): models often wrap a JSON reply in a markdown code fence (```json ... ```). Strip ONE wrapping fence so the reply parses; anything else (prose around the JSON, no closing fence) is left unchanged and still fails the parse.
+function aiStripJsonFence(t) {
+  var s = String(t == null ? '' : t).trim();
+  var m = s.match(/^```[A-Za-z]*[ \t]*\r?\n([\s\S]*?)\r?\n?```$/);
+  return m ? m[1].trim() : s;
+}
 var RFQ_DOC_IMPORT_PROMPT = 'You read one supplier quote document (a PDF or an image) and a list of the line items of an Order Request. Match each priced item in the document to at most one line item using its description and spec; never guess - an item you cannot confidently match to exactly one line goes in unmatched with a brief reason. For each matched line extract only values the document states: cost, currency, unitBasis, costBasis, derivation, printedFigure, moq, leadTime, paymentTerms, notes. RULES: cost is a per-unit price as a JSON number. costBasis is stated only when the document prints that per-unit price in a unit-price position, the unit being readable from the number itself, its column header or the quantity column; if you calculated it (for example line total divided by quantity) it is derived and derivation shows the arithmetic from the document figures. Never present a calculated value as stated. printedFigure is the figure exactly as printed in the document that the cost was taken from (for a derived cost, the figure the calculation started from), as a string, else null. unitBasis is the unit the cost applies to (piece, carton, set, roll, metre, container), exactly as the document gives it. Never convert a printed price to another unit. When a line prints more than one per-unit price, use the one whose unit matches that line orderVolumeUnit; if none matches use the primary printed unit and say so in unitBasis. If no per-unit price is stated or derivable, omit cost and describe what you saw in notes. Never use a grand total as a unit cost. currency is the currency code the document states (USD, GBP, RMB, BBD); omit it if the document does not state one. moq only from explicit minimum-order wording; an ordered or quoted quantity is not an MOQ. Put Incoterm, validity and tier prices in notes. If printed totals do not reconcile with the line figures, quote the stated total in notes. Do not include personal names, phone numbers, emails, WeChat or WhatsApp IDs, addresses or bank details anywhere. If the document is not a supplier quote return matches as an empty array and explain in documentNote. Respond with ONLY compact JSON (no indentation, no prose, no markdown fences) of the exact shape {"matches":[{"lineId":"<id>","item":"<short description>","fields":{...}}],"unmatched":[{"item":"<short description>","reason":"<brief reason>"}],"documentNote":"<optional>"}.';
 async function rfqParseUpdateFromDoc(block, lineContexts) {
   if (!AI.key) return null;
@@ -4288,7 +4302,7 @@ async function rfqParseUpdateFromDoc(block, lineContexts) {
     var data = await resp.json();
     if (data.stop_reason === 'max_tokens') return { error: 'max_tokens' };
     var text = (data.content || []).map(function(b){ return b.text || ''; }).join('');
-    var parsed = JSON.parse(text.trim());
+    var parsed = JSON.parse(aiStripJsonFence(text));
     return rfqNormalizeAIFileResult(parsed, lineContexts, { strictDoc: true });
   } catch (e) {
     return null;
@@ -4495,7 +4509,7 @@ async function rfqParseUpdateFromFile(rows, lineContexts) {
     if (!resp.ok) return null;
     var data = await resp.json();
     var text = (data.content || []).map(function(b){ return b.text || ''; }).join('');
-    var parsed = JSON.parse(text.trim());
+    var parsed = JSON.parse(aiStripJsonFence(text));
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     if (!Array.isArray(parsed.matches) || !Array.isArray(parsed.unmatched)) return null;
     return rfqNormalizeAIFileResult(parsed, lineContexts, null);
@@ -4755,7 +4769,7 @@ async function ordCheckLineGapsSemantic(line) {
     if (!resp.ok) return null;
     var data = await resp.json();
     var text = (data.content || []).map(function(b){ return b.text || ''; }).join('');
-    var parsed = JSON.parse(text.trim());
+    var parsed = JSON.parse(aiStripJsonFence(text));
     if (!Array.isArray(parsed)) return null;
     return parsed.filter(function(x){ return x && typeof x.issue === 'string' && typeof x.question === 'string'; });
   } catch (e) {
@@ -5081,7 +5095,7 @@ async function rfqParseUpdateFromEmail(emailText, currentResponse) {
     if (!resp.ok) return null;
     var data = await resp.json();
     var text = (data.content || []).map(function(b){ return b.text || ''; }).join('');
-    var parsed = JSON.parse(text.trim());
+    var parsed = JSON.parse(aiStripJsonFence(text));
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
     var allowed = ['cost', 'currency', 'moq', 'leadTime', 'paymentTerms', 'notes'];
     var filtered = {};
@@ -5118,7 +5132,7 @@ async function conCheckEnquirySemantic(summary, company) {
     if (!resp.ok) return null;
     var data = await resp.json();
     var text = (data.content || []).map(function(b){ return b.text || ''; }).join('');
-    var parsed = JSON.parse(text.trim());
+    var parsed = JSON.parse(aiStripJsonFence(text));
     if (!Array.isArray(parsed)) return null;
     return parsed.filter(function(x){ return x && typeof x.issue === 'string' && typeof x.question === 'string'; });
   } catch (e) {
@@ -13481,7 +13495,7 @@ function prevCNDoc(inv) {
 // ── SETTINGS ──────────────────────────────────────────────────
 // ── AI ASSISTANT ───────────────────────────────────────────────
 var AI_SYSTEM_PROMPT = [
-  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.117).',
+  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.118).',
   'You have access to tools that can query the user\'s live portal data (invoices, invoice lines, payments, purchase orders, KPIs, suppliers, buyers, line items, quotes, shipments, order requests). Use them whenever a question is about specific records, balances, or figures — do not guess or say the data is unavailable. Call the appropriate tool, then answer based on the result.',
   'Answer questions about how to use the portal concisely and practically. Refer to tabs, buttons, and fields by their exact names. If something is not covered below, say so clearly.',
   '',
@@ -13731,7 +13745,7 @@ var AI_SYSTEM_PROMPT = [
   'The event log is included in JSON backups (Settings → Data → Backup All JSON) and restored on import. It is not counted in the restore confirm dialog (operational metadata, not user records).',
   'ACTION BLOCKS: When the user clearly requests creation of a PO, Quote, Shipment, Contact, Supplier, Buyer, Invoice, Line Item, or Credit Note and sufficient detail is present, embed an action block in your reply — on its own lines, AFTER your conversational text:\n@@ACTION\n{"action":"<key>","payload":{<fields>}}\n@@END\n\nSupported keys and payload fields:\ncreate_po → { supId, cur, notes, lineItems:[{desc,qty,cost,uom}] }\ncreate_quote → { client, freightMode, currency, notes, lineItems:[{desc,qty,cost,uom,hsCode,dutyPct}] }\ncreate_shipment → { ref, originPort, destPort, etd, eta, notes }\ncreate_contact → { name, email, phone, company, status, source }\ncreate_supplier → { name, country, currency, contactPerson, email, phone, notes }\ncreate_buyer → { name, contactName, email, phone, address, currency, paymentTerms, creditLimit, notes }\ncreate_invoice → { buyId, cur, inco, pt, lineItems:[{desc,qty,cost,price,uom}] } — look the buyer id up again with get_buyers each time (earlier lookups are not remembered between messages); if zero or multiple ambiguous matches, ask a clarifying question instead of guessing. Never include an invoice number — it is auto-assigned. Requires at least one line item; if none is known yet, ask rather than emitting an empty block. If Incoterm or Payment Terms aren\'t known, ask rather than guessing.\ncreate_line_item → { desc, supId, sku, uom, cost, price, hsCode, notes } — look the supplier id up again with get_suppliers each time (earlier lookups are not remembered between messages). Only Description and Supplier are required; Cost, UOM, and HS code may be added later and should not block emitting the action.\ncreate_credit_note → { linkedInvNum, goodwill, amount, reason, buyer, date, cur, notes } — a distinct action from create_invoice, not a variant of it. Either linkedInvNum (a standard credit note against an existing invoice) or goodwill:true (a goodwill credit, no linked invoice) must be specified, not both. buyer is a plain name, not an id.\nupdate_order_line → { ordId, lineId, field, newValue, note } — proposes an update to one field on one Order Request line item (e.g. field:"packingSpec"). This is ALWAYS a pending, unconfirmed proposal — it is logged to that line\'s update history for operator review and never changes the live field value itself. Only use this when the user is relaying a specific fact from a buyer/supplier conversation about a specific, already-existing line (you cannot create a line via an action block).\n\nOnly emit a block when the request is unambiguous and key fields are present. If detail is missing, ask a clarifying question instead. Never emit a block for edit/delete operations. The user reviews and confirms before anything is saved.',
   '',
-  '## Tools and data (v2.9.117)',
+  '## Tools and data (v2.9.118)',
   'The portal tabs, in the top navigation bar, are: Dashboard, Contacts, Orders, Suppliers, Line Items, Buyers, Quotes, Purchase Orders, Invoices, Shipments, Import Data, Settings. The Invoices tab toolbar has Accounting Export, VAT Return, Aging, P&L and Export CSV.',
   'The create_* names (create_invoice, create_po, create_quote, create_shipment, create_contact, create_supplier, create_buyer, create_line_item, create_credit_note) and update_order_line are NOT tools. Never call them. They are action keys you write inside an action block in your reply, as described under ACTION BLOCKS. To raise an invoice: call get_buyers for the buyer id, then write the action block in your reply (AI-GAP-028, v2.9.116). Never tell the user you cannot raise or create a record when it is one of those supported actions. An action block is only a PROPOSAL: nothing exists until the user clicks its button and confirms. So never write that a record has been created, added, raised or saved, and never write that you are creating it now. Say instead that here is the draft for their review and nothing is saved until they confirm (AI-GAP-029, v2.9.117).',
   'Tools (read only): get_invoices (invoices, balances, profit), get_invoice_lines (the lines of an invoice, or of every invoice linked to a shipment via shipment_ref), get_payments, get_kpis, get_pos, get_suppliers, get_buyers (names and ids only), get_line_items (catalogue with cost, price, margin), get_quotes (live total vs saved total), get_shipments (ports, dates, linked invoices, documents checklist), get_order_requests (orders and their lines, with the ids needed for update_order_line).',

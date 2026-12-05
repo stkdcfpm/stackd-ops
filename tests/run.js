@@ -19557,8 +19557,33 @@ testAsync('AI-GAP-028 T-G2: end to end — a create_invoice tool call is correct
   } finally { fx.restore(); }
 });
 
+test('AI-GAP-030 T-J1: aiStripJsonFence strips one wrapping fence only', () => {
+  var f = ctx.aiStripJsonFence;
+  assertEqual(f('{"a":1}'), '{"a":1}', 'bare JSON unchanged');
+  assertEqual(f('  {"a":1}\n'), '{"a":1}', 'bare JSON trimmed');
+  assertEqual(f('```json\n{"a":1}\n```'), '{"a":1}', 'json fence');
+  assertEqual(f('```\n[1,2]\n```'), '[1,2]', 'plain fence');
+  assertEqual(f('```json\r\n{"a":1}\r\n```\n'), '{"a":1}', 'CRLF and trailing newline');
+  assertEqual(f('Here you go:\n```json\n{"a":1}\n```'), 'Here you go:\n```json\n{"a":1}\n```', 'prose before the fence is left alone');
+  assertEqual(f('```json\n{"a":1}'), '```json\n{"a":1}', 'no closing fence is left alone');
+  assertEqual(f(null), '', 'null'); assertEqual(f(undefined), '', 'undefined');
+});
+
+testAsync('AI-GAP-030 T-J2: a fenced reply parses on the PDF/image path and the email path; prose-wrapped still fails', async function() {
+  docFx(); var blk = { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'QQ==' } };
+  ctx.AI = { key: 'test-key' };
+  _anthropicCalls = 0; _mockAnthropic = { status: 200, text: '```json\n{"matches":[],"unmatched":[{"item":"x","reason":"none"}],"documentNote":"n"}\n```' };
+  var r1 = await ctx.rfqParseUpdateFromDoc(blk, DLC); assert(r1 && r1.source === 'doc', 'fenced doc reply parsed'); assertEqual(r1.unmatched.length, 1); assertEqual(_anthropicCalls, 1);
+  _mockAnthropic = { status: 200, text: 'Sure:\n```json\n{"matches":[],"unmatched":[]}\n```' };
+  assertEqual(await ctx.rfqParseUpdateFromDoc(blk, DLC), null, 'prose-wrapped reply still fails');
+  _mockAnthropic = { status: 200, text: '```json\n{"cost":120}\n```' };
+  var r2 = await ctx.rfqParseUpdateFromEmail('New price is $120/unit.', _rfqRespFixture());
+  assert(r2 && r2.cost === 120, 'fenced email reply parsed: ' + JSON.stringify(r2));
+  _mockAnthropic = null; docDone();
+});
+
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.117</title>'); assertContains(html, '>v2.9.117</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.117)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.118</title>'); assertContains(html, '>v2.9.118</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.118)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
