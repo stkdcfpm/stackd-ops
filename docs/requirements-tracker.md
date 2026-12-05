@@ -132,6 +132,7 @@ All active requirements have FM-1 clearance. See STACKD_CONTEXT.md for full exce
 | 3 | New internal-only K key / DB entity with no Sheets sync (K.ev / DB.events) | 2026-06-21 |
 | 4 | Live external database dependency for Suppliers + Buyers only (`REQ-CLOUD-001`, Supabase) — scope-specific, not a general category; condition: mandatory backed-up/rollback-verified migration (see `REQ-CLOUD-001-v3.md`) | 2026-08-21 |
 
+| v2.9.120 | CUR-GAP-001 / CUR-GAP-002 / RPT-GAP-003 warning (no REQ; small change, lighter process) — `rptCurWarnText()` helpers, amber box on three reports. Tests +3. |
 | v2.9.119 | AI-GAP-031 closed (no REQ; small fix, lighter process) — `_aiParseFail` + `aiParseUnavailableText()`. Tests +1. |
 | v2.9.118 | AI-GAP-030 (no REQ; small fix, lighter process) — `aiStripJsonFence()` at five AI-reply parse sites. Tests +2. AI-GAP-031 opened. |
 | v2.9.117 | AI-GAP-029 (no REQ; small fix, lighter process) — prompt: an action block is only a proposal, never claim created/saved. Tests +1. |
