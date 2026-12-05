@@ -15,3 +15,6 @@ aging-report-*.csv
 pl-report-*.csv
 stackd-load-summary-*.txt
 triage-order-request-*.csv
+
+# Eval run output (model answers on synthetic data; keep local)
+tests/evals/results/
