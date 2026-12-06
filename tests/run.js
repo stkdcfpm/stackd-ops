@@ -19728,8 +19728,50 @@ test('INV-GAP-016 T-2: dashboard tile label no longer claims all costs', () => {
   assertContains(html, 'Invoiced margin: product cost only, before freight, overhead and credits');
 });
 
+test('INV-GAP-017 T-1: applied credit notes reduce gp/np/margin by the ex-tax amount; draft/issued do not', () => {
+  resetDB();
+  const inv = { id: 'p1', num: 'T-INV1', status: 'Paid', cur: 'USD', taxRate: 0, chargesIncluded: true,
+    lineItems: [{ rid: 'a', desc: 'x', qty: 10, up: 100, unitCost: 60, lineType: 'product' }], lf: 100 };
+  const cn = (id, amt, st, link) => ({ id: id, num: 'CN-' + id, type: 'credit_note', status: st, cnAmount: amt, linkedInvNum: link, linkedInvId: '' });
+  const base = ctx.iCalc(inv);
+  assertEqual(Math.round(base.np), 500, 'before: grand 1100 - cogs 600');
+  ctx.DB.inv = [inv, cn('c1', 100, 'CN Applied', 'T-INV1'), cn('c2', 999, 'CN Draft', 'T-INV1'), cn('c3', 999, 'CN Issued', 'T-INV1'), cn('c4', 777, 'CN Applied', 'OTHER')];
+  const a = ctx.iCalc(inv);
+  assertEqual(Math.round(a.np), 400, 'applied CN deducted; draft, issued and other-invoice CNs ignored');
+  assertEqual(Math.round(a.gp), Math.round(base.gp) - 100, 'gp reduced');
+  assertEqual(Math.round(a.grand), Math.round(base.grand), 'revenue unchanged');
+  assertEqual(Math.round(a.mgn * 100) / 100, Math.round(400 / 1100 * 10000) / 100, 'margin recomputed on adjusted np');
+  ctx.DB.inv = [Object.assign({}, inv, { taxRate: 0.1 }), cn('c1', 110, 'CN Applied', 'T-INV1')];
+  assertEqual(Math.round(ctx.invCnProfitAdj(ctx.DB.inv[0]) * 100) / 100, 100, 'tax-inclusive CN 110 at 10% tax deducts 100');
+  ctx.DB.inv = [inv, Object.assign(cn('c5', 50, 'CN Applied', ''), { linkedInvId: 'p1' })];
+  assertEqual(Math.round(ctx.iCalc(inv).np), 450, 'links by id as well as number');
+  const nolines = { id: 'p2', num: 'T-INV2', status: 'Paid', cur: 'USD', taxRate: 0, lineItems: [], calc_grandTotal: '1000', calc_netProfit: '300', calc_grossProfit: '300', calc_margin: '30' };
+  ctx.DB.inv = [nolines, cn('c6', 100, 'CN Applied', 'T-INV2')];
+  const n = ctx.iCalc(nolines);
+  assertEqual(n.np, 200, 'stored np (no lines) also reduced'); assertEqual(Math.round(n.mgn), 20, 'stored-path margin recomputed');
+  const c = ctx.DB.inv[1];
+  assertEqual(ctx.invCnProfitAdj(c), 0, 'a credit note itself has no adjustment');
+  ctx.resetDB && ctx.resetDB();
+});
+test('INV-GAP-017 T-2: P&L report gross and net both reflect an applied credit note (screen and CSV)', () => {
+  plFx();
+  const inv = plInv({ num: 'PLCN1', lineItems: [{ rid: 'a', desc: 'x', qty: 10, up: 100, unitCost: 60, lineType: 'product' }] });
+  const cn = { id: 'pcn', num: 'CN-PLCN1', type: 'credit_note', status: 'CN Applied', cnAmount: 100, linkedInvNum: 'PLCN1' };
+  ctx.DB.inv = [inv];
+  ctx.renderPLReport();
+  const before = plRows()[0];
+  ctx.DB.inv = [inv, cn];
+  ctx.renderPLReport();
+  const after = plRows()[0];
+  const num = x => parseFloat(String(x).replace(/[$,]/g, ''));
+  assertEqual(num(before[3]) - num(after[3]), 100, 'screen gross reduced by 100');
+  assertEqual(num(before[4]) - num(after[4]), 100, 'screen net reduced by 100');
+  assertEqual(num(before[1]), num(after[1]), 'revenue unchanged');
+  const csv = plCsv('buyer')[0];
+  assertEqual(num(csv[3]), num(after[3]), 'CSV gross equals screen'); assertEqual(num(csv[4]), num(after[4]), 'CSV net equals screen');
+});
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.122</title>'); assertContains(html, '>v2.9.122</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.122)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.123</title>'); assertContains(html, '>v2.9.123</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.123)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
