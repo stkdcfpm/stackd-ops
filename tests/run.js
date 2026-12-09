@@ -2677,6 +2677,80 @@ test('prevPODoc — all line item fields render in HTML output', function() {
   assertContains(html, '<tbody>',       'prevPODoc: tbody present');
 });
 
+function poBrandFx(set) {
+  ['stackd_co_logo','stackd_co_name','stackd_co_trading','stackd_co_addr','stackd_co_email'].forEach(function(k){ ctx.localStorage.removeItem(k); });
+  Object.keys(set || {}).forEach(function(k){ ctx.localStorage.setItem(k, set[k]); });
+  ctx.AS = Object.assign({}, ctx.AS, { name: '', addr: '', email: '', tag: '' });
+}
+function poBrandClean() {
+  ['stackd_co_logo','stackd_co_name','stackd_co_trading','stackd_co_addr','stackd_co_email'].forEach(function(k){ ctx.localStorage.removeItem(k); });
+}
+var PO_PNG = 'data:image/png;base64,iVBORw0KGgo=';
+
+test('PO-GAP-008 T-1: PO document never prints the Stackd wordmark, even with no branding set', function() {
+  var getHtml = makePreviewMock(); resetDB(); poBrandFx({});
+  ctx.prevPODoc({ num: 'PO-B1', cur: 'USD', lineItems: [] });
+  var html = getHtml(); poBrandClean();
+  assert(!/<span[^>]*>S<\/span>TACKD/.test(html), 'no hard-coded S+TACKD wordmark');
+  assertNotContains(html, 'Source &middot; Supply &middot; Ship', 'no Stackd tagline');
+  assertContains(html, 'FPM International Ltd', 'falls back to the FPM name');
+});
+
+test('PO-GAP-008 T-2: PO document uses the uploaded Company Branding logo', function() {
+  var getHtml = makePreviewMock(); resetDB();
+  poBrandFx({ stackd_co_logo: PO_PNG, stackd_co_name: 'Acme Trading Ltd' });
+  ctx.prevPODoc({ num: 'PO-B2', cur: 'USD', lineItems: [] });
+  var html = getHtml(); poBrandClean();
+  assertContains(html, '<img src="' + PO_PNG + '"', 'logo image rendered');
+  assertContains(html, 'Acme Trading Ltd', 'From block uses the Branding name');
+});
+
+test('PO-GAP-008 T-3: no logo -> company name text; Branding address/email win over Settings', function() {
+  var getHtml = makePreviewMock(); resetDB();
+  poBrandFx({ stackd_co_name: 'Acme Trading Ltd', stackd_co_addr: '1 Brand St', stackd_co_email: 'brand@example.test' });
+  ctx.AS.addr = '9 Settings Rd'; ctx.AS.email = 'settings@example.test';
+  ctx.prevPODoc({ num: 'PO-B3', cur: 'USD', lineItems: [] });
+  var html = getHtml(); poBrandClean();
+  assertContains(html, 'Acme Trading Ltd', 'name text header');
+  assertContains(html, '1 Brand St', 'Branding address used');
+  assertContains(html, 'brand@example.test', 'Branding email used');
+  assertNotContains(html, '9 Settings Rd', 'Settings address not used when Branding has one');
+});
+
+test('PO-GAP-008 T-4: Settings address/email are the fallback; name is escaped; unsafe logo rejected', function() {
+  var getHtml = makePreviewMock(); resetDB();
+  poBrandFx({ stackd_co_name: '<b>X</b>', stackd_co_logo: 'javascript:alert(1)' });
+  ctx.AS.addr = '9 Settings Rd'; ctx.AS.email = 'settings@example.test';
+  ctx.prevPODoc({ num: 'PO-B4', cur: 'USD', lineItems: [] });
+  var html = getHtml(); poBrandClean();
+  assertContains(html, '9 Settings Rd', 'Settings address fallback');
+  assertNotContains(html, '<b>X</b>', 'name escaped');
+  assertNotContains(html, 'javascript:alert', 'unsafe logo never rendered');
+});
+
+test('SHIP-GAP-003 T-1: shpPortKey ignores a bracketed code, case and spacing', function() {
+  assertEqual(ctx.shpPortKey('Qingdao (CN QIN)'), 'qingdao', 'bracket code dropped');
+  assertEqual(ctx.shpPortKey('  qingdao '), 'qingdao', 'case/space');
+  assertEqual(ctx.shpPortKey(null), '', 'null safe');
+  assert(ctx.shpPortKey('Ningbo') !== ctx.shpPortKey('Qingdao'), 'different names differ');
+});
+
+test('SHIP-GAP-003 T-2: same port in different spellings is not flagged; a different port still is', function() {
+  resetDB();
+  ctx.DB.inv.push(mkPaidInvoice({ id: 'inv-p1', num: 'INV30021', pol: 'Qingdao (CN QIN)', pod: 'Bridgetown (BB BGI)' }));
+  ctx.DB.inv.push(mkPaidInvoice({ id: 'inv-p2', num: 'INV30022', pol: 'Qingdao', pod: 'Bridgetown' }));
+  ctx.DB.inv.push(mkPaidInvoice({ id: 'inv-p3', num: 'INV30023', pol: 'Ningbo', pod: 'Bridgetown' }));
+  var shp = { originPort: 'Qingdao (CN QIN)', destPort: 'Bridgetown (BB BGI)', linkedInvSnapshots: [
+    { invId: 'inv-p1', dg: false, pol: 'Qingdao (CN QIN)', pod: 'Bridgetown (BB BGI)' },
+    { invId: 'inv-p2', dg: false, pol: 'Qingdao', pod: 'Bridgetown' },
+    { invId: 'inv-p3', dg: false, pol: 'Ningbo', pod: 'Bridgetown' }
+  ] };
+  ctx.renderShpSourceDriftWarn(shp);
+  var html = mockEl('sh-drift-warn').innerHTML;
+  assert(html.indexOf('INV30022') === -1, 'spelling-only difference not flagged');
+  assertContains(html, 'INV30023', 'a genuinely different port is still flagged');
+});
+
 test('prevQteDoc — all line item fields render in HTML output', function() {
   var getHtml = makePreviewMock();
   resetDB();
@@ -19771,7 +19845,7 @@ test('INV-GAP-017 T-2: P&L report gross and net both reflect an applied credit n
   assertEqual(num(csv[3]), num(after[3]), 'CSV gross equals screen'); assertEqual(num(csv[4]), num(after[4]), 'CSV net equals screen');
 });
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.123</title>'); assertContains(html, '>v2.9.123</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.123)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.124</title>'); assertContains(html, '>v2.9.124</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.124)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
