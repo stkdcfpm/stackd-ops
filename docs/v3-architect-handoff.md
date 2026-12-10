@@ -101,6 +101,7 @@ Full detail in `docs/known-gaps.md` (~500 lines) — these are the ones most dir
 - `docs/requirements-tracker.md` — every shipped feature's full requirements-gate → spec-gate → build-gate review history, the FM-1 exception register, and the full backlog of deferred/unscoped items (including the `REQ-RPT-001 G-01`–`G-10` reporting/compliance items, several explicitly deferred to v3.0.x).
 - `docs/REQ-CLOUD-001-v3.md` / `docs/SPEC-CLOUD-001-v4.md` — the full requirement and implementation spec for the existing Supabase pilot described in §3.
 - `docs/version-history.md` — the complete version-by-version changelog.
+- `docs/architecture-call-graph-2026-12-10.md` — static call-graph of the single-file app at v2.9.122 (hubs, communities, limits); a structural supplement to §2, generated locally with Graphify.
 - `docs/dr-procedure.md` — current disaster-recovery/backup procedure (relevant baseline for whatever v3.0's real backup story becomes).
 - `STACKD_CONTEXT.md` (repo root) — the single cross-tool master context document this handoff was drawn from; kept current after every version delivery.
 - The live app itself: `app.getstackdops.com` — the fastest way to see current behavior firsthand, including the Cloud Data pilot in Settings.
