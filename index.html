@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23B8283A'/><text x='16' y='23' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='21'>S</text></svg>">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
-<title>Stackd Ops v2.9.122</title>
+<title>Stackd Ops v2.9.124</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Rajdhani:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <!-- SPEC-CLOUD-001: vendored @supabase/supabase-js UMD client (per DASH-GAP-001 precedent) — same-origin static file, version-pinned, no auto-update. Only used for Suppliers/Buyers when Cloud Data is configured in Settings. -->
 <script src="vendor/supabase-js-v2.min.js"></script>
@@ -223,7 +223,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 </div>
 
 <div id="app-shell" style="display:none;">
-<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.122</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
+<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.124</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
 <!-- ONBOARDING BANNER -->
 <div id="onboarding-bar" style="display:none;background:var(--ink);border-left:3px solid var(--gold);padding:14px 18px;margin-bottom:14px;position:relative;">
   <button onclick="dismissOnboarding()" style="position:absolute;top:8px;right:10px;background:none;border:none;color:var(--m);font-size:.7rem;cursor:pointer;line-height:1;" title="Skip">&#10005;</button>
@@ -1393,10 +1393,21 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 
       <div style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.122</span>
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.124</span>
           <span style="font-size:.5rem;color:var(--m);">Current release</span>
         </div>
         <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
+          <li>Fix: <strong>the Purchase Order document now uses your company branding</strong> (<code>PO-GAP-008</code>). It used to print a hard-coded &ldquo;STACKD&rdquo; wordmark and tagline whatever your Settings said. It now shows your uploaded Company Branding logo, or your company name if there is no logo, with your Branding address and email (falling back to Settings). &ldquo;From (Buyer)&rdquo; and the footer line use the same name.</li>
+          <li>Fix: <strong>Shipment warning no longer fires on port spelling</strong> (<code>SHIP-GAP-003</code>). &ldquo;Qingdao&rdquo; and &ldquo;Qingdao (CN QIN)&rdquo; are now treated as the same port when checking a later-linked invoice against the Shipment. A genuinely different port still warns.</li>
+        </ul>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--m);">v2.9.123</span>
+        </div>
+        <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
+          <li>Fix: <strong>applied credit notes now reduce profit</strong> (<code>INV-GAP-017</code>). An invoice with an applied credit note linked to it now shows gross profit, net profit and margin lower by the credit amount (excluding tax), on the dashboard, invoice list, P&amp;L report and exports. Previously a credit note only reduced the balance, so a billing error that was credited back still counted as profit. Revenue and invoice totals are unchanged.</li>
           <li>Fix: <strong>dashboard Net Profit no longer trusts stale stored figures</strong> (<code>INV-GAP-016</code>). For any invoice with line items, cost, gross profit, net profit and margin now come from the live calculation; a stored snapshot overstated Net Profit on two invoices by about 8% in total. The tile is relabelled &ldquo;Invoiced margin: product cost only, before freight, overhead and credits&rdquo; because it does not deduct real freight, overhead or credit notes.</li>
           <li>New: <strong>Delete button on the Orders tab</strong> (<code>ORD-GAP-004</code>). Each Order Request row now has a Del button with a confirmation; linked Quotes, Purchase Orders and Invoices are not deleted. A deleted order is remembered on this device so the automatic backfill does not re-create it on the next load.</li>
           <li>New: <strong>currency warning on the Aging, P&amp;L and Buyer Statement reports</strong> (<code>CUR-GAP-001</code>, <code>CUR-GAP-002</code>, <code>RPT-GAP-003</code>). These reports add invoice amounts together without converting currencies, and Aging and P&amp;L print every figure with a $ sign. An amber box now appears when the invoices in a report are in more than one currency, or (Aging and P&amp;L) in a single non-USD currency. It is a warning only: no figure changes, and the CSV exports carry no warning. Nothing is affected while every invoice is USD.</li>
@@ -3847,7 +3858,7 @@ async function ordConfirmLineUpdate(ord, lineId, updateId) {
   await persistOrdChange(ord);
   return true;
 }
-// Deleted-order tombstones (v2.9.122): local-only list of 'q:<quoteId>' / 'c:<contactId>' keys so a deleted
+// Deleted-order tombstones (v2.9.121): local-only list of 'q:<quoteId>' / 'c:<contactId>' keys so a deleted
 // Order Request is not re-created by backfillOrderRequests() on the next load.
 function ordDismissedList() { var a = ld('st_ord_dismissed'); return Array.isArray(a) ? a : []; }
 function ordDismissedHas(key) { return ordDismissedList().indexOf(key) !== -1; }
@@ -6523,11 +6534,31 @@ function setDisplayCurrency(cur) {
 
 // Returns invoice financials preferring stored calc_ fields; falls back to live cInv() only when absent.
 // Credit note records are returned via cInv() directly — calc_ fields do not apply to CNs.
+// INV-GAP-017 (v2.9.123): an APPLIED credit note linked to an invoice reduces that invoice's profit by
+// its amount excluding tax (cnAmount is tax-inclusive, matching how cInv() applies it against the
+// balance). Same link rule and status as the balance calculation. Credit notes and goodwill credits
+// themselves return 0.
+function invCnProfitAdj(inv) {
+  if (!inv || inv.type === 'credit_note' || inv.type === 'goodwill_credit' || (!inv.type && isCN(inv.num))) return 0;
+  var sum = (DB.inv || []).filter(function(cn) {
+    var isCnRecord = cn.type === 'credit_note' || (!cn.type && isCN(cn.num));
+    var linksThis = (cn.linkedInvId && cn.linkedInvId === inv.id) || ((cn.linkedInvNum || '').toUpperCase() === (inv.num || '').toUpperCase() && !!inv.num);
+    return isCnRecord && linksThis && cn.status === 'CN Applied';
+  }).reduce(function(s, cn) { return s + Math.abs(+cn.cnAmount || 0); }, 0);
+  var tx = +inv.taxRate || 0;
+  return sum / (1 + tx);
+}
+function npMgn(inv, c, hasLines, cnAdj) {
+  var g = inv.calc_grandTotal ? parseFloat(inv.calc_grandTotal) : c.grand;
+  var np = ((!hasLines && inv.calc_netProfit !== undefined) ? parseFloat(inv.calc_netProfit) : c.np) - cnAdj;
+  return g > 0 ? (np / g) * 100 : null;
+}
 function iCalc(inv) {
   if (inv.type === 'credit_note' || inv.type === 'goodwill_credit' || (!inv.type && isCN(inv.num))) {
     return cInv(inv);
   }
   var c = cInv(inv);
+  var cnAdj = invCnProfitAdj(inv);
   // INV-GAP-016 (v2.9.122): when an invoice has line items, cost and profit come from the live
   // calculation. A stored calc_* snapshot goes stale (catalogue cost changes, later corrections) and
   // overstated Net Profit on the dashboard. Stored values are used only for invoices with NO lines
@@ -6537,9 +6568,9 @@ function iCalc(inv) {
   return {
     grand: inv.calc_grandTotal  ? parseFloat(inv.calc_grandTotal)                 : c.grand,
     cogs:  (!hasLines && inv.calc_cogs) ? parseFloat(inv.calc_cogs)               : c.cogs,
-    gp:    (!hasLines && inv.calc_grossProfit !== undefined) ? parseFloat(inv.calc_grossProfit)  : c.gp,
-    np:    (!hasLines && inv.calc_netProfit   !== undefined) ? parseFloat(inv.calc_netProfit)    : c.np,
-    mgn:   (!hasLines && inv.calc_margin      !== undefined) ? parseFloat(inv.calc_margin)       : c.mgn,
+    gp:    ((!hasLines && inv.calc_grossProfit !== undefined) ? parseFloat(inv.calc_grossProfit)  : c.gp) - cnAdj,
+    np:    ((!hasLines && inv.calc_netProfit   !== undefined) ? parseFloat(inv.calc_netProfit)    : c.np) - cnAdj,
+    mgn:   cnAdj > 0 ? npMgn(inv, c, hasLines, cnAdj) : ((!hasLines && inv.calc_margin !== undefined) ? parseFloat(inv.calc_margin) : c.mgn),
     liT:   inv.calc_liTotal     ? parseFloat(inv.calc_liTotal)                    : c.liT,
     tax: c.tax, taxRate: c.taxRate,
     dep: c.dep,
@@ -10524,6 +10555,11 @@ function renderPoSourceDriftWarn(po) {
   el.innerHTML = '<div style="background:#FFF8E1;border:1px solid #F9A825;border-radius:3px;padding:7px 10px;font-size:.5rem;color:#7F6000;">&#9888; Source Invoice has changed since this PO was generated — review before proceeding.</div>';
 }
 
+// SHIP-GAP-003 (v2.9.124): "Qingdao" and "Qingdao (CN QIN)" are the same port. Compare the name only:
+// drop a trailing bracketed code, collapse whitespace, case-fold. Two different names still differ.
+function shpPortKey(v) {
+  return String(v == null ? '' : v).replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
 function renderShpSourceDriftWarn(shp) {
   var el = G('sh-drift-warn');
   if (!el) return;
@@ -10549,8 +10585,8 @@ function renderShpSourceDriftWarn(shp) {
     // has set? (The first invoice is the one the port was inherited FROM, by
     // construction never a disagreement with itself.)
     if (idx > 0) {
-      if (snap.pol && shp.originPort && snap.pol !== shp.originPort) parts.push('Origin Port (' + snap.pol + ') differs from this Shipment’s Origin Port (' + shp.originPort + ')');
-      if (snap.pod && shp.destPort && snap.pod !== shp.destPort) parts.push('Dest Port (' + snap.pod + ') differs from this Shipment’s Dest Port (' + shp.destPort + ')');
+      if (snap.pol && shp.originPort && shpPortKey(snap.pol) !== shpPortKey(shp.originPort)) parts.push('Origin Port (' + snap.pol + ') differs from this Shipment’s Origin Port (' + shp.originPort + ')');
+      if (snap.pod && shp.destPort && shpPortKey(snap.pod) !== shpPortKey(shp.destPort)) parts.push('Dest Port (' + snap.pod + ') differs from this Shipment’s Dest Port (' + shp.destPort + ')');
     }
     if (parts.length) lines.push(inv.num + ': ' + parts.join('; ') + '.');
   });
@@ -10834,7 +10870,7 @@ function openAgingReport() {
   G('ov-aging').classList.add('on');
 }
 
-// RPT-GAP-003 / CUR-GAP-001 / CUR-GAP-002 guard (v2.9.122): the Aging, P&L and Buyer Statement reports add invoice amounts
+// RPT-GAP-003 / CUR-GAP-001 / CUR-GAP-002 guard (v2.9.120): the Aging, P&L and Buyer Statement reports add invoice amounts
 // together without converting currencies (Aging and P&L also print every figure with a $). Until a real conversion exists,
 // warn on screen. Pure: returns the plain warning text, or '' when the figures are trustworthy. Callers escape it with san().
 function rptCurrenciesOf(invs) {
@@ -11028,7 +11064,7 @@ function renderPLReport() {
     var cogs = plInvCogs(inv);
     groups[key].revenue += c.grand;
     groups[key].cogs    += cogs;
-    groups[key].gp      += (c.grand - cogs);
+    groups[key].gp      += (c.grand - cogs - invCnProfitAdj(inv));
     groups[key].np      += c.np;
   });
 
@@ -11092,7 +11128,7 @@ function exportPLCSV() {
     var key=groupKey(inv); var c=iCalc(inv); var cogs=plInvCogs(inv);
     if (!groups[key]) groups[key]={revenue:0,cogs:0,gp:0,np:0};
     groups[key].revenue+=c.grand; groups[key].cogs+=cogs;
-    groups[key].gp+=(c.grand-cogs); groups[key].np+=c.np;
+    groups[key].gp+=(c.grand-cogs-invCnProfitAdj(inv)); groups[key].np+=c.np;
   });
 
   var rows = [[dimLabel,'Revenue','COGS','Gross Profit','Net Profit','Margin %']];
@@ -12015,7 +12051,20 @@ function prevInvDoc(inv) {
 }
 
 
+// PO-GAP-008 (v2.9.124): the PO document hard-coded the Stackd wordmark and never used the Company
+// Branding settings. Same sources as buildPdfHeader() (invoices/credit notes): uploaded logo, else the
+// company name; address/email fall back from Branding to Settings. Never prints the Stackd wordmark.
+function poBrandInfo() {
+  var b = getCoBrand();
+  var name = b.name || AS.name || 'FPM International Ltd';
+  var left = b.logo && sanitizeLogo(b.logo)
+    ? '<img src="' + sanitizeLogo(b.logo) + '" style="max-height:60px;max-width:180px;object-fit:contain;">'
+    : '<div style="font-family:Bebas Neue,sans-serif;font-size:1.8rem;letter-spacing:.12em;line-height:1.1;">' + san(name) + '</div>'
+      + (b.trading && b.trading !== b.name ? '<div style="font-size:.5rem;letter-spacing:.12em;text-transform:uppercase;color:#8a7f82;margin-top:2px;">' + san(b.trading) + '</div>' : '');
+  return { name: name, left: left, addr: b.addr || AS.addr || '', email: b.email || AS.email || '' };
+}
 function prevPODoc(po) {
+  var brand = poBrandInfo();
   var cur = po.cur||'USD';
   var lis = po.lineItems||[];
   if (typeof lis === 'string') { try { lis=JSON.parse(lis); } catch(e){ lis=[]; } }
@@ -12059,10 +12108,8 @@ function prevPODoc(po) {
     +'</div>'
     +'<div class="doc">'
       +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:28px;padding-bottom:18px;border-bottom:2px solid #111;">'
-        +'<div>'
-          +'<div style="font-family:Bebas Neue,sans-serif;font-size:2.2rem;letter-spacing:.18em;line-height:1;"><span style="color:#B8283A;">S</span>TACKD</div>'
-          +'<div style="font-size:.5rem;letter-spacing:.18em;text-transform:uppercase;color:#8a7f82;margin-top:2px;">'+(san(AS.tag)||'Source &middot; Supply &middot; Ship')+'</div>'
-          +'<div style="font-size:.6rem;color:#555;margin-top:8px;line-height:1.8;">'+san(AS.addr||'')+'<br>'+san(AS.email||'')+'</div>'
+        +'<div>'+brand.left
+          +'<div style="font-size:.6rem;color:#555;margin-top:8px;line-height:1.8;">'+san(brand.addr)+'<br>'+san(brand.email)+'</div>'
         +'</div>'
         +'<div style="text-align:right;">'
           +'<div style="font-family:Bebas Neue,sans-serif;font-size:1.9rem;letter-spacing:.15em;color:#1a4fdb;margin-bottom:8px;">PURCHASE ORDER</div>'
@@ -12078,7 +12125,7 @@ function prevPODoc(po) {
       +'</div>'
       +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid #ddd;">'
         +'<div><div style="font-size:.48rem;letter-spacing:.13em;text-transform:uppercase;color:#8a7f82;margin-bottom:6px;">From (Buyer)</div>'
-          +'<div style="font-size:.65rem;line-height:1.9;">'+san(AS.name||'Stackd')+'<br>'+san(AS.addr||'')+'<br>'+san(AS.email||'')+'</div></div>'
+          +'<div style="font-size:.65rem;line-height:1.9;">'+san(brand.name)+'<br>'+san(brand.addr)+'<br>'+san(brand.email)+'</div></div>'
         +'<div><div style="font-size:.48rem;letter-spacing:.13em;text-transform:uppercase;color:#8a7f82;margin-bottom:6px;">To (Supplier)</div>'
           +'<div style="font-size:.65rem;line-height:1.9;">'+(sup?san(sup.name)+'<br>'+san(sup.country||'')+'<br>'+san(sup.ct||'')+'<br>'+san(sup.email||''):san(po.supId||'-'))+'</div></div>'
       +'</div>'
@@ -12105,7 +12152,7 @@ function prevPODoc(po) {
         +'</div>'
       +'</div>'
       +(po.notes?'<div style="padding-top:12px;border-top:1px solid #eee;font-size:.62rem;"><div style="font-size:.46rem;letter-spacing:.1em;text-transform:uppercase;color:#8a7f82;margin-bottom:5px;">Special Instructions</div>'+san(po.notes)+'</div>':'')
-      +'<div style="margin-top:20px;padding-top:12px;border-top:1px solid #eee;font-size:.56rem;color:#999;text-align:center;">This Purchase Order is issued by '+san(AS.name||'Stackd')+' and constitutes a formal order. Please confirm receipt and acceptance.</div>'
+      +'<div style="margin-top:20px;padding-top:12px;border-top:1px solid #eee;font-size:.56rem;color:#999;text-align:center;">This Purchase Order is issued by '+san(brand.name)+' and constitutes a formal order. Please confirm receipt and acceptance.</div>'
     +'</div>'
     +'</body></html>';
 
@@ -13600,7 +13647,7 @@ function prevCNDoc(inv) {
 // ── SETTINGS ──────────────────────────────────────────────────
 // ── AI ASSISTANT ───────────────────────────────────────────────
 var AI_SYSTEM_PROMPT = [
-  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.122).',
+  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.124).',
   'You have access to tools that can query the user\'s live portal data (invoices, invoice lines, payments, purchase orders, KPIs, suppliers, buyers, line items, quotes, shipments, order requests). Use them whenever a question is about specific records, balances, or figures — do not guess or say the data is unavailable. Call the appropriate tool, then answer based on the result.',
   'Answer questions about how to use the portal concisely and practically. Refer to tabs, buttons, and fields by their exact names. If something is not covered below, say so clearly.',
   '',
@@ -13821,7 +13868,7 @@ var AI_SYSTEM_PROMPT = [
   'Language & Localisation card: switch interface between English (EN) and Simplified Chinese (ZH). Nav tabs and key labels update instantly. AI assistant replies in Mandarin when ZH is active.',
   'Company card: Name, Tagline, Address (printed on Purchase Orders; also used in the invoice header only when the Branding address is blank), Email, Phone, Website, Bank/Payment Details (printed on invoices and credit notes), Default Invoice Terms. Bank/Payment Details print as a label/value table: enter either "Label: value" lines or stacked lines (label on one line, value on the next, e.g. Account holder / Account number / Routing number / Swift/BIC / Bank name and address); recognised labels include Account holder/name/number, Routing number, Sort code, IBAN, Swift/BIC and Bank name and address. Any other line prints as plain text.',
   'Invoice document (v2.9.98): the printed invoice header reads the Branding card live (company name, address, email, phone, Reg) every time it is generated, so changing the Branding address updates every invoice preview/PDF including Sent ones; already-emailed PDFs are not changed and must be re-sent. Layout: Bill To / Ship To left, INVOICE title and meta (Invoice #, Date, Expiry, Customer ID, Currency, Payment Terms) right, one shipping-details strip (freight, incoterms, ship date, weights, packages, origin, ports), line table with currency in the Unit Price/Total headers, money with thousands separators, terms and payment details at the bottom with a "please quote INV-number" payment reference line. Customer ID is the linked Buyer\'s BUY-#### number taken live (falling back to the Customer ID stored on the invoice); the row is hidden when there is none, and the Ad-Hoc buyer never has one. Credit notes use the same header and bank block. Printing (v2.9.100/101): the invoice PDF is A4 with 12mm margins, every page shows the invoice number and Page x of y bottom-right (Chrome/Edge print engine), print spacing is tighter than on screen, the Expiry row is omitted when blank; Balance Due plus Terms/Payment Details are one unbreakable block (if they do not fit on the page both move to the next page), table rows never split, the column header repeats on every page; Purchase Order and credit-note PDFs do not have these page-break rules yet.',
-  'Company Branding card: logo (PNG/JPG, stored as base64), company legal name, trading name, address, email, phone, registration number, VAT number, document accent colour, footer text, "Powered by Stackd" toggle. These fields populate all invoice and CN PDF headers/footers. Pre-populated with FPM International Ltd on first load.',
+  'Company Branding card: logo (PNG/JPG, stored as base64), company legal name, trading name, address, email, phone, registration number, VAT number, document accent colour, footer text, "Powered by Stackd" toggle. These fields populate all invoice and CN PDF headers/footers, and since v2.9.124 the Purchase Order document header too (logo, else company name; Branding address and email, falling back to Settings). Pre-populated with FPM International Ltd on first load.',
   'Rates & FX card: all freight rate parameters and FX rates for quote engine.',
   'Accounting Export card: field mapping reference for Xero, QuickBooks, and FreeAgent.',
   'Reference Data card: browse all controlled lookup tables. Add custom ports.',
@@ -13852,7 +13899,8 @@ var AI_SYSTEM_PROMPT = [
   '',
   'Orders tab: each Order Request row has Edit and Del. Del asks for confirmation and does not delete the linked Quote, Purchase Order or Invoice; a deleted order is remembered on this device so the automatic backfill does not re-create it.',
   'Dashboard Net Profit is invoiced margin: grand total minus sales tax minus product cost (and separately billed charges), summed over every non-cancelled invoice whatever its status, converted at current rates. It does NOT deduct real freight, duty, overhead or credit notes. For invoices with line items it is always calculated live; stored calc_ values are used only for invoices with no lines.',
-  '## Tools and data (v2.9.122)',
+  'Applied credit notes (status CN Applied) linked to an invoice reduce that invoice gross profit, net profit and margin by the credit amount excluding tax; draft or issued credit notes do not. Revenue and the invoice total are not changed.',
+  '## Tools and data (v2.9.124)',
   'The portal tabs, in the top navigation bar, are: Dashboard, Contacts, Orders, Suppliers, Line Items, Buyers, Quotes, Purchase Orders, Invoices, Shipments, Import Data, Settings. The Invoices tab toolbar has Accounting Export, VAT Return, Aging, P&L and Export CSV.',
   'The create_* names (create_invoice, create_po, create_quote, create_shipment, create_contact, create_supplier, create_buyer, create_line_item, create_credit_note) and update_order_line are NOT tools. Never call them. They are action keys you write inside an action block in your reply, as described under ACTION BLOCKS. To raise an invoice: call get_buyers for the buyer id, then write the action block in your reply (AI-GAP-028, v2.9.116). Never tell the user you cannot raise or create a record when it is one of those supported actions. An action block is only a PROPOSAL: nothing exists until the user clicks its button and confirms. So never write that a record has been created, added, raised or saved, and never write that you are creating it now. Say instead that here is the draft for their review and nothing is saved until they confirm (AI-GAP-029, v2.9.117).',
   'Tools (read only): get_invoices (invoices, balances, profit), get_invoice_lines (the lines of an invoice, or of every invoice linked to a shipment via shipment_ref), get_payments, get_kpis, get_pos, get_suppliers, get_buyers (names and ids only), get_line_items (catalogue with cost, price, margin), get_quotes (live total vs saved total), get_shipments (ports, dates, linked invoices, documents checklist), get_order_requests (orders and their lines, with the ids needed for update_order_line).',
@@ -13882,7 +13930,7 @@ var AI_SYSTEM_PROMPT = [
   'get_invoices and get_payments both accept optional date_from and date_to params (ISO 8601, e.g. "2026-01-01"). Use these to answer period-scoped questions like "revenue in Q1 2026" (date_from: "2026-01-01", date_to: "2026-03-31") or "payments received in May" (date_from: "2026-05-01", date_to: "2026-05-31"). Both params are optional and inclusive. String lexicographic comparison on YYYY-MM-DD format is exact and correct. If a result says N more not shown, say a narrower date range is needed and do not total a partial list. get_invoices and get_payments return oldest first, so use date_from/date_to for latest-record questions.',
   '',
   '## Reporting panels (v2.9.35)',
-  'Aging Report (Invoices tab → [Aging]) shows outstanding invoices in buckets (Current / 0–30 / 31–60 / 61–90 / 90+ days overdue) with DSO KPI and CSV export. P&L Report (Invoices tab → [P&L]) shows Revenue, COGS, Gross Profit, Net Profit, Margin % by Buyer / Month / Quarter with date range filter and CSV export. The P&L report takes each invoice cost of goods from the stored figure when it is a positive number, otherwise from the live line cost; its no-COGS warning counts invoices with no usable cost; it prints $ and does not convert currencies. Since v2.9.122 the Aging report, the P&L report and the Buyer Statement show an amber warning when the invoices they cover are in more than one currency (and the Aging and P&L reports, which print a $ sign, also warn for a single non-USD currency); the warning is on screen only, the totals are still not converted and the CSV exports carry no warning.',
+  'Aging Report (Invoices tab → [Aging]) shows outstanding invoices in buckets (Current / 0–30 / 31–60 / 61–90 / 90+ days overdue) with DSO KPI and CSV export. P&L Report (Invoices tab → [P&L]) shows Revenue, COGS, Gross Profit, Net Profit, Margin % by Buyer / Month / Quarter with date range filter and CSV export. The P&L report takes each invoice cost of goods from the stored figure when it is a positive number, otherwise from the live line cost; its no-COGS warning counts invoices with no usable cost; it prints $ and does not convert currencies. Since v2.9.120 the Aging report, the P&L report and the Buyer Statement show an amber warning when the invoices they cover are in more than one currency (and the Aging and P&L reports, which print a $ sign, also warn for a single non-USD currency); the warning is on screen only, the totals are still not converted and the CSV exports carry no warning.',
   '',
   '## Entity event log + Invoice edit history (v2.9.36)',
   'DB.events now receives lifecycle events for Invoice (created, status_changed, deleted, unlocked, edited), PO (created, status_changed, deleted), Quote (status_changed, written when a Draft quote is marked Sent from the customer-quote prompt AND when the status is changed in the quote editor on an existing quote — v2.9.113, QTE-GAP-016; summary is the status pair only, e.g. Status: Draft → Sent, never the client name; a new quote and a legacy quote with a blank old status log nothing; the log is local to this device), Payment (created, deleted), and Supplier (created, updated, deleted). When a locked invoice is unlocked and then saved, an editHistory[] entry is added to the invoice record capturing: timestamp, reason, actor (always "operator"), and a changes[] array of { field, from, to } for each tracked field that changed. editHistory is preserved in backup/restore. The 2,000-event FIFO cap on DB.events may fill faster on active portals.',
