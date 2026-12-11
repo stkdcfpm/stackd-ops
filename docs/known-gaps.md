@@ -851,11 +851,11 @@ Every line in `lines[]` is copied onto this single PO regardless of its own `sup
 **Detail:** (009) the `lineItems` map whitelisted `rid,lid,desc,uom,qty,up,unitCost,lineType`, so a line's `supId` never reached the saved record and `vInv()`'s supplier gate (v2.9.90) blocked every re-save of a quick-added Product line until the Supplier was re-selected. (010) `saveInv()` rebuilt the record and only appended the current G-06 entry, so `editHistory` held at most one entry.
 **Fix:** `supId` persisted when non-blank; `editHistory` carried forward in the preserve block. 4 tests; mutation-tested.
 
-## INV-GAP-012 — `saveInv()` drops any field not in its literal (open)
+## INV-GAP-012 — `saveInv()` drops any field not in its literal (fixed in working tree, unreleased)
 
 **Area:** `saveInv()` (`index.html`).
 **Detail:** same root cause as 009/010. Probed as dropped on re-save: `notes`, `_demo`, `creAt`, `depRecoveredAt`, `fpmFunded`, `sourceQuoteId`, `shipId`, `paidAt`, and any custom key. Not all are necessarily wrong to drop (some are form-owned); each needs a per-field decision.
-**Status:** open, not fixed. Cheapest structural fix is to start from a clone of the existing record and overlay form values, but that changes the save contract for every field and needs its own REQ.
+**Status:** fixed (self-reviewed only, no REQ/gate): `invCarryForwardUnowned(existing, inv)` copies every own key of the existing record that the save literal does not define, except `calc_*` (INV-GAP-013 part 1 stays open on purpose). Tests `INV-GAP-012 T-1..T-3`; reverting the call fails exactly T-1. Not covered: per-line fields dropped from `lineItems` (e.g. `sku`, `hs`, `duty` on demo/imported lines), and Cloud Data rows, which are rebuilt from columns on refresh. Not yet version-bumped.
 
 ## ACCT-GAP-002 — Accounting Export modal never opened (Fixed v2.9.96)
 

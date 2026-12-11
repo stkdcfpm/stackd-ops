@@ -9818,6 +9818,22 @@ function invLinesChanged(before, after) {
   });
 }
 
+// INV-GAP-012: saveInv() rebuilds the record from a literal that defines every field the invoice
+// form owns (blank or not). Any OTHER key on the existing record (notes, _demo, creAt, depRecoveredAt,
+// fpmFunded, sourceQuoteId, shipId, paidAt, imported/custom keys) is not form-owned and must survive a
+// re-save. Rule: copy every own key of the existing record that the new record does not define.
+// calc_* is the deliberate exception: INV-GAP-013 part 1 covers those (carrying a stale snapshot forward
+// would change reported profit; saveInv() keeps its own explicit calc_* handling below).
+function invCarryForwardUnowned(existing, inv) {
+  if (!existing || typeof existing !== 'object') return inv;
+  Object.keys(existing).forEach(function(k) {
+    if (k.indexOf('calc_') === 0) return;
+    if (Object.prototype.hasOwnProperty.call(inv, k)) return;
+    if (existing[k] === undefined) return;
+    inv[k] = existing[k];
+  });
+  return inv;
+}
 async function saveInv() {
   // Force any pending oninput events to flush before reading cIL
   document.activeElement && document.activeElement.blur && document.activeElement.blur();
@@ -9859,6 +9875,7 @@ async function saveInv() {
     var idx=DB.inv.findIndex(function(x){return x.id===EI.i;});
     if(idx>-1){
       var existing=DB.inv[idx];
+      invCarryForwardUnowned(existing, inv); // INV-GAP-012
       inv.pos=existing.pos||[];
       inv.buyerApprovedAt=existing.buyerApprovedAt||'';
       inv.buyerApprovedBy=existing.buyerApprovedBy||'';
