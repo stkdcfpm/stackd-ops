@@ -19871,7 +19871,7 @@ test('INV-GAP-017 T-2: P&L report gross and net both reflect an applied credit n
   assertEqual(num(csv[3]), num(after[3]), 'CSV gross equals screen'); assertEqual(num(csv[4]), num(after[4]), 'CSV net equals screen');
 });
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.124</title>'); assertContains(html, '>v2.9.124</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.124)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.125</title>'); assertContains(html, '>v2.9.125</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.125)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
