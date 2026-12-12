@@ -18042,6 +18042,32 @@ test('INV-GAP-010: an ordinary re-save (no unlock) leaves existing editHistory e
   ctx.EI.i = null;
 });
 
+test('INV-GAP-012 T-1: non-form fields survive a re-save; form-owned fields still take the form value; calc_* is not carried', () => {
+  const inv = giSaveFresh('INV40210', [{ rid:'r1', lid:'', desc:'W', uom:'pcs', qty:1, up:10, unitCost:5, lineType:'product', supId:'s' }]);
+  Object.assign(inv, { notes:'keep me', _demo:true, creAt:'2026-01-02T00:00:00Z', depRecoveredAt:'2026-02-02', fpmFunded:true,
+    sourceQuoteId:'q-1', shipId:'sh-1', paidAt:'2026-03-03', customKey:{a:[1,2]}, calc_cogs:'999', calc_netProfit:'999' });
+  ctx.EI.i = inv.id; ctx.cIL = JSON.parse(JSON.stringify(inv.lineItems)); setupInvForm('INV40210');
+  mockEl('if-dst').value = 'Changed Dest';
+  ctx.saveInv();
+  const out = ctx.DB.inv[0];
+  assertEqual(out.notes, 'keep me', 'notes'); assertEqual(out._demo, true, '_demo'); assertEqual(out.creAt, '2026-01-02T00:00:00Z', 'creAt');
+  assertEqual(out.depRecoveredAt, '2026-02-02', 'depRecoveredAt'); assertEqual(out.fpmFunded, true, 'fpmFunded');
+  assertEqual(out.sourceQuoteId, 'q-1', 'sourceQuoteId'); assertEqual(out.shipId, 'sh-1', 'shipId'); assertEqual(out.paidAt, '2026-03-03', 'paidAt');
+  assertEqual(JSON.stringify(out.customKey), '{"a":[1,2]}', 'custom key');
+  assertEqual(out.dst, 'Changed Dest', 'form-owned field takes the form value');
+  assert(!('calc_cogs' in out) && !('calc_netProfit' in out), 'stored calc_* is not carried forward (INV-GAP-013 part 1 unchanged)');
+  ctx.EI.i = null;
+});
+test('INV-GAP-012 T-2: a brand-new invoice gains no invented keys', () => {
+  const inv = giSaveFresh('INV40211', [{ rid:'r1', lid:'', desc:'W', uom:'pcs', qty:1, up:10, unitCost:5, lineType:'product', supId:'s' }]);
+  ['notes','_demo','creAt','depRecoveredAt','fpmFunded','sourceQuoteId','shipId','paidAt'].forEach(k => assert(!(k in inv), k + ' not invented'));
+});
+test('INV-GAP-012 T-3: invCarryForwardUnowned tolerates a missing existing record', () => {
+  const o = { a:1 };
+  assertEqual(ctx.invCarryForwardUnowned(null, o), o, 'null existing returns the record unchanged');
+  assertEqual(JSON.stringify(o), '{"a":1}', 'unchanged');
+});
+
 test('Invoices: date-range filter — inclusive bounds, from-only, to-only, combined with status, blank/odd dates excluded when set (v2.9.99)', () => {
   resetDB(); resetListControls();
   const mk = (id, num, date, status) => ({ id, num, buyer:'B', date, status:status||'Draft', cur:'USD', lineItems:[], taxRate:0, chargesIncluded:true, dst:'X' });
@@ -19845,7 +19871,7 @@ test('INV-GAP-017 T-2: P&L report gross and net both reflect an applied credit n
   assertEqual(num(csv[3]), num(after[3]), 'CSV gross equals screen'); assertEqual(num(csv[4]), num(after[4]), 'CSV net equals screen');
 });
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.124</title>'); assertContains(html, '>v2.9.124</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.124)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.125</title>'); assertContains(html, '>v2.9.125</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.125)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
