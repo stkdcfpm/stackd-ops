@@ -139,8 +139,12 @@ walk(OUT, '').forEach(function (rel) {
   while ((m = EMAIL_RE.exec(s))) if (!safeEmailDomain(m[1])) findings.push([rel, 'email on non-synthetic domain']);
   terms.forEach(function (t) { t.re.lastIndex = 0; if (t.re.test(s)) findings.push([rel, 'term from terms file still present']); });
   if (DOC_PATHS.test(rel)) {
-    const money = s.match(MONEY_RE);
-    if (money) findings.push([rel, money.length + ' dollar amount(s) in prose — review by hand']);
+    // ignore figures that are your own replacement targets (already sanitised)
+    const money = (s.match(MONEY_RE) || []).filter(function (m) {
+      const digits = m.replace('$', '');
+      return !terms.some(function (t) { return t.to.indexOf(digits) !== -1; });
+    });
+    if (money.length) findings.push([rel, money.length + ' dollar amount(s) in prose not covered by your terms file — review by hand']);
   }
   if (/sk-ant-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{30,}\./.test(s)) findings.push([rel, 'looks like an API key / JWT']);
 });
