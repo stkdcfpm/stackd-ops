@@ -82,6 +82,7 @@ const STRATEGY_RE = /<!--\s*SCRUB:BEGIN[^>]*-->[\s\S]*?<!--\s*SCRUB:END[^>]*-->/
 
 // ---- terms file ------------------------------------------------------------
 const terms = [];
+if (termsPath && !fs.existsSync(termsPath)) die('terms file not found: ' + termsPath + ' (create it first: one "real text => replacement" rule per line, or omit --terms)');
 if (termsPath) {
   fs.readFileSync(termsPath, 'utf8').split(/\r?\n/).forEach(function (line) {
     line = line.trim();
