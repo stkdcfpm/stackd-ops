@@ -174,7 +174,7 @@ New tests in `tests/run.js`, following the existing test harness pattern:
 **v2 (this version):** Resubmitted alongside REQ-DATA-001-v2 after requirements-gate FAIL on v1. Changes:
 1. Added "Syncs to Sheets?" column to §1 entity inventory — the basis for the new cross-device risk analysis
 2. Added §4.1 — Cross-Device Consistency accepted-risk section, and referenced it from §2, §4, §5, §6
-3. Replaced the real supplier name (`Shandong Jinbao New Materials` — a name appearing in `STACKD_CONTEXT.md`'s actual trading-partner data) in the §2 example with a synthetic placeholder, per the GDPR/public-repo reminder raised at requirements-gate
+3. Replaced the real supplier name (`Shandong Sample New Materials` — a name appearing in `STACKD_CONTEXT.md`'s actual trading-partner data) in the §2 example with a synthetic placeholder, per the GDPR/public-repo reminder raised at requirements-gate
 4. Softened "sequential" language throughout to "assignment-ordered," consistent with REQ-DATA-001-v2 AC-002
 5. Added AC-009/AC-010 coverage to §3, §4, and the §8 test plan
 6. §9 Rollout now explicitly calls out logging DATA-GAP-001 alongside the build

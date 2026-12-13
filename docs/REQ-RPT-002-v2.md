@@ -37,7 +37,7 @@ Stackd Ops' live, bidirectional Google Sheets sync has a documented history of o
 - Any new field added to `FIELD_MAPS` or Apps Script
 - Google Sheets as the reporting target (Excel Power Query is the v1 choice)
 - Writing data back into Stackd Ops from the spreadsheet
-- **Near-duplicate / fuzzy matching** (e.g. catching "Shandong Jinbao" vs "Shandong Jinbao Ltd" as likely-the-same) — this requires either a paid Excel add-in (`FUZZY.VLOOKUP` is not built-in) or a manual, human-judgment visual review sorted alphabetically. v1 delivers exact-match detection only, which is a smaller but genuinely zero-cost, fully-automatable claim. Fuzzy matching is a candidate for a future version if the exact-match pass proves insufficient in practice.
+- **Near-duplicate / fuzzy matching** (e.g. catching "Shandong Sample" vs "Shandong Sample Ltd" as likely-the-same) — this requires either a paid Excel add-in (`FUZZY.VLOOKUP` is not built-in) or a manual, human-judgment visual review sorted alphabetically. v1 delivers exact-match detection only, which is a smaller but genuinely zero-cost, fully-automatable claim. Fuzzy matching is a candidate for a future version if the exact-match pass proves insufficient in practice.
 
 ## 4. Tooling Decision — Why Excel Power Query
 

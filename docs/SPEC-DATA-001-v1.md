@@ -34,7 +34,7 @@ A single new field, `num`, is added to four entities: `sup`, `li`, `buy`, `con`.
 {
   id:   'mo98b4ito9o',   // unchanged — internal PK, uid() output
   num:  'SUP-0001',      // NEW — business key, human/AI-referenceable
-  name: 'Shandong Jinbao New Materials',
+  name: 'Shandong Sample New Materials',
   // ...existing fields unchanged
 }
 ```
