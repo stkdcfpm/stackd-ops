@@ -344,7 +344,7 @@ Apps Script write bridge live: actions `update_requirements_tracker` and `update
 
 | Company | Products | Notes |
 |---------|----------|-------|
-| Shandong Jinbao | PVC Foam Board | Fire cert required each shipment |
+| Shandong Sample | PVC Foam Board | Fire cert required each shipment |
 | Anhui HYY | Onion Mesh Bags | — |
 | Shanghai Bokni | Centrifugal Juicers | Verify 220V |
 | Zhengzhou Rongchang | Sugar Cane Juicer | — |

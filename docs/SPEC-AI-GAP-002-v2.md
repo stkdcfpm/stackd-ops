@@ -166,7 +166,7 @@ Unchanged from REQ-AI-GAP-002-v2's own assessment — no new field, no new persi
 
 New suite `AI Assistant — Invoice/Line Item/Credit Note actions + Supplier/Buyer read tools (SPEC-AI-GAP-002)`:
 
-- `_aiExecTool('get_suppliers', {name:'Jinbao'})` against a fixture containing a matching supplier (with `email`/`phone`/`ct` populated) returns exactly `id`/`num`/`name`/`country`/`currency` — parse the JSON result and assert `email`/`phone`/`ct`/`contactName` keys are absent, not just falsy.
+- `_aiExecTool('get_suppliers', {name:'Sample'})` against a fixture containing a matching supplier (with `email`/`phone`/`ct` populated) returns exactly `id`/`num`/`name`/`country`/`currency` — parse the JSON result and assert `email`/`phone`/`ct`/`contactName` keys are absent, not just falsy.
 - `_aiExecTool('get_buyers', {name:'Apex'})` — same shape assertion for `id`/`num`/`name`/`currency`, asserting `contactName`/`email`/`phone`/`creditLimit` are absent.
 - `_aiExecTool('get_pos', {})` on a fixture PO with `status:'Deposit Paid'` — confirm the tool's own description string (read directly off `AI_TOOLS`) contains `Deposit Paid`/`Settled` and not `Confirmed`/`In Production`/`Shipped` (direct string assertion, not `AI_SYSTEM_PROMPT` prose).
 - `handleAIAction({action:'create_invoice', payload:{lineItems:[]}})` — `cIL` remains empty, `ov-inv` is never shown (assert `G('ov-inv').classList` unaffected / `openInv` not entered — via a spy or by asserting `if-n` was never set to a fresh `nextInvNum()` value), a toast fires.
