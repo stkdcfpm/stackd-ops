@@ -162,7 +162,19 @@ Read these in this order.
 
 This document cannot supply these. An architect will ask for all of them.
 
-- [ ] Record counts per entity on the live system, number of devices and users, and expected tenants in year one.
+- [x] Record counts on the live system (read from the app on 13 Dec 2026, FPM's one live dataset, about 290 records in total; the 175 events are a local-only activity log):
+
+| Entity | Count | Entity | Count |
+|---|---|---|---|
+| Suppliers | 20 | Quotes | 3 |
+| Line items | 36 | Contacts | 6 |
+| Invoices | 11 | Buyers | 2 |
+| Purchase orders | 18 | Order requests | 7 |
+| Payments | 9 | Supplier payments | 0 |
+| Shipments | 2 | Activity events | 175 |
+
+  Implication: migrating FPM's own data is trivial; scope the tenant model, auth and proxy, not data volume.
+- [ ] Number of devices and users, and expected tenants in year one.
 - [ ] Which entities are Cloud-migrated on the live project today.
 - [ ] Budget range, target dates, and who makes the final decision.
 - [ ] The deliverable you want (design only, estimate, or build), and whether "no build step, single file" is a constraint or negotiable.
