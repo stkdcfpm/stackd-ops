@@ -1136,3 +1136,11 @@ No key, a rejected request (4xx/5xx), a network failure and an unparseable reply
 
 ### PO-GAP-008 — Purchase Order document printed the Stackd wordmark
 **Status:** Fixed v2.9.124. `prevPODoc()` hard-coded the Stackd wordmark and tagline and ignored Company Branding, so a PO sent to a supplier carried the wrong company's header. Found by the operator on the first PO sent to a freight forwarder. Now `poBrandInfo()` (logo, else company name; Branding address/email, Settings fallback). **Residual (open):** the credit-note and PO documents still lack the invoice's print/page-break rules, and the PO has no branded footer.
+
+## FX-GAP-001 — Live FX fetch had no validation, no fallback and no provenance (Fixed v2.9.126)
+
+**Area:** `fetchLiveRates()` (`index.html`); part of `SEC-GAP-024`'s "unpinned CDN dependency" item.
+**Detail:** one community source, accepted any truthy number, no fallback, no record of source or rate date; a bad value would silently reprice every quote that inherits the global rates.
+**Fix:** `FX_SOURCES` chain (Frankfurter/ECB, currency-api via jsDelivr, currency-api mirror), strict parsers, all-or-nothing apply, BBD = USD x 2.00 (peg), confirm when a rate moves more than 10% (`FX_JUMP_LIMIT`), `st_qr_src` provenance shown in the status line. Tests `FX-GAP-001 T-1..T-7`.
+**Correction to the scoping note:** `docs/PLAN-NEXT-STEPS-2026-12.md` proposed pinning the currency-api package to an exact version. That is wrong: the package publishes a new version daily (the version is the data date), so a pin would freeze the rates. It stays on `@latest` and is protected by validation and the ECB primary instead.
+**Open:** Frankfurter's and the mirror's browser CORS behaviour from `app.getstackdops.com` has not been verified (the build sandbox blocked both hosts); if the primary is blocked the chain falls back to the previous source silently except for the source name in the toast and status line. EUR/NGN/GHS still convert 1:1 in `toGBP()` (`PROC-GAP-002/003`). Per-invoice historic rates (`MTD-GAP-002`) untouched.

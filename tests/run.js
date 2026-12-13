@@ -19871,9 +19871,104 @@ test('INV-GAP-017 T-2: P&L report gross and net both reflect an applied credit n
   assertEqual(num(csv[3]), num(after[3]), 'CSV gross equals screen'); assertEqual(num(csv[4]), num(after[4]), 'CSV net equals screen');
 });
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.125</title>'); assertContains(html, '>v2.9.125</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.125)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.126</title>'); assertContains(html, '>v2.9.126</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.126)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
+});
+
+
+// ── FX-GAP-001: live-rate fetch hardening (v2.9.126) ────────────────────────
+console.log('\nfetchLiveRates() — validation, fallback, all-or-nothing, provenance');
+function fxFx(routes, confirmAnswer) {
+  // routes: array of {match, status, body} consulted in order by URL substring; unmatched -> network error
+  const saved = { fetch: ctx.fetch, confirm: ctx.confirm, toast: ctx.toast, QR: JSON.parse(JSON.stringify(ctx.QR)),
+    ts: mockStorage['st_qr_ts'], src: mockStorage['st_qr_src'] };
+  const log = { urls: [], toasts: [], confirms: [] };
+  ctx.fetch = function(url) {
+    log.urls.push(url);
+    const r = routes.find(x => url.indexOf(x.match) >= 0);
+    if (!r || r.status === 'reject') return Promise.reject(new Error('network error'));
+    return Promise.resolve({ ok: r.status >= 200 && r.status < 300, status: r.status, json: () => Promise.resolve(r.body) });
+  };
+  ctx.confirm = function(m) { log.confirms.push(String(m)); return !!confirmAnswer; };
+  ctx.toast = function(m) { log.toasts.push(String(m)); };
+  ctx.QR.fxGBPUSD = 1.27; ctx.QR.fxGBPRMB = 9.2; ctx.QR.fxGBPBBD = 2.54;
+  delete mockStorage['st_qr_ts']; delete mockStorage['st_qr_src'];
+  log.restore = function() { ctx.fetch = saved.fetch; ctx.confirm = saved.confirm; ctx.toast = saved.toast;
+    Object.keys(ctx.QR).forEach(k => delete ctx.QR[k]); Object.assign(ctx.QR, saved.QR);
+    if (saved.ts === undefined) delete mockStorage['st_qr_ts']; else mockStorage['st_qr_ts'] = saved.ts;
+    if (saved.src === undefined) delete mockStorage['st_qr_src']; else mockStorage['st_qr_src'] = saved.src; };
+  return log;
+}
+const fxOk = (usd, cny, date) => ({ match: 'frankfurter', status: 200, body: { amount: 1, base: 'GBP', date: date || '2026-12-12', rates: { USD: usd, CNY: cny } } });
+const fxCa = (usd, cny, extra) => ({ match: 'currency-api', status: 200, body: { date: '2026-12-12', gbp: Object.assign({ usd: usd, cny: cny }, extra || {}) } });
+testAsync('FX-GAP-001 T-1: parsers and jump check are strict', async () => {
+  assertEqual(JSON.stringify(ctx.fxParseFrankfurter({ date: '2026-12-12T00:00', rates: { USD: 1.3, CNY: 9 } })), JSON.stringify({ usd: 1.3, cny: 9, date: '2026-12-12' }), 'ok shape');
+  [null, {}, { rates: {} }, { rates: { USD: 1.3 } }, { rates: { USD: 0, CNY: 9 } }, { rates: { USD: '1.3', CNY: 9 } }, { rates: { USD: NaN, CNY: 9 } }, { rates: { USD: -1, CNY: 9 } }]
+    .forEach((b, i) => assertEqual(ctx.fxParseFrankfurter(b), null, 'bad frankfurter shape ' + i));
+  [null, {}, { gbp: {} }, { gbp: { usd: 1.3 } }, { gbp: { usd: Infinity, cny: 9 } }].forEach((b, i) => assertEqual(ctx.fxParseCurrencyApi(b), null, 'bad currency-api shape ' + i));
+  assertEqual(ctx.fxJumps({ usd: 1.30, cny: 9.3 }, { fxGBPUSD: 1.27, fxGBPRMB: 9.2 }).length, 0, 'small move: no jump');
+  assertEqual(ctx.fxJumps({ usd: 1.50, cny: 9.3 }, { fxGBPUSD: 1.27, fxGBPRMB: 9.2 }).length, 1, 'USD +18%: one jump');
+  assertEqual(ctx.fxJumps({ usd: 1.0, cny: 12 }, { fxGBPUSD: 1.27, fxGBPRMB: 9.2 }).length, 2, 'both moved');
+});
+testAsync('FX-GAP-001 T-2: primary success applies all three rates, BBD derived from USD, provenance stored, no confirm', async () => {
+  const l = fxFx([fxOk(1.3, 9.4), fxCa(9, 9, { bbd: 99 })]);
+  try {
+    await ctx.fetchLiveRates();
+    assertEqual(l.urls.length, 1, 'only the primary was called');
+    assert(l.urls[0].indexOf('frankfurter') >= 0, 'primary is Frankfurter');
+    assertEqual(ctx.QR.fxGBPUSD, 1.3, 'usd'); assertEqual(ctx.QR.fxGBPRMB, 9.4, 'cny'); assertEqual(ctx.QR.fxGBPBBD, 2.6, 'bbd = usd x 2, feed bbd ignored');
+    assertEqual(JSON.parse(mockStorage['st_qr_src']).source, 'ECB via Frankfurter', 'source recorded');
+    assertEqual(JSON.parse(mockStorage['st_qr_src']).rateDate, '2026-12-12', 'rate date recorded');
+    assert(!!mockStorage['st_qr_ts'], 'timestamp recorded'); assertEqual(l.confirms.length, 0, 'no confirm for a small move');
+  } finally { l.restore(); }
+});
+testAsync('FX-GAP-001 T-3: primary fails, fallback source is used and recorded', async () => {
+  const l = fxFx([{ match: 'frankfurter', status: 500, body: {} }, fxCa(1.31, 9.3, { bbd: 99 })]);
+  try {
+    await ctx.fetchLiveRates();
+    assertEqual(ctx.QR.fxGBPUSD, 1.31, 'usd from fallback'); assertEqual(ctx.QR.fxGBPBBD, 2.62, 'bbd derived');
+    assertEqual(JSON.parse(mockStorage['st_qr_src']).source, 'currency-api (jsDelivr)', 'fallback named');
+  } finally { l.restore(); }
+});
+testAsync('FX-GAP-001 T-4: a malformed primary response is skipped, not applied', async () => {
+  const l = fxFx([{ match: 'frankfurter', status: 200, body: { date: '2026-12-12', rates: { USD: 1.3 } } }, fxCa(1.28, 9.1)]);
+  try {
+    await ctx.fetchLiveRates();
+    assertEqual(ctx.QR.fxGBPUSD, 1.28, 'fell through to the next source'); assertEqual(ctx.QR.fxGBPRMB, 9.1, 'cny from the same source, never mixed');
+  } finally { l.restore(); }
+});
+testAsync('FX-GAP-001 T-5: every source failing or unusable changes nothing', async () => {
+  const bad = [{ match: 'frankfurter', status: 'reject' }, { match: 'jsdelivr', status: 200, body: { gbp: { usd: 0, cny: 9 } } }, { match: 'pages.dev', status: 200, body: 'nope' }];
+  const l = fxFx(bad);
+  try {
+    await ctx.fetchLiveRates();
+    assertEqual(ctx.QR.fxGBPUSD, 1.27, 'usd untouched'); assertEqual(ctx.QR.fxGBPRMB, 9.2, 'cny untouched'); assertEqual(ctx.QR.fxGBPBBD, 2.54, 'bbd untouched');
+    assert(!('st_qr_ts' in mockStorage) && !('st_qr_src' in mockStorage), 'no provenance written on failure');
+    assert(l.toasts.some(t => /unchanged/.test(t)), 'operator told rates are unchanged');
+  } finally { l.restore(); }
+});
+testAsync('FX-GAP-001 T-6: a >10% move needs confirmation; declined changes nothing, accepted applies and names the source', async () => {
+  const jump = [fxOk(1.6, 9.3)];
+  const l1 = fxFx(jump, false);
+  try {
+    await ctx.fetchLiveRates();
+    assertEqual(l1.confirms.length, 1, 'asked once'); assert(l1.confirms[0].indexOf('USD') >= 0 && l1.confirms[0].indexOf('Frankfurter') >= 0, 'dialog names the rate and the source');
+    assertEqual(ctx.QR.fxGBPUSD, 1.27, 'declined: untouched'); assert(!('st_qr_src' in mockStorage), 'declined: no provenance');
+  } finally { l1.restore(); }
+  const l2 = fxFx(jump, true);
+  try {
+    await ctx.fetchLiveRates();
+    assertEqual(ctx.QR.fxGBPUSD, 1.6, 'accepted: applied'); assertEqual(ctx.QR.fxGBPBBD, 3.2, 'bbd follows');
+  } finally { l2.restore(); }
+});
+testAsync('FX-GAP-001 T-7: status line shows source and rate date', async () => {
+  const l = fxFx([fxOk(1.3, 9.4, '2026-12-11')]);
+  try {
+    await ctx.fetchLiveRates(); mockEl('qr-fx-status').textContent = '';
+    ctx.renderFxStatus();
+    assert(/ECB via Frankfurter \(2026-12-11\)/.test(mockEl('qr-fx-status').textContent), 'status names source and date: ' + mockEl('qr-fx-status').textContent);
+  } finally { l.restore(); }
 });
 
 
