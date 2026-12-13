@@ -13,6 +13,9 @@
  *   --out <dir>        required; must not exist or must be empty; must be outside the repo
  *   --terms <file>     local file of real names/amounts to replace (see below). Default:
  *                      ./.sanitise-terms.local if present. NEVER commit this file.
+ *   --names-from <f>  a Stackd JSON backup (Settings > Backup). Real supplier/buyer/contact
+ *                      names, companies, e-mails and phones in it become replacement rules
+ *                      automatically (nothing is printed; the file is only read, never copied).
  *   --keep-strategy    keep sections wrapped in SCRUB:BEGIN/END comments (default: removed)
  *   --init-git         git init the export and make one commit with a neutral identity
  *   --run-tests        run `node tests/run.js` inside the export and report the result
@@ -94,6 +97,34 @@ if (termsPath) {
   });
 }
 
+// Derive name rules from a Stackd JSON backup (sup / buy / con records).
+const namesFrom = opt('--names-from');
+let derived = 0;
+if (namesFrom) {
+  const nf = path.resolve(namesFrom);
+  if (!fs.existsSync(nf)) die('--names-from file not found: ' + nf);
+  if (nf === REPO || nf.startsWith(REPO + path.sep)) die('--names-from file must be outside the repository');
+  let snap; try { snap = JSON.parse(fs.readFileSync(nf, 'utf8')); } catch (e) { die('--names-from is not valid JSON: ' + e.message); }
+  const seen = {}, found = [];
+  [['sup', 'Supplier'], ['buy', 'Buyer'], ['con', 'Contact']].forEach(function (pair) {
+    (Array.isArray(snap[pair[0]]) ? snap[pair[0]] : []).forEach(function (rec, i) {
+      ['name', 'company', 'contact', 'email', 'phone'].forEach(function (f) {
+        const v = String((rec && rec[f]) || '').trim();
+        const key = v.toLowerCase();
+        if (v.length < 4 || seen[key] || key.indexOf('example') !== -1) return;
+        seen[key] = 1;
+        found.push({ from: v, to: pair[1] + ' ' + (i + 1) + (f === 'name' ? '' : ' ' + f) });
+      });
+    });
+  });
+  // longest first, so an e-mail is replaced before a name that appears inside it
+  found.sort(function (a, b) { return b.from.length - a.from.length; });
+  found.forEach(function (t) {
+    terms.push({ from: t.from, to: t.to, re: new RegExp(t.from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') });
+    derived++;
+  });
+}
+
 // ---- export ----------------------------------------------------------------
 fs.mkdirSync(OUT, { recursive: true });
 const tar = execFileSync('git', ['archive', '--format=tar', 'HEAD'], { cwd: REPO, maxBuffer: 512 * 1024 * 1024 });
@@ -172,6 +203,7 @@ console.log('  files kept: ' + stats.files + ', removed: ' + stats.removed);
 console.log('  strategy sections removed: ' + (KEEP_STRATEGY ? '0 (kept: --keep-strategy)' : stats.strategy));
 console.log('  emails replaced: ' + stats.emails + ', invoice refs replaced: ' + stats.invRefs +
             ', built-in defaults replaced: ' + stats.builtins);
+console.log('  names derived from backup: ' + (namesFrom ? derived : 'n/a (no --names-from)'));
 console.log('  terms file: ' + (termsPath ? terms.length + ' rule(s), ' + stats.terms + ' replacement(s)' : 'NONE (real names/amounts are NOT covered — add .sanitise-terms.local)'));
 console.log('  tests in export: ' + testResult);
 if (findings.length) {
