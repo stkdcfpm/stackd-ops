@@ -9,7 +9,7 @@
 
 ### 1.1 What happened (user-reported, live production data)
 
-The user reported their Suppliers tab had become "majorly corrupted" after importing a Suppliers CSV, and pasted the resulting table. Reading it, several rows were not real suppliers at all — they were fragments of a single other supplier's multi-line Notes/address content, each fragment split off into its own new record with a real, sequential `SUP-####` number and `-` placeholders in every other column. For example, one supplier ("Joylife Industry (Dongguan) Co.,Ltd") with a multi-line address block in its Notes field produced five extra phantom rows, one holding "Address: Room 221, 2nd Building, ...", the next "Mobile: +86 180-2829-1935", the next "Email: tammy@...", and so on — each a torn-off piece of what should have been one field's content.
+The user reported their Suppliers tab had become "majorly corrupted" after importing a Suppliers CSV, and pasted the resulting table. Reading it, several rows were not real suppliers at all — they were fragments of a single other supplier's multi-line Notes/address content, each fragment split off into its own new record with a real, sequential `SUP-####` number and `-` placeholders in every other column. For example, one supplier ("Sample Industry (Dongguan) Co.,Ltd") with a multi-line address block in its Notes field produced five extra phantom rows, one holding "Address: Room 221, 2nd Building, ...", the next "Mobile: +86 000 0000 0000", the next "Email: pat@...", and so on — each a torn-off piece of what should have been one field's content.
 
 The user asked two questions: (1) how to clean up the already-corrupted Suppliers data, and (2) whether the Google Sheets sync (Apps Script) is corrupting data on every sync and needs to be fixed.
 
