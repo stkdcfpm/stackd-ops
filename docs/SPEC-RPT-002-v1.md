@@ -60,7 +60,7 @@ For each entity sheet, add a helper column with a `COUNTIFS` formula against the
 
 Conditional formatting rule: **Home → Conditional Formatting → New Rule → Use a formula** — `=Z2>1` (referencing the helper column), fill highlight colour applied to the whole row via "Apply to" range.
 
-**What this catches:** two Contact rows with the exact same email string; two Suppliers with the exact same name string. **What this does not catch** (explicitly out of scope per REQ-RPT-002 §3): "Shandong Jinbao" vs "Shandong Jinbao Ltd" — spelling/formatting variants require either a paid fuzzy-match add-in or manual visual review (sort the sheet alphabetically by name and scan), which the runbook (§6) should mention as a supplementary manual step, not an automated one.
+**What this catches:** two Contact rows with the exact same email string; two Suppliers with the exact same name string. **What this does not catch** (explicitly out of scope per REQ-RPT-002 §3): "Shandong Sample" vs "Shandong Sample Ltd" — spelling/formatting variants require either a paid fuzzy-match add-in or manual visual review (sort the sheet alphabetically by name and scan), which the runbook (§6) should mention as a supplementary manual step, not an automated one.
 
 ## 5. Cross-Device `num` Comparison (AC-003 — inert until REQ-DATA-001 ships)
 
