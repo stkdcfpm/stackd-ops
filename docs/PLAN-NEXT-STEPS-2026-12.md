@@ -16,7 +16,7 @@ Not verified from the build sandbox: any live API call (the sandbox network bloc
 6. Zero tests on `fetchLiveRates()`.
 
 ### Proposed change
-- **Source chain:** primary = Frankfurter (ECB reference rates, `api.frankfurter.dev`); fallback = the existing currency-api package **pinned to an exact version**, not `latest`. CSP is `connect-src https:` so no CSP change is needed.
+- **Source chain:** primary = Frankfurter (ECB reference rates, `api.frankfurter.dev`); fallback = the existing currency-api package. **Correction (2026-12-13): do NOT pin it** — the package publishes a new version every day (the version is the data date), so a pin freezes the rates. It stays on `@latest`, protected by validation. CSP is `connect-src https:` so no CSP change is needed.
 - **BBD:** the Barbados dollar is pegged at 2.00 BBD per USD (since 1975). Derive `fxGBPBBD = fxGBPUSD × 2` instead of depending on any feed to list BBD. ECB data does not carry BBD.
 - **Sanity band:** reject a fetched rate that is not a finite number > 0, or that differs from the currently stored rate by more than 10% (the operator is asked to confirm in that case; never auto-applied). Apply all three rates or none — no half-updates.
 - **Provenance:** store `st_qr_src` (`{source, rateDate, fetchedAt}`) and show it in the existing FX status line ("ECB via Frankfurter, 2026-12-11"). The quote editor's existing stale-rate warning is unchanged.
