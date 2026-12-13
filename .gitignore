@@ -18,3 +18,7 @@ triage-order-request-*.csv
 
 # Eval run output (model answers on synthetic data; keep local)
 tests/evals/results/
+
+# Local-only sanitising inputs / outputs (hold real names; never commit)
+.sanitise-terms.local
+sanitised-export/
