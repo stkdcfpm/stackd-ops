@@ -3684,10 +3684,10 @@ test('processImport co branch: Created At / Last Contacted columns populate on a
 console.log('\nCSV import — multi-line quoted fields (REQ/SPEC-DATA-003)');
 
 test('parseImportCSV() — a multi-line quoted field with commas on internal lines parses as ONE row, not several (AC-1/AC-6)', function() {
-  var csv = 'Supplier Name,Country,Notes\nJoylife,China,"Address: Room 221,\n2nd Building, Dongguan City,\nGuangdong, China"\n';
+  var csv = 'Supplier Name,Country,Notes\nSample Supplier,China,"Address: Room 221,\n2nd Building, Dongguan City,\nGuangdong, China"\n';
   var parsed = ctx.parseImportCSV(csv);
   assertEqual(parsed.rows.length, 1, 'exactly one row — the reported corruption produced 5-6');
-  assertEqual(parsed.rows[0]['Supplier Name'], 'Joylife');
+  assertEqual(parsed.rows[0]['Supplier Name'], 'Sample Supplier');
   assertEqual(parsed.rows[0]['Country'], 'China');
   assert(parsed.rows[0]['Notes'].indexOf('\n') >= 0, 'Notes value retains its embedded newline(s)');
   assertEqual(parsed.rows[0]['Notes'], 'Address: Room 221,\n2nd Building, Dongguan City,\nGuangdong, China', 'Notes value preserved verbatim');
@@ -3744,16 +3744,16 @@ test('parseImportCSV() — existing numeric thousand-separator and date normaliz
 test('processImport(\'sup\', ...) — a real multi-line Notes field reproduces the reported bug and confirms the fix end-to-end (AC-1/AC-6)', function() {
   resetDB();
   var csv = 'Supplier Name,Country,Contact Person,Email,Phone/WeChat,Currency,Notes\n' +
-    '"Joylife Industry (Dongguan) Co.,Ltd","China","Tammy","tammy@joylifetissuepaper.com","+86 180-2829-1935","USD","Address: Room 221,\n2nd Building, No.350 of Taixin Road,\nWanjiang Street, Dongguan City,\nGuangdong, China"\n' +
+    '"Sample Industry (Dongguan) Co.,Ltd","China","Pat","pat@sample-industry.example","+86 000 0000 0000","USD","Address: Room 221,\n2nd Building, No.1 Example Road,\nExample Street, Dongguan City,\nGuangdong, China"\n' +
     'Acme Foods,USA,John,john@acme.example,+1 555 0100,USD,Standard supplier\n';
   ctx.processImport('sup', csv);
   assertEqual(ctx.DB.sup.length, 2, 'exactly 2 real suppliers — not 2 plus a handful of phantom fragments');
-  var joylife = ctx.DB.sup.find(function(s){ return s.name.indexOf('Joylife') === 0; });
-  assert(joylife, 'the Joylife supplier record exists');
-  assertEqual(joylife.country, 'China');
-  assertEqual(joylife.ct, 'Tammy');
-  assertEqual(joylife.email, 'tammy@joylifetissuepaper.com');
-  assert(joylife.notes.indexOf('Room 221') >= 0 && joylife.notes.indexOf('Guangdong') >= 0, 'the full multi-line address survives in notes, not torn apart');
+  var sample = ctx.DB.sup.find(function(s){ return s.name.indexOf('Sample Industry') === 0; });
+  assert(sample, 'the Sample Industry supplier record exists');
+  assertEqual(sample.country, 'China');
+  assertEqual(sample.ct, 'Pat');
+  assertEqual(sample.email, 'pat@sample-industry.example');
+  assert(sample.notes.indexOf('Room 221') >= 0 && sample.notes.indexOf('Guangdong') >= 0, 'the full multi-line address survives in notes, not torn apart');
   var acme = ctx.DB.sup.find(function(s){ return s.name === 'Acme Foods'; });
   assert(acme, 'the row following the multi-line field also parsed correctly, unaffected by it');
   assertContains(mockEl('imp-sup-result').textContent, '2 added, 0 updated');
