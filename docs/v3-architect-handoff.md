@@ -116,7 +116,7 @@ Cloud Data (REQ/SPEC-CLOUD-001 to 008) connects each entity type to one shared S
 8. **Documents.** Invoices/quotes/POs are HTML strings printed by the browser, tuned against real PDFs. Port as-is, or server-side PDF? Tied to file storage: a link field first, private Supabase Storage later, never base64 in `localStorage`.
 9. **React (or other UI framework) — and whether at all.** No React spec exists. First decide what business problem it solves; modularising the existing code may cost far less. If it proceeds, extract the section 2 business logic into pure tested modules first.
 10. **Multi-currency.** Only USD, GBP, RMB and BBD are converted. EUR, NGN and GHS fall through to 1:1 (PROC-GAP-002/003). This must be solved before the Nigeria/Ghana corridors.
-11. **Migration of FPM's own data.** One operator's data across a few devices. Low volume, but it is the proof case for tenant onboarding. **[OPERATOR TO CONFIRM]** which entities are currently migrated to Cloud Data on the live project.
+11. **Migration of FPM's own data.** About 290 records, currently not migrated to Cloud Data on the operator's main device (section 7). Trivial volume, but it is the proof case for tenant onboarding.
 12. **Hosting, budget, compliance runway.** ICO registration is required before the first external client; Terms and Privacy Policy are backlogged until before v3.0 launch. A multi-tenant service has materially higher compliance stakes than today's single-operator tool.
 
 ---
@@ -175,7 +175,7 @@ This document cannot supply these. An architect will ask for all of them.
 
   Implication: migrating FPM's own data is trivial; scope the tenant model, auth and proxy, not data volume.
 - [ ] Number of devices and users, and expected tenants in year one.
-- [ ] Which entities are Cloud-migrated on the live project today.
+- [x] Cloud-migrated entities, read from the operator's main device on 13 Dec 2026: **none of the real entities.** Only the Supplier Payments marker is set, and that table is empty (the app marks an empty entity itself on load). So FPM's roughly 290 records exist only in one browser's `localStorage` plus manual JSON backups. Markers are per device: **[OPERATOR TO CONFIRM]** no other device was used to migrate.
 - [ ] Budget range, target dates, and who makes the final decision.
 - [ ] The deliverable you want (design only, estimate, or build), and whether "no build step, single file" is a constraint or negotiable.
 - [ ] Your answers to decisions 5, 6, 7 and 10 above, or an explicit "architect to recommend".
