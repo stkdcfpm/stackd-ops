@@ -72,7 +72,7 @@ Added to the existing "On version delivery" list (`CLAUDE.md:104-114`), position
 
 ## 5. Build-gate verification procedure for REQ-DOC-001b/AC-002 (PII/sensitive-data check)
 
-Before the PR for this feature is raised, run a plain-text search of the new `docs/user-guide.md` for each of the following marker categories, and confirm zero matches outside the intentionally-fictional examples already used elsewhere in the app (`TEMPLATES` example rows, e.g. `Jinan Jinbao Equipment Co.`, `jane@example.com`):
+Before the PR for this feature is raised, run a plain-text search of the new `docs/user-guide.md` for each of the following marker categories, and confirm zero matches outside the intentionally-fictional examples already used elsewhere in the app (`TEMPLATES` example rows, e.g. `Sample Equipment Co.`, `jane@example.com`):
 
 1. Any email domain other than `example.com`/`example.org`/similar obvious placeholder domains.
 2. Any phone number pattern (`\+?\d[\d\s\-]{7,}`) not immediately recognizable as the same placeholder style already used in `TEMPLATES` examples (e.g. `+1 246 555 0100`).

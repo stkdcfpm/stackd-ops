@@ -60,7 +60,7 @@ Add conditional formatting: **Home → Conditional Formatting → New Rule → U
 **What this catches:** two Contact rows with the exact same email string; two Suppliers with the exact same name string (when both use the same match key — see caveat below).
 
 **What this does NOT catch (by design, out of scope):**
-- Spelling/formatting variants — e.g. `"Shandong Jinbao"` vs `"Shandong Jinbao Ltd"`. Catching these needs either a paid fuzzy-match add-in or manual review. **Supplementary manual step:** sort each sheet alphabetically by name and visually scan for near-neighbours, regardless of what `[MatchCount]` shows.
+- Spelling/formatting variants — e.g. `"Shandong Sample"` vs `"Shandong Sample Ltd"`. Catching these needs either a paid fuzzy-match add-in or manual review. **Supplementary manual step:** sort each sheet alphabetically by name and visually scan for near-neighbours, regardless of what `[MatchCount]` shows.
 - **Asymmetric fallback edge case:** the Suppliers/Buyers email-or-name fallback checks only one column per row. Two records with the same name — one with an email populated, one without — get counted against *different* columns (Email vs Name), so they are **not guaranteed to be flagged as a match** even though they're likely the same entity. This is a known limitation of the exact-match, single-key-per-row approach, not a formula bug. Use the same manual sort-and-scan step above to catch these.
 
 ---

@@ -5674,13 +5674,13 @@ test('handleAIAction: create_contact pre-fills contact modal fields', function()
 
 test('handleAIAction: create_supplier pre-fills supplier modal fields', function() {
   resetDB();
-  var action = { action: 'create_supplier', payload: { name: 'Jinbao Plastics', country: 'China', currency: 'CNY', contactPerson: 'Wei Chen', email: 'wei@jinbao.example.cn', phone: '+86 138 0000 1234', notes: 'PVC foam supplier' } };
+  var action = { action: 'create_supplier', payload: { name: 'Sample Plastics', country: 'China', currency: 'CNY', contactPerson: 'Wei Chen', email: 'wei@sample.example.cn', phone: '+86 138 0000 1234', notes: 'PVC foam supplier' } };
   ctx.handleAIAction(action);
-  assertEqual(mockEl('sf-n').value, 'Jinbao Plastics', 'supplier name pre-filled');
+  assertEqual(mockEl('sf-n').value, 'Sample Plastics', 'supplier name pre-filled');
   assertEqual(mockEl('sf-c').value, 'China', 'supplier country pre-filled');
   assertEqual(mockEl('sf-cur').value, 'CNY', 'supplier currency pre-filled');
   assertEqual(mockEl('sf-ct').value, 'Wei Chen', 'supplier contact person pre-filled');
-  assertEqual(mockEl('sf-e').value, 'wei@jinbao.example.cn', 'supplier email pre-filled');
+  assertEqual(mockEl('sf-e').value, 'wei@sample.example.cn', 'supplier email pre-filled');
   assertEqual(mockEl('sf-nt').value, 'PVC foam supplier', 'supplier notes pre-filled');
   assertEqual(mockEl('sf-dial').value, '+86', 'supplier phone dial code matched');
   assertEqual(mockEl('sf-p').value, '138 0000 1234', 'supplier phone number split correctly');
@@ -12791,10 +12791,10 @@ testAsync('SPEC-CLOUD-008 test-hygiene cleanup — reset _sb and every Buyer/Sup
 
 test("_aiExecTool('get_suppliers') returns only id/num/name/country/currency — no email/phone/contact", function() {
   resetDB();
-  ctx.DB.sup.push({ id: 'S1', num: 'SUP-0001', name: 'Jinbao Plastics', country: 'China', ct: 'Wei Chen', email: 'wei@jinbao.example.cn', phone: '+86 138', cur: 'CNY', notes: 'x' });
-  var result = JSON.parse(ctx._aiExecTool('get_suppliers', { name: 'Jinbao' }));
+  ctx.DB.sup.push({ id: 'S1', num: 'SUP-0001', name: 'Sample Plastics', country: 'China', ct: 'Wei Chen', email: 'wei@sample.example.cn', phone: '+86 138', cur: 'CNY', notes: 'x' });
+  var result = JSON.parse(ctx._aiExecTool('get_suppliers', { name: 'Sample' }));
   assertEqual(result.length, 1, 'one match');
-  assertEqual(result[0].id, 'S1'); assertEqual(result[0].num, 'SUP-0001'); assertEqual(result[0].name, 'Jinbao Plastics');
+  assertEqual(result[0].id, 'S1'); assertEqual(result[0].num, 'SUP-0001'); assertEqual(result[0].name, 'Sample Plastics');
   assertEqual(result[0].country, 'China'); assertEqual(result[0].currency, 'CNY');
   assertEqual(result[0].email, undefined, 'email absent'); assertEqual(result[0].phone, undefined, 'phone absent');
   assertEqual(result[0].ct, undefined, 'ct absent'); assertEqual(result[0].contactName, undefined, 'contactName absent');
@@ -19871,7 +19871,7 @@ test('INV-GAP-017 T-2: P&L report gross and net both reflect an applied credit n
   assertEqual(num(csv[3]), num(after[3]), 'CSV gross equals screen'); assertEqual(num(csv[4]), num(after[4]), 'CSV net equals screen');
 });
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.126</title>'); assertContains(html, '>v2.9.126</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.126)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.127</title>'); assertContains(html, '>v2.9.127</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.127)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });

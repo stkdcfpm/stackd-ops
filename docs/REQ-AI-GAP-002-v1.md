@@ -38,7 +38,7 @@ Favorable, by design. The two new read tools (REQ-AI-GAP-002a/b) deliberately re
 
 ## Acceptance Criteria
 
-- AC-001: `get_suppliers({name: "Jinbao"})` against a fixture containing a matching supplier returns exactly `id`/`num`/`name`/`country`/`currency` — no `contact`, `email`, or `phone` field present in the tool result.
+- AC-001: `get_suppliers({name: "Sample"})` against a fixture containing a matching supplier returns exactly `id`/`num`/`name`/`country`/`currency` — no `contact`, `email`, or `phone` field present in the tool result.
 - AC-002: `get_buyers({name: "Apex"})` returns exactly `id`/`num`/`name`/`currency` — no `contactName`, `email`, `phone`, or `creditLimit`.
 - AC-003: A `create_invoice` payload with no `buyId` but a `buyer` name matching an existing Buyer resolves correctly when the AI has called `get_buyers` in the same turn sequence (integration test simulating the tool-call → action-block flow).
 - AC-004: A `create_invoice` payload is rejected (surfaces a clarifying-question path, not a pre-filled-empty modal) when `lineItems` is missing or empty.
