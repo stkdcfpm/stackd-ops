@@ -4,6 +4,8 @@
  * customer/market strategy work. Read-only; writes nothing; prints ONLY aggregates.
  *
  *   node scripts/fpm-buyer-aggregates.js <Stackd-Backup-....json>
+ *   OR paste this whole file into the browser console while logged in to the app
+ *   (reads the live in-memory data; nothing leaves the browser, nothing is written).
  *
  * Privacy: buyers are shown as "Buyer 1..N" (ranked by revenue), never by name; no invoice
  * numbers, supplier names or contact data are printed. The repo is PUBLIC: keep the backup
@@ -18,11 +20,12 @@
  *    cost basis are counted as "no cost" and EXCLUDED from margin (reported as coverage).
  *  - excluded: demo records, credit notes / goodwill credits, Cancelled and Draft invoices.
  */
+(function () {
 'use strict';
-const fs = require('fs');
-const f = process.argv[2];
-if (!f) { console.error('usage: node scripts/fpm-buyer-aggregates.js <backup.json>'); process.exit(1); }
-const snap = JSON.parse(fs.readFileSync(f, 'utf8'));
+var snap;
+if (typeof process !== 'undefined' && process.argv && process.argv[2]) snap = JSON.parse(require('fs').readFileSync(process.argv[2], 'utf8'));
+else if (typeof DB !== 'undefined') snap = { inv: DB.inv, li: DB.li, buy: DB.buy }; // pasted into the app's browser console
+else { console.error('usage: node scripts/fpm-buyer-aggregates.js <backup.json>  (or paste into the app console)'); return; }
 const inv = snap.inv || [], li = snap.li || [], buy = snap.buy || [];
 const liById = {}; li.forEach(x => { liById[x.id] = x; });
 const isCN = i => i.type === 'credit_note' || i.type === 'goodwill_credit' || (!i.type && /^CN/i.test(i.num || ''));
@@ -97,3 +100,4 @@ curs.forEach(cur => {
 const dests = {}; rows.forEach(r => { const d = (r.dest || 'unknown').trim() || 'unknown'; dests[d] = (dests[d] || 0) + 1; });
 console.log('\nDestinations (invoice count): ' + Object.keys(dests).map(d => d + ' ' + dests[d]).join(', '));
 console.log('Buyer records in backup: ' + buy.length + ' (incl. the Ad-Hoc placeholder)');
+})();
