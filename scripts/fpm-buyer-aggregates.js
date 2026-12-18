@@ -38,7 +38,7 @@ const catOf = l => { const c = liById[l.lid]; return (c && (c.cat || c.category 
 const rows = [];
 keep.forEach(i => {
   let rev = 0, cost = 0, costedRev = 0, lines = 0, noCost = 0;
-  const byCat = {};
+  const byCat = {}, byDesc = {};
   (i.lineItems || []).forEach(l => {
     const lr = (+l.qty || 0) * (+l.up || 0);
     if (!lr) return;
@@ -47,15 +47,18 @@ keep.forEach(i => {
     byCat[cat] = byCat[cat] || { rev: 0, cost: 0, costedRev: 0 };
     byCat[cat].rev += lr;
     const unit = +l.unitCost > 0 ? +l.unitCost : (liById[l.lid] && +liById[l.lid].cost > 0 ? +liById[l.lid].cost : 0);
+    const dk = String(l.desc || '(no description)').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 40);
+    byDesc[dk] = byDesc[dk] || { rev: 0, cost: 0, costedRev: 0, qty: 0 };
+    byDesc[dk].rev += lr; byDesc[dk].qty += (+l.qty || 0);
     if (l.lineType === 'pass-through' || l.lineType === 'charge') { noCost++; return; }
     if (unit > 0) {
       const lc = (+l.qty || 0) * unit;
-      cost += lc; costedRev += lr; byCat[cat].cost += lc; byCat[cat].costedRev += lr;
+      cost += lc; costedRev += lr; byCat[cat].cost += lc; byCat[cat].costedRev += lr; byDesc[dk].cost += lc; byDesc[dk].costedRev += lr;
     } else noCost++;
   });
   if (!rev) return;
   rows.push({ buyer: i.buyerId || ('name:' + (i.buyer || i.cust || '?')), cur: (i.cur || 'USD').toUpperCase(),
-    date: i.date || '', rev, cost, costedRev, lines, noCost, byCat, dest: i.dest || i.destination || '' });
+    date: i.date || '', rev, cost, costedRev, lines, noCost, byCat, dest: i.pod || i.dest || i.destination || '', coo: i.coo || '', byDesc: byDesc });
 });
 
 console.log('Invoices analysed: ' + rows.length + ' (of ' + inv.length + ' records; demo/credit/cancelled/draft excluded)');
@@ -97,7 +100,16 @@ curs.forEach(cur => {
     console.log('  ' + c + ': ' + pct(cats[c].rev, rev) + ' of revenue, margin ' + pct(cats[c].costedRev - cats[c].cost, cats[c].costedRev)));
 });
 
+const descs = {};
+rows.forEach(r => Object.keys(r.byDesc).forEach(d => {
+  const x = descs[d] = descs[d] || { rev: 0, cost: 0, costedRev: 0, qty: 0 };
+  const y = r.byDesc[d]; x.rev += y.rev; x.cost += y.cost; x.costedRev += y.costedRev; x.qty += y.qty;
+}));
+const totRev = rows.reduce((s, r) => s + r.rev, 0);
+console.log('\nBy line description (top 15; REVIEW before pasting — descriptions are free text):');
+Object.keys(descs).sort((a, b) => descs[b].rev - descs[a].rev).slice(0, 15).forEach(d =>
+  console.log('  "' + d + '": ' + pct(descs[d].rev, totRev) + ' of revenue, qty ' + descs[d].qty + ', margin ' + pct(descs[d].costedRev - descs[d].cost, descs[d].costedRev)));
 const dests = {}; rows.forEach(r => { const d = (r.dest || 'unknown').trim() || 'unknown'; dests[d] = (dests[d] || 0) + 1; });
-console.log('\nDestinations (invoice count): ' + Object.keys(dests).map(d => d + ' ' + dests[d]).join(', '));
+console.log('\nDestinations (invoice count, from Port of Discharge): ' + Object.keys(dests).map(d => d + ' ' + dests[d]).join(', '));
 console.log('Buyer records in backup: ' + buy.length + ' (incl. the Ad-Hoc placeholder)');
 })();
