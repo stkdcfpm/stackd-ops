@@ -1167,3 +1167,8 @@ Untouched lines on an already Sent/Accepted quote are grandfathered at save (ope
 The badge Justify path for `m < 0` writes only `belowCostReason` (it must not change `mkpSrc`, `markup` or `passThrough`); `below_cost_set` logs only when `mkpSrc === 'belowcost'`, so no event is written for that action.
 
 **`QTE-GAP-009` partly superseded (v2.9.128):** the zero-margin check now also runs when saving as Sent/Accepted and requires a typed reason, not a tick. **`SEC-GAP-028` gains one more instance:** the badge's `qlJustify('{rid}')` handler interpolates `rid` unescaped like the other quote-line handlers.
+
+## QTE-GAP-022 — `lowMarginReason` is free text with no erasure path *(Open, v2.9.128, security-gate)*
+Same accepted risk class as `belowCostReason` (`SEC-GAP-022`): the reason persists in the quote's Cloud Data `lines` jsonb and, as `low_margin_justified`, in the local event log. The Justify dialog and `AI_SYSTEM_PROMPT` say not to enter personal data; nothing screens for it. The event log keeps the reason after the line is edited or the quote is deleted (existing `below_cost_set` behaviour); the only removal today is clearing all events. Same retention class as `CON-GAP-001`.
+
+**`SEC-GAP-028` instance count:** the Justify button's `qlJustify('{rid}')` handler and `qg-{rid}` element id also interpolate `rid` unescaped (fix all quote-line sites together). **Hardening done:** `qteGuardBadgeHtml` now escapes the floor in its title attribute.
