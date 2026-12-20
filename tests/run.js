@@ -15705,7 +15705,7 @@ test('SPEC-QTE-005 T-10a-e: price basis, terms (only from AS.quoteTerms), no tru
 });
 test('SPEC-QTE-005 T-11a-d: Settings fields persist through saveCfg and rCfg; a cut is visible; no default terms', () => {
   qcFx(); ['c-name','c-tag','c-addr','c-email','c-phone','c-web','c-bank','c-terms'].forEach(k => { mockEl(k).value = 'v-' + k; });
-  mockEl('c-pbasis').value = 'My price basis'; mockEl('c-qterms').value = 'My terms'; ctx.saveCfg();
+  mockEl('c-minmargin').value = '10'; mockEl('c-pbasis').value = 'My price basis'; mockEl('c-qterms').value = 'My terms'; ctx.saveCfg();
   assertEqual(ctx.AS.priceBasis, 'My price basis'); assertEqual(ctx.AS.quoteTerms, 'My terms'); assertEqual(ctx.AS.name, 'v-c-name', 'the eight existing fields still persist');
   mockEl('c-pbasis').value = ''; mockEl('c-qterms').value = ''; ctx.rCfg(); assertEqual(mockEl('c-pbasis').value, 'My price basis'); assertEqual(mockEl('c-qterms').value, 'My terms');
   mockEl('c-pbasis').value = 'p\nq'.repeat(200); mockEl('c-qterms').value = 'q'.repeat(7000); const restore = qcCaptureToast(); try { ctx.saveCfg(); } finally { restore(); }
