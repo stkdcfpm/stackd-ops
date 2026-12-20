@@ -16278,7 +16278,7 @@ function qteGuardBadgeHtml(g, rid) {
   var minTxt = g.minMarkup == null ? 'more than 0%' : g.minMarkup.toFixed(2) + '%';
   if (g.nojustify) return '<span style="color:#b00020;">Enter a valid markup</span>';
   var head = g.markup < 0 ? 'Below cost' : (g.flag === 'nolanded' || g.flag === 'noprice') ? 'n/a (no cost or price)' : 'Low ' + pct;
-  return '<span style="color:#b00020;" title="Minimum markup ' + san(minTxt) + ' at a ' + g.floor + '% floor">' + head + ' (min markup ' + san(minTxt) + ')</span> <button class="btn btn-g" style="font-size:.42rem;padding:1px 5px;" onclick="qlJustify(\'' + rid + '\').catch(function(){})">Justify&hellip;</button>';
+  return '<span style="color:#b00020;" title="Minimum markup ' + san(minTxt) + ' at a ' + g.floor + '% floor">' + head + ' (min markup ' + san(minTxt) + ')</span> <button class="btn btn-g" style="font-size:.42rem;padding:1px 5px;" onmousedown="event.preventDefault()" onclick="qlJustify(\'' + rid + '\').catch(function(){})">Justify&hellip;</button>';   // mousedown preventDefault: otherwise the Mkp input blurs, onchange re-renders the grid and the click lands on a detached button
 }
 function qteGuardRefresh() {
   if (!cQL.length) return;
