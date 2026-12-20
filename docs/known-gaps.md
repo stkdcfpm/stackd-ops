@@ -1150,3 +1150,20 @@ No key, a rejected request (4xx/5xx), a network failure and an unparseable reply
 
 ## SEC-GAP-031 — Import-template example rows carried a real supplier's contact details *(Fixed v2.9.127, current tree only; history and related items open)*
 **Found:** while following up `SEC-GAP-030`: a name the operator confirmed as a real supplier appeared in `TEMPLATES` in `index.html` (the CSV templates operators download from the Import Data tab), with a contact name, an e-mail, a phone number and a real-looking invoice/PO number and amounts. **Fixed (v2.9.127):** all five template example rows now use fictional values; the supplier name was also replaced in test fixtures, specs, `STACKD_CONTEXT.md` and the help copy in `triage.html`. No logic changed. **Not fixed, disclosed:** (1) the original values remain in git history (same class as `SEC-GAP-020`/`029`/`030`; the purge decision is the operator's); (2) `STACKD_CONTEXT.md` ("Key contacts") still lists eight real supplier company names with products and some commercial terms in a publicly served file; (3) `index.html` contains a hard-coded data-repair table keyed by real invoice numbers with real-looking stored figures (`calc_*`), and the `AI_SYSTEM_PROMPT` quotes one invoice's stored figures: functional, so not edited here; (4) `triage.html`/docs may still name other real suppliers the operator has not confirmed. **Detection:** `scripts/make-sanitised-export.js --names-from <backup>` plus the residual scan.
+
+## QTE-GAP-017 — A typed low-margin reason is a speed bump, not an approval *(Open, v2.9.128, `REQ-QTE-010`)*
+Nothing stops a meaningless 10-character reason. Per-user permission and approval is `REQ-RBAC-001` (v3.0).
+
+## QTE-GAP-018 — No margin gate at Purchase Order conversion *(Open, v2.9.128)*
+The v1 soft confirm at `qteToPoConvert()` was dropped from `REQ-QTE-010` (about 22 tests call it synchronously under a harness whose default `confirm` is "cancel"). A quote accepted before this version, or imported, can still convert with an unjustified line.
+
+## QTE-GAP-019 — The margin floor is global *(Open, v2.9.128)*
+One `AS.minMarginPct` for every supplier, product and buyer.
+
+## QTE-GAP-020 — Legacy Sent/Accepted quotes are only checked at customer-document generation *(Open, v2.9.128)*
+Untouched lines on an already Sent/Accepted quote are grandfathered at save (operator decision 2026-12-20). A Sheets pull changing `status`, a backup restore and an older cached copy of the app can also bring in an unjustified Sent/Accepted quote.
+
+## QTE-GAP-021 — Justifying a legacy below-cost line logs no event *(Open, v2.9.128)*
+The badge Justify path for `m < 0` writes only `belowCostReason` (it must not change `mkpSrc`, `markup` or `passThrough`); `below_cost_set` logs only when `mkpSrc === 'belowcost'`, so no event is written for that action.
+
+**`QTE-GAP-009` partly superseded (v2.9.128):** the zero-margin check now also runs when saving as Sent/Accepted and requires a typed reason, not a tick. **`SEC-GAP-028` gains one more instance:** the badge's `qlJustify('{rid}')` handler interpolates `rid` unescaped like the other quote-line handlers.
