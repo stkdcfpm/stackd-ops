@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23B8283A'/><text x='16' y='23' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='21'>S</text></svg>">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
-<title>Stackd Ops v2.9.128</title>
+<title>Stackd Ops v2.9.129</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Rajdhani:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <!-- SPEC-CLOUD-001: vendored @supabase/supabase-js UMD client (per DASH-GAP-001 precedent) — same-origin static file, version-pinned, no auto-update. Only used for Suppliers/Buyers when Cloud Data is configured in Settings. -->
 <script src="vendor/supabase-js-v2.min.js"></script>
@@ -223,7 +223,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 </div>
 
 <div id="app-shell" style="display:none;">
-<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.128</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
+<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.129</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
 <!-- ONBOARDING BANNER -->
 <div id="onboarding-bar" style="display:none;background:var(--ink);border-left:3px solid var(--gold);padding:14px 18px;margin-bottom:14px;position:relative;">
   <button onclick="dismissOnboarding()" style="position:absolute;top:8px;right:10px;background:none;border:none;color:var(--m);font-size:.7rem;cursor:pointer;line-height:1;" title="Skip">&#10005;</button>
@@ -322,6 +322,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
     <button class="btn btn-g" onclick="openVATReturn()">&#128196; VAT Return</button>
     <button class="btn btn-g" onclick="openAgingReport()" style="font-size:.52rem;">Aging</button>
     <button class="btn btn-g" onclick="openPLReport()" style="font-size:.52rem;">P&amp;L</button>
+    <button class="btn btn-g" onclick="openItemMargin()" style="font-size:.52rem;" title="Margin and markup by line item">Item margin</button>
     <button class="btn btn-g" onclick="openStatement()" title="Buyer Statement">&#128196; Statement</button>
   </div>
   <div class="tw" style="overflow-x:auto;"><table class="tbl"><thead><tr><th>Invoice #</th><th>Buyer</th><th>Dest.</th><th>Date</th><th>Status</th><th class="num">Total</th><th class="num">COGS</th><th class="num">Gross Profit</th><th class="num">Net Profit</th><th class="num">Margin</th><th class="num">Tax%</th><th class="num">Dep. Rec.</th><th class="num">Balance Due</th><th></th></tr></thead><tbody id="inv-tb"></tbody></table></div>
@@ -1062,6 +1063,29 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
     </div>
   </div>
 </div>
+<div class="ov" id="ov-imr" onclick="if(event.target===this)closeM('ov-imr')">
+  <div class="modal" style="max-width:1100px;">
+    <div class="mh"><h2>Item margin &amp; markup</h2><button class="mx" onclick="closeM('ov-imr')">&#215;</button></div>
+    <div class="mb" style="max-height:600px;overflow-y:auto;">
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px;">
+        <div><label style="font-size:.52rem;color:var(--m);">From</label><br><input type="date" id="imr-from" onchange="renderItemMargin()" style="font-size:.58rem;"></div>
+        <div><label style="font-size:.52rem;color:var(--m);">To</label><br><input type="date" id="imr-to" onchange="renderItemMargin()" style="font-size:.58rem;"></div>
+        <div><label style="font-size:.52rem;color:var(--m);">Buyer</label><br><select id="imr-buyer" onchange="renderItemMargin()" style="font-size:.58rem;max-width:150px;"><option value="">All buyers</option></select></div>
+        <div id="imr-cur-wrap" style="display:none;"><label style="font-size:.52rem;color:var(--m);">Currency</label><br><select id="imr-cur" onchange="renderItemMargin()" style="font-size:.58rem;"></select></div>
+        <div><label style="font-size:.52rem;color:var(--m);">Supplier</label><br><select id="imr-sup" onchange="renderItemMargin()" style="font-size:.58rem;max-width:150px;"><option value="">All suppliers</option></select></div>
+        <div><label style="font-size:.52rem;color:var(--m);">Search</label><br><input type="text" id="imr-q" oninput="renderItemMargin()" placeholder="description, SKU, LI number" style="font-size:.58rem;width:170px;"></div>
+      </div>
+      <div style="margin-bottom:6px;"><span style="font-size:.52rem;color:var(--m);">Invoice status:</span> <label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="imr-st-sent" checked onchange="renderItemMargin()"> Sent</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="imr-st-pp" checked onchange="renderItemMargin()"> Partially Paid</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="imr-st-paid" checked onchange="renderItemMargin()"> Paid</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="imr-st-pro" onchange="renderItemMargin()"> Pro-forma</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="imr-st-draft" onchange="renderItemMargin()"> Draft</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="imr-st-other" onchange="renderItemMargin()"> other / blank</label></div>
+      <div style="margin-bottom:10px;"><span style="font-size:.52rem;color:var(--m);">Show only:</span> <label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="imr-below" onchange="renderItemMargin()"> below margin floor</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="imr-nocost" onchange="renderItemMargin()"> no usable cost / cost mismatch</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="imr-notcat" onchange="renderItemMargin()"> not in catalogue</label></div>
+      <div id="imr-body"></div>
+      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-s" onclick="exportItemMarginItems()" style="font-size:.52rem;">&#8659; Export items CSV</button>
+        <button class="btn btn-s" onclick="exportItemMarginLines()" style="font-size:.52rem;">&#8659; Export lines CSV</button>
+        <button class="btn btn-g" onclick="closeM('ov-imr')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- ACCOUNTING EXPORT MODAL -->
 <div class="ov" id="ov-acct-exp" onclick="if(event.target===this)closeM('ov-acct-exp')">
@@ -1394,8 +1418,19 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 
       <div style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.128</span>
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.129</span>
           <span style="font-size:.5rem;color:var(--m);">Current release</span>
+        </div>
+        <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
+          <li>New: <strong>Item margin &amp; markup report</strong> (<code>REQ/SPEC-RPT-004</code>). Invoices tab &rarr; <strong>Item margin</strong>. Margin and markup per line item across your invoices: weighted margin (on selling price, ex tax), markup, min/max line margin, a flag when an item is below your margin floor, and a &ldquo;catalogue cost changed since invoicing&rdquo; marker. Default invoices are Sent, Partially Paid and Paid (Draft and Pro-forma are tick-boxes; Cancelled is never shown). Cost is the live catalogue cost, as the P&amp;L uses.</li>
+          <li>New: lines with <strong>no usable cost</strong> or a <strong>cost in a different currency</strong> are never counted as 100% margin; they are excluded, flagged on their item and listed. A reconciliation block ties the report back to the invoice totals and shows where it differs from the P&amp;L. Read-only: nothing is stored or changed. Two CSV exports (item rows; line level with buyer names).</li>
+        </ul>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.128</span>
+          <span style="font-size:.5rem;color:var(--m);">&nbsp;</span>
         </div>
         <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
           <li>New: <strong>quote margin guard</strong> (<code>REQ/SPEC-QTE-010</code>). Settings has a new <strong>Minimum quote margin %</strong> (default 10, margin on selling price). Every quote line shows a live margin badge; a line below the minimum (or at zero or negative margin, or with no cost) needs a typed reason via <strong>Justify&hellip;</strong> or the Pass-through tick before the quote can be saved as Sent or Accepted or its customer document generated. A reason is tied to the markup it justified. Unchanged lines on an already Sent or Accepted quote are not re-checked on save. The old no-margin and below-cost tick-boxes on the customer document are replaced by this. A whole-quote margin figure sits beside the Markup tile. No price changes.</li>
@@ -11221,6 +11256,371 @@ function exportPLCSV() {
   a.click();
 }
 
+// ── ITEM MARGIN & MARKUP REPORT (REQ/SPEC-RPT-004) ──────────────
+// Read-only. Reads inv.lineItems[]; writes nothing; no schema change. Margin is on SELLING price, ex tax, product lines only.
+var _imrOpen = {};            // UI state (not DB): expanded row keys
+var _imrSortKey = 'rev';
+var _imrSortDir = 'desc';
+var IMR_STATUSES = ['Sent', 'Partially Paid', 'Paid', 'Pro-forma', 'Draft'];   // Cancelled is never offered
+var IMR_ST_IDS = { 'Sent':'imr-st-sent', 'Partially Paid':'imr-st-pp', 'Paid':'imr-st-paid', 'Pro-forma':'imr-st-pro', 'Draft':'imr-st-draft', 'other':'imr-st-other' };
+
+function rptCurNorm(x) { var c = String(x || 'USD').trim().toUpperCase(); if (!c) c = 'USD'; return c === 'CNY' ? 'RMB' : c; }
+
+// cInv()'s invoice-level cost gate, over every line of every lineType.
+function rptItemGate(inv) {
+  var lis = inv.lineItems || [];
+  var lid = lis.some(function(li){ return li.lid && DB.li.find(function(x){ return x.id === li.lid; }); });
+  var exp = lis.some(function(li){ return li.unitCost !== undefined; });
+  return !!(lid || exp);
+}
+
+// Classify ONE line (REQ-RPT4-011, first match wins). Pure. rawRev/rawCost keep non-finite values for the invoice-level
+// exemption test; rev/cost are what every accumulator uses (non-finite replaced by 0).
+function rptItemLineModel(inv, li, gate) {
+  var q = +li.qty || 0, u = +li.up || 0;
+  var rec = li.lid ? DB.li.find(function(x){ return x.id === li.lid; }) : null;
+  var cu = rec ? (+rec.cost || 0) : (gate ? (+li.unitCost || 0) : 0);
+  var out = { bucket:'', sub:'', rawRev:q*u, rawCost:q*cu, rev:q*u, cost:q*cu, qty:q, up:u, cu:cu, rec:rec || null,
+              costOnInv: (li.unitCost !== undefined ? (+li.unitCost || 0) : null) };
+  var lt = li.lineType;
+  if (lt === 'pass-through') out.bucket = 'pass';
+  else if (lt === 'charge') out.bucket = 'charge';
+  else if (lt && lt !== 'product') out.bucket = 'other';
+  else if (!isFinite(q) || !isFinite(u)) out.bucket = 'unreadable';
+  else if (q <= 0) out.bucket = 'returns';
+  else if (!(isFinite(cu) && cu > 0)) { out.bucket = 'nocost'; out.sub = rec ? 'c' : 'a'; }
+  else if (rec && rptCurNorm(rec.cur) !== rptCurNorm(inv.cur)) out.bucket = 'curmismatch';
+  else out.bucket = 'product';
+  if (!isFinite(out.rev)) out.rev = 0;
+  if (!isFinite(out.cost)) out.cost = 0;
+  return out;
+}
+
+function rptItemKey(li, m) {
+  if (m.rec) return 'L:' + m.rec.id;
+  var d = String(li.desc || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  return 'D:' + d + '|' + String(li.supId || '');
+}
+function rptMarginPct(rev, cost) { return rev > 0 ? (rev - cost) / rev * 100 : null; }
+function rptMarkupPct(rev, cost) { return cost > 0 ? (rev - cost) / cost * 100 : null; }
+function rptBelowFloor(m) { return m !== null && m !== undefined && isFinite(m) && m < qteMinMargin() - 1e-5; }
+function rptPct(v) { return (v === null || v === undefined || !isFinite(v)) ? 'n/a' : (+v).toFixed(1) + '%'; }
+
+// Invoice-level selection. opts = {from,to,statuses:{Sent:1,..., other:0},buyer}
+function rptItemInvoices(opts) {
+  opts = opts || {};
+  var st = opts.statuses || {};
+  var res = { invs:[], noItems:{ n:0, grand:0 }, excl:{ unreadableDate:0, noReadableDate:0 }, otherBlankHidden:0, statusCounts:{} };
+  var rangeSet = !!(opts.from || opts.to);
+  (DB.inv || []).forEach(function(inv) {
+    if (inv.type === 'credit_note' || inv.type === 'goodwill_credit' || isCN(inv.num)) return;
+    if (inv.status === 'Cancelled') return;
+    var readable = /^\d{4}-\d{2}-\d{2}$/.test(String(inv.date || '').slice(0, 10));
+    if (!readable) { if (rangeSet) { res.excl.unreadableDate++; return; } res.excl.noReadableDate++; }
+    else if (!invInDateRange(inv, opts.from, opts.to)) return;
+    if (opts.buyer && inv.buyer !== opts.buyer) return;
+    var sk = IMR_STATUSES.indexOf(inv.status) > -1 ? inv.status : 'other';
+    res.statusCounts[sk] = (res.statusCounts[sk] || 0) + 1;
+    if (!st[sk]) { if (sk === 'other') res.otherBlankHidden++; return; }
+    if (!(inv.lineItems && inv.lineItems.length)) { res.noItems.n++; var g = cInv(inv).grand; res.noItems.grand += isFinite(g) ? g : 0; return; }
+    res.invs.push(inv);
+  });
+  return res;
+}
+
+// Whole-report model for ONE currency. Never sums across currencies.
+function rptItemRows(invs, opts) {
+  opts = opts || {};
+  var counts = {};
+  invs.forEach(function(inv){ var c = rptCurNorm(inv.cur); counts[c] = (counts[c] || 0) + 1; });
+  var currencies = Object.keys(counts).sort(function(a, b){ return (counts[b] - counts[a]) || (a < b ? -1 : a > b ? 1 : 0); })
+    .map(function(c){ return { cur:c, count:counts[c] }; });
+  var cur = (opts.cur && counts[opts.cur]) ? opts.cur : (currencies.length ? currencies[0].cur : 'USD');
+  var rowMap = {}, rowOrder = [];
+  var summary = { product:{ rev:0, cost:0, n:0 }, nocost:{ n:0, rev:0, subA:0, subC:0 }, curmismatch:{ n:0, rev:0 }, pass:{ n:0, rev:0, cost:0 },
+                  charge:{ n:0, rev:0, cost:0 }, other:{ n:0, rev:0, cost:0 }, returns:{ n:0, rev:0, cost:0 }, unreadable:{ n:0 } };
+  var recon = { revTie:{ sumBuckets:0, sumLiT:0, diff:0, ok:true }, costTie:{ sumBuckets:0, sumCogs:0, diff:0, ok:true },
+                lists:{ storedTotal:[], unreadable:[], nonFinite:[], gateStoredCost:[], plDiffers:[], untied:[] }, creditNotes:0, invoiceCount:0 };
+  invs.forEach(function(inv) {
+    if (rptCurNorm(inv.cur) !== cur) return;
+    recon.invoiceCount++;
+    var gate = rptItemGate(inv), c = cInv(inv);
+    var ms = (inv.lineItems || []).map(function(li){ return { li:li, m:rptItemLineModel(inv, li, gate) }; });
+    var rawRev = 0, rawCost = 0, hasUnread = false, sumRev = 0, sumCost = 0;
+    ms.forEach(function(x) {
+      rawRev += x.m.rawRev; rawCost += x.m.rawCost; sumRev += x.m.rev; sumCost += x.m.cost;
+      if (x.m.bucket === 'unreadable') hasUnread = true;
+    });
+    var exempt = hasUnread || !isFinite(rawRev) || !isFinite(c.liT) || !isFinite(rawCost) || !isFinite(c.cogs);
+    ms.forEach(function(x) {
+      var m = x.m, li = x.li, b = m.bucket;
+      if (b === 'pass' || b === 'charge' || b === 'other' || b === 'returns') { summary[b].n++; summary[b].rev += m.rev; summary[b].cost += m.cost; return; }
+      if (b === 'unreadable') { summary.unreadable.n++; return; }
+      var key = rptItemKey(li, m);
+      var row = rowMap[key];
+      if (!row) {
+        row = rowMap[key] = { key:key, rec:m.rec, notInCat:!m.rec, supId:(m.rec && m.rec.supId) || li.supId || '', sku:(m.rec && m.rec.sku) || li.sku || '',
+          num:(m.rec && m.rec.num) || '', label:m.rec ? (((m.rec.num || '') + ' ' + (m.rec.desc || '')).trim()) : (String(li.desc || '').trim() || '(no description)'),
+          qty:0, invIds:{}, rev:0, cost:0, lines:0, minLine:null, maxLine:null, belowCount:0, costChanged:false,
+          noCostLines:0, noCostRev:0, noCostSubA:0, noCostSubC:0, mismatchLines:0, mismatchRev:0, excluded:[], lineDetail:[], coiQ:0, coiSum:0 };
+        rowOrder.push(key);
+      }
+      var lm = rptMarginPct(m.rev, m.cost);
+      var det = { inv:inv.num || '', date:inv.date || '', buyer:inv.buyer || '', status:inv.status || '', bucket:b, sub:m.sub, qty:m.qty, up:m.up, cu:m.cu,
+                  costOnInv:m.costOnInv, rev:m.rev, cost:m.cost, margin:(b === 'product' ? lm : null), markup:(b === 'product' ? rptMarkupPct(m.rev, m.cost) : null),
+                  desc:String(li.desc || ''), sku:String(li.sku || ''), supId:li.supId || '', cur:cur };
+      row.lineDetail.push(det);
+      if (b === 'product') {
+        row.qty += m.qty; row.rev += m.rev; row.cost += m.cost; row.lines++;
+        row.invIds[inv.id || inv.num] = 1;
+        if (m.rev > 0 && lm !== null) {
+          if (row.minLine === null || lm < row.minLine) row.minLine = lm;
+          if (row.maxLine === null || lm > row.maxLine) row.maxLine = lm;
+          if (rptBelowFloor(lm)) row.belowCount++;
+        }
+        if (m.rec && m.costOnInv !== null && isFinite(m.costOnInv) && Math.abs(m.costOnInv - m.cu) > 0.005) row.costChanged = true;
+        if (m.costOnInv !== null && isFinite(m.costOnInv)) { row.coiQ += m.qty; row.coiSum += m.qty * m.costOnInv; }
+        summary.product.rev += m.rev; summary.product.cost += m.cost; summary.product.n++;
+      } else if (b === 'nocost') {
+        row.noCostLines++; row.noCostRev += m.rev; if (m.sub === 'a') row.noCostSubA++; else row.noCostSubC++;
+        row.excluded.push(det);
+        summary.nocost.n++; summary.nocost.rev += m.rev; if (m.sub === 'a') summary.nocost.subA++; else summary.nocost.subC++;
+      } else {
+        row.mismatchLines++; row.mismatchRev += m.rev; row.excluded.push(det);
+        summary.curmismatch.n++; summary.curmismatch.rev += m.rev;
+      }
+    });
+    if (exempt) { (hasUnread ? recon.lists.unreadable : recon.lists.nonFinite).push(inv.num || ''); return; }
+    var tx = +inv.taxRate || 0;
+    var chgs = (+inv.lf || 0) + (+inv.ins || 0) + (+inv.leg || 0) + (+inv.isp || 0) + (+inv.oth || 0);
+    var gLive = rawRev + rawRev * tx + chgs;
+    var fallback = (gLive === 0 || rawRev === 0) && +inv.calc_grandTotal > 0;
+    if (fallback) recon.lists.storedTotal.push(inv.num || '');
+    else {
+      recon.revTie.sumBuckets += sumRev; recon.revTie.sumLiT += c.liT;
+      if (!(Math.abs(sumRev - c.liT) < 0.005)) recon.lists.untied.push(inv.num || '');
+    }
+    if (!gate && inv.calc_cogs && +inv.calc_cogs > 0) recon.lists.gateStoredCost.push(inv.num || '');
+    else { recon.costTie.sumBuckets += sumCost; recon.costTie.sumCogs += c.cogs; }
+    var pl = plInvCogs(inv);
+    if (Math.abs(pl - sumCost) > 0.005) recon.lists.plDiffers.push({ num:inv.num || '', plCogs:pl, reportCost:sumCost, diff:pl - sumCost });
+  });
+  recon.revTie.diff = recon.revTie.sumBuckets - recon.revTie.sumLiT; recon.revTie.ok = Math.abs(recon.revTie.diff) < 0.005;
+  recon.costTie.diff = recon.costTie.sumBuckets - recon.costTie.sumCogs; recon.costTie.ok = Math.abs(recon.costTie.diff) < 0.005;
+  invs.forEach(function(inv){ if (rptCurNorm(inv.cur) === cur) { var a = invCnProfitAdj(inv); if (isFinite(a)) recon.creditNotes += a; } });
+  var rows = rowOrder.map(function(k) {
+    var r = rowMap[k];
+    r.invCount = Object.keys(r.invIds).length;
+    r.gp = r.rev - r.cost;
+    r.margin = rptMarginPct(r.rev, r.cost);
+    r.markup = rptMarkupPct(r.rev, r.cost);
+    r.belowFloor = rptBelowFloor(r.margin);
+    r.costOnInvAvg = r.coiQ > 0 ? r.coiSum / r.coiQ : null;
+    r.searchText = (r.label + ' ' + r.sku + ' ' + r.num + ' ' + r.lineDetail.map(function(d){ return d.desc + ' ' + d.sku; }).join(' ')).toLowerCase();
+    return r;
+  });
+  return { cur:cur, currencies:currencies, rows:rows, summary:summary, recon:recon };
+}
+
+function rptItemFilterRows(rows, o) {
+  o = o || {};
+  var q = String(o.q || '').trim().toLowerCase();
+  return rows.filter(function(r) {
+    if (o.sup && r.supId !== o.sup) return false;
+    if (q && r.searchText.indexOf(q) === -1) return false;
+    if (o.below && !(r.belowFloor || r.belowCount > 0)) return false;
+    if (o.nocost && !(r.noCostLines + r.mismatchLines > 0)) return false;
+    if (o.notcat && !r.notInCat) return false;
+    return true;
+  });
+}
+
+function rptItemSortVal(r, k) { return k === 'label' ? String(r.label || '').toLowerCase() : (isFinite(r[k]) ? r[k] : null); }
+function rptItemSort(rows, key, dir) {
+  var mul = dir === 'asc' ? 1 : -1;
+  return rows.slice().sort(function(a, b) {
+    var va = rptItemSortVal(a, key), vb = rptItemSortVal(b, key), c = 0;
+    if (va === null && vb !== null) c = -1;
+    else if (vb === null && va !== null) c = 1;
+    else if (va !== null && vb !== null) c = va < vb ? -1 : va > vb ? 1 : 0;
+    if (c !== 0) return c * mul;
+    var la = String(a.label || '').toLowerCase(), lb = String(b.label || '').toLowerCase();
+    return la < lb ? -1 : la > lb ? 1 : 0;
+  });
+}
+
+function rptItemReadOpts() {
+  function chk(id) { var e = G(id); return !!(e && e.checked); }
+  var st = {};
+  Object.keys(IMR_ST_IDS).forEach(function(k){ st[k] = chk(IMR_ST_IDS[k]); });
+  function val(id) { var e = G(id); return e ? String(e.value || '') : ''; }
+  return { from:val('imr-from'), to:val('imr-to'), statuses:st, buyer:val('imr-buyer'), cur:val('imr-cur'),
+           sup:val('imr-sup'), q:val('imr-q'), below:chk('imr-below'), nocost:chk('imr-nocost'), notcat:chk('imr-notcat') };
+}
+function rptItemBuild(o) {
+  o = o || rptItemReadOpts();
+  var sel = rptItemInvoices(o);
+  var model = rptItemRows(sel.invs, o);
+  var rows = rptItemSort(rptItemFilterRows(model.rows, o), _imrSortKey, _imrSortDir);
+  var t = { qty:0, rev:0, cost:0 };
+  rows.forEach(function(r){ t.qty += r.qty; t.rev += r.rev; t.cost += r.cost; });
+  t.gp = t.rev - t.cost; t.margin = rptMarginPct(t.rev, t.cost); t.markup = rptMarkupPct(t.rev, t.cost);
+  return { opts:o, sel:sel, model:model, rows:rows, totals:t };
+}
+
+function openItemMargin() {
+  var yr = new Date().getFullYear();
+  var f = G('imr-from'), t = G('imr-to');
+  if (f && !f.value) f.value = yr + '-01-01';
+  if (t && !t.value) t.value = yr + '-12-31';
+  _imrOpen = {}; _imrSortKey = 'rev'; _imrSortDir = 'desc';
+  renderItemMargin();
+  G('ov-imr').classList.add('on');
+}
+
+function imrFillSelect(id, values, labelFn, allLabel) {
+  var el = G(id); if (!el) return;
+  var cur = el.value;
+  el.innerHTML = '<option value="">' + san(allLabel) + '</option>' + values.map(function(v){ return '<option value="' + san(v) + '">' + san(labelFn ? labelFn(v) : v) + '</option>'; }).join('');
+  el.value = values.indexOf(cur) > -1 ? cur : '';
+}
+
+function renderItemMargin() {
+  var o0 = rptItemReadOpts();
+  var b = rptItemBuild(o0);
+  var m = b.model, cur = m.cur;
+  // selects (rebuilt from data, selection kept when still valid)
+  var buyers = []; (DB.inv || []).forEach(function(i){ if (i.buyer && buyers.indexOf(i.buyer) === -1) buyers.push(i.buyer); }); buyers.sort();
+  imrFillSelect('imr-buyer', buyers, null, 'All buyers');
+  var sups = []; m.rows.forEach(function(r){ if (r.supId && sups.indexOf(r.supId) === -1) sups.push(r.supId); });
+  imrFillSelect('imr-sup', sups, function(id){ return gsn(id); }, 'All suppliers');
+  var curEl = G('imr-cur');
+  if (curEl) {
+    curEl.innerHTML = m.currencies.map(function(c){ return '<option value="' + san(c.cur) + '">' + san(c.cur) + ' (' + c.count + ')</option>'; }).join('');
+    curEl.value = cur;
+    var wrap = G('imr-cur-wrap'); if (wrap) wrap.style.display = m.currencies.length > 1 ? '' : 'none';
+  }
+  var floor = qteMinMargin();
+  var h = '';
+  // banners
+  if (m.currencies.length > 1) {
+    h += rptCurWarnBox('This DB has invoices in ' + m.currencies.length + ' currencies (' + m.currencies.map(function(c){ return c.cur + ': ' + c.count; }).join(', ') + '). Figures below are ' + cur + ' only; currencies are never added together or converted.');
+  }
+  if (b.sel.excl.unreadableDate) h += rptCurWarnBox(b.sel.excl.unreadableDate + ' invoice(s) have no readable date and are excluded while a date range is set.');
+  if (b.sel.excl.noReadableDate) h += rptCurWarnBox(b.sel.excl.noReadableDate + ' invoice(s) have no readable date (counted, not filtered by date).');
+  if (b.sel.otherBlankHidden) h += rptCurWarnBox(b.sel.otherBlankHidden + ' invoice(s) with another or blank status are not shown (tick "other / blank" to include them).');
+  if (b.sel.noItems.n) h += rptCurWarnBox(b.sel.noItems.n + ' invoice(s) are not itemised (revenue ' + fn(b.sel.noItems.grand, 2) + ') and are not in this report.');
+  var nc = m.summary.nocost;
+  if (nc.n) h += rptCurWarnBox(nc.n + ' product line(s) with revenue ' + fn(nc.rev, 2) + ' ' + cur + ' have no usable cost (' + nc.subA + ' not linked and no unit cost; ' + nc.subC + ' linked to a catalogue item whose cost is zero or invalid). They are excluded from every margin figure below and flagged per item. Fix the cost, then re-run.');
+  if (m.summary.curmismatch.n) h += rptCurWarnBox(m.summary.curmismatch.n + ' product line(s) are costed from a catalogue item in a different currency than the invoice and are excluded from margin.');
+  if (!m.rows.length && !b.sel.invs.length) {
+    var demo = (DB.inv || []).some(acctIsDemo);
+    h += '<div style="font-size:.6rem;color:var(--m);margin:10px 0;">No invoices match the filters.' + (demo ? ' The status filter excludes Pro-forma by default, and demo data is Pro-forma: tick Pro-forma to see it.' : '') + '</div>';
+  }
+  // table
+  var anyRowFilter = !!(o0.sup || o0.q || o0.below || o0.nocost || o0.notcat);
+  function th(k, label, num) { return '<th data-sort="' + k + '" style="cursor:pointer;text-align:' + (num ? 'right' : 'left') + ';padding:4px 6px;">' + san(label) + (_imrSortKey === k ? (_imrSortDir === 'asc' ? ' &#9650;' : ' &#9660;') : '') + '</th>'; }
+  h += '<table style="width:100%;font-size:.56rem;border-collapse:collapse;"><thead onclick="rptItemClick(event)"><tr>' +
+    th('label', 'Item') + th('qty', 'Qty', 1) + th('lines', 'Lines', 1) + th('invCount', 'Inv.', 1) + th('rev', 'Revenue ' + cur, 1) + th('cost', 'Cost', 1) + th('gp', 'Gross profit', 1) +
+    th('margin', 'Margin %', 1) + th('markup', 'Markup %', 1) + th('minLine', 'Min line %', 1) + th('maxLine', 'Max line %', 1) + '<th style="padding:4px 6px;">Flags</th></tr></thead><tbody onclick="rptItemClick(event)">';
+  b.rows.forEach(function(r) {
+    var flags = [];
+    if (r.belowFloor) flags.push('below ' + floor + '% floor');
+    else if (r.belowCount) flags.push(r.belowCount + ' line(s) below floor');
+    if (r.costChanged) flags.push('catalogue cost changed since invoicing');
+    if (r.noCostLines) flags.push(r.noCostLines + ' line(s) no usable cost (' + r.noCostSubA + ' not linked / ' + r.noCostSubC + ' bad catalogue cost)');
+    if (r.mismatchLines) flags.push(r.mismatchLines + ' line(s) cost-currency mismatch');
+    if (r.notInCat) flags.push('not in catalogue');
+    var open = !!_imrOpen[r.key];
+    var bad = r.belowFloor || r.noCostLines || r.mismatchLines;
+    h += '<tr data-k="' + san(r.key) + '" style="cursor:pointer;border-top:1px solid var(--bd,#ddd);' + (bad ? 'background:#FEF3C7;' : '') + '">' +
+      '<td style="padding:4px 6px;">' + (open ? '&#9662; ' : '&#9656; ') + san(r.label) + '</td>' +
+      '<td style="text-align:right;padding:4px 6px;">' + fn(r.qty, 2) + '</td><td style="text-align:right;padding:4px 6px;">' + r.lines + '</td><td style="text-align:right;padding:4px 6px;">' + r.invCount + '</td>' +
+      '<td style="text-align:right;padding:4px 6px;">' + (r.lines ? fn(r.rev, 2) : 'n/a') + '</td><td style="text-align:right;padding:4px 6px;">' + (r.lines ? fn(r.cost, 2) : 'n/a') + '</td><td style="text-align:right;padding:4px 6px;">' + (r.lines ? fn(r.gp, 2) : 'n/a') + '</td>' +
+      '<td style="text-align:right;padding:4px 6px;">' + rptPct(r.margin) + '</td><td style="text-align:right;padding:4px 6px;">' + rptPct(r.markup) + '</td><td style="text-align:right;padding:4px 6px;">' + rptPct(r.minLine) + '</td><td style="text-align:right;padding:4px 6px;">' + rptPct(r.maxLine) + '</td>' +
+      '<td style="padding:4px 6px;color:#92400E;">' + san(flags.join('; ')) + '</td></tr>';
+    if (open) {
+      h += '<tr><td colspan="12" style="padding:6px 14px;background:#fafafa;">' + (r.rec && (function(sp){ return sp.cat.length || sp.ord.length; })(liHistSplit(r.rec)) ? '<a href="#" data-hist="' + san(r.rec.id) + '">Cost &amp; margin history</a> &middot; ' : '') +
+        '<span style="color:var(--m);">Cost on invoice (avg): ' + (r.costOnInvAvg === null ? 'n/a' : fn(r.costOnInvAvg, 2)) + '</span>' +
+        '<table style="width:100%;font-size:.52rem;margin-top:4px;border-collapse:collapse;"><tr><th style="text-align:left">Invoice</th><th style="text-align:left">Date</th><th style="text-align:left">Buyer</th><th style="text-align:left">Status</th><th style="text-align:left">Line</th><th style="text-align:right">Qty</th><th style="text-align:right">Sell</th><th style="text-align:right">Cost used</th><th style="text-align:right">Cost on inv.</th><th style="text-align:right">Margin</th><th style="text-align:right">Markup</th></tr>' +
+        r.lineDetail.map(function(d) {
+          var tag = d.bucket === 'product' ? 'product' : d.bucket === 'nocost' ? ('no usable cost (' + (d.sub === 'a' ? 'not linked' : 'bad catalogue cost') + ')') : 'cost-currency mismatch';
+          return '<tr><td>' + san(d.inv) + '</td><td>' + san(d.date) + '</td><td>' + san(d.buyer) + '</td><td>' + san(d.status) + '</td><td>' + san(tag) + '</td><td style="text-align:right">' + fn(d.qty, 2) + '</td><td style="text-align:right">' + fn(d.up, 4) + '</td><td style="text-align:right">' + fn(d.cu, 4) + '</td><td style="text-align:right">' + (d.costOnInv === null ? 'n/a' : fn(d.costOnInv, 4)) + '</td><td style="text-align:right">' + rptPct(d.margin) + '</td><td style="text-align:right">' + rptPct(d.markup) + '</td></tr>';
+        }).join('') + '</table></td></tr>';
+    }
+  });
+  var tt = b.totals;
+  h += '</tbody><tfoot><tr style="border-top:2px solid var(--bd,#999);font-weight:700;"><td style="padding:4px 6px;">Product lines (with cost basis)' + (anyRowFilter ? ' (filtered)' : '') + '</td><td style="text-align:right;padding:4px 6px;">' + fn(tt.qty, 2) + '</td><td></td><td></td><td style="text-align:right;padding:4px 6px;">' + fn(tt.rev, 2) + '</td><td style="text-align:right;padding:4px 6px;">' + fn(tt.cost, 2) + '</td><td style="text-align:right;padding:4px 6px;">' + fn(tt.gp, 2) + '</td><td style="text-align:right;padding:4px 6px;">' + rptPct(tt.margin) + '</td><td style="text-align:right;padding:4px 6px;">' + rptPct(tt.markup) + '</td><td></td><td></td><td></td></tr></tfoot></table>';
+  // other buckets
+  var s = m.summary;
+  h += '<div style="margin-top:14px;font-size:.56rem;"><strong>Not part of item margin</strong> (' + san(cur) + '): ' +
+    'no usable cost ' + s.nocost.n + ' line(s), revenue ' + fn(s.nocost.rev, 2) + '; cost-currency mismatch ' + s.curmismatch.n + ' line(s), revenue ' + fn(s.curmismatch.rev, 2) + '; ' +
+    'pass-through ' + s.pass.n + ' line(s), revenue ' + fn(s.pass.rev, 2) + ', cost ' + fn(s.pass.cost, 2) + '; charges ' + s.charge.n + ' line(s), revenue ' + fn(s.charge.rev, 2) + ', cost ' + fn(s.charge.cost, 2) + '; ' +
+    'other line types ' + s.other.n + ' line(s), revenue ' + fn(s.other.rev, 2) + ', cost ' + fn(s.other.cost, 2) + '; returns / zero quantity ' + s.returns.n + ' line(s), revenue ' + fn(s.returns.rev, 2) + ', cost ' + fn(s.returns.cost, 2) + '; unreadable ' + s.unreadable.n + ' line(s) (shown as 0).</div>';
+  // reconciliation
+  var rc = m.recon, L = rc.lists;
+  function lst(arr) { return arr.length ? arr.map(function(x){ return san(typeof x === 'string' ? x : x.num); }).join(', ') : 'none'; }
+  h += '<div style="margin-top:12px;font-size:.56rem;border-top:1px solid var(--bd,#ddd);padding-top:8px;"><strong>Reconciliation</strong> over non-exempt invoices (covers the invoices selected above, not the row filters)<br>' +
+    'Revenue: all buckets ' + fn(rc.revTie.sumBuckets, 2) + ' vs invoice line total ' + fn(rc.revTie.sumLiT, 2) + ' &mdash; ' + (rc.revTie.ok && !L.untied.length ? 'ties' : '<strong style="color:#B91C1C;">does not tie</strong>' + (L.untied.length ? ': ' + lst(L.untied) : '')) + '<br>' +
+    'Cost: all buckets ' + fn(rc.costTie.sumBuckets, 2) + ' vs invoice cost of goods ' + fn(rc.costTie.sumCogs, 2) + ' &mdash; ' + (rc.costTie.ok ? 'ties' : '<strong style="color:#B91C1C;">does not tie</strong>') + '<br>' +
+    'Exempt, stored invoice total used: ' + lst(L.storedTotal) + '<br>' +
+    'Exempt, unreadable quantity or price (shown as 0): ' + lst(L.unreadable) + '<br>' +
+    'Exempt, non-finite figure: ' + lst(L.nonFinite) + '<br>' +
+    'Exempt from cost tie (no cost basis, stored cost of goods used by the invoice): ' + lst(L.gateStoredCost) + '<br>' +
+    'P&amp;L cost differs from this report: ' + (L.plDiffers.length ? L.plDiffers.map(function(x){ return san(x.num) + ' (P&L ' + fn(x.plCogs, 2) + ' vs report ' + fn(x.reportCost, 2) + ')'; }).join('; ') : 'none') + '<br>' +
+    'Applied credit notes (profit effect, ex tax), not allocated to items: ' + fn(rc.creditNotes, 2) + '</div>';
+  h += '<div style="margin-top:12px;font-size:.52rem;color:var(--m);line-height:1.5;">' +
+    'How to read this: margin is on selling price, ex tax (margin = (revenue &minus; cost) &divide; revenue; markup = profit &divide; cost). Only product lines with a usable cost are in the figures; ' +
+    'lines with no usable cost are excluded and flagged, never counted at 100%. Cost is the live catalogue cost (so it can differ from the cost saved on the invoice, flagged as changed); a linked line with no cost, or an unlinked line with no unit cost, has no usable cost. ' +
+    'Invoice-level charges, tax and credit notes are not allocated to items. The status filter decides which invoices count (default Sent, Partially Paid, Paid; Cancelled is never shown). ' +
+    'This is invoiced margin, not cash received (not cash). Returns are not netted against item margin (returns not netted).</div>';
+  var body = G('imr-body'); if (body) body.innerHTML = h;
+  return b;
+}
+
+function rptItemToggle(key) { if (_imrOpen[key]) delete _imrOpen[key]; else _imrOpen[key] = true; renderItemMargin(); }
+function rptItemSortBy(k) {
+  if (_imrSortKey === k) _imrSortDir = _imrSortDir === 'asc' ? 'desc' : 'asc';
+  else { _imrSortKey = k; _imrSortDir = k === 'label' ? 'asc' : 'desc'; }
+  renderItemMargin();
+}
+function rptItemClick(ev) {
+  var t = ev && ev.target; if (!t || !t.closest) return;
+  var th = t.closest('th[data-sort]'); if (th) { rptItemSortBy(th.getAttribute('data-sort')); return; }
+  var a = t.closest('a[data-hist]'); if (a) { if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); openLIHist(a.getAttribute('data-hist')); return; }
+  var tr = t.closest('tr[data-k]'); if (tr) rptItemToggle(tr.getAttribute('data-k'));
+}
+
+function imrFilterRows(o) {
+  var st = Object.keys(o.statuses).filter(function(k){ return o.statuses[k]; }).join(' | ');
+  return [['Filter', 'From', o.from], ['Filter', 'To', o.to], ['Filter', 'Statuses', st], ['Filter', 'Buyer', o.buyer], ['Filter', 'Currency', o.cur], ['Filter', 'Search', o.q],
+          ['Filter', 'Supplier', o.sup], ['Filter', 'Below floor only', o.below ? 'yes' : 'no'], ['Filter', 'No usable cost only', o.nocost ? 'yes' : 'no'], ['Filter', 'Not in catalogue only', o.notcat ? 'yes' : 'no'], []];
+}
+function imrNum(v, d) { return (v === null || v === undefined || !isFinite(v)) ? '' : (+v).toFixed(d == null ? 2 : d); }
+function exportItemMarginItems() {
+  var b = rptItemBuild(), cur = b.model.cur;
+  var rows = imrFilterRows(b.opts);
+  rows.push(['Item', 'SKU', 'Supplier', 'In catalogue', 'Qty', 'Lines', 'Invoices', 'Currency', 'Revenue', 'Cost', 'Gross profit', 'Margin %', 'Markup %', 'Min line %', 'Max line %', 'Below floor', 'Cost changed since invoicing', 'Lines with no usable cost', 'Lines with cost-currency mismatch', 'Excluded revenue (no usable cost + mismatch)']);
+  b.rows.forEach(function(r) {
+    rows.push([r.label, r.sku, r.supId ? gsn(r.supId) : '', r.notInCat ? 'no' : 'yes', imrNum(r.qty), r.lines, r.invCount, cur, r.lines ? imrNum(r.rev) : '', r.lines ? imrNum(r.cost) : '', r.lines ? imrNum(r.gp) : '',
+      imrNum(r.margin), imrNum(r.markup), imrNum(r.minLine), imrNum(r.maxLine), (r.belowFloor || r.belowCount) ? 'yes' : 'no', r.costChanged ? 'yes' : 'no', r.noCostLines, r.mismatchLines, imrNum(r.noCostRev + r.mismatchRev)]);
+  });
+  dlText('item-margin-items-' + today() + '.csv', '\uFEFF' + rows.map(csvRow).join('\n'), 'text/csv');
+}
+function exportItemMarginLines() {
+  var b = rptItemBuild(), cur = b.model.cur;
+  var rows = imrFilterRows(b.opts);
+  rows.push(['Invoice', 'Date', 'Buyer', 'Status', 'Item', 'SKU', 'Supplier', 'Bucket', 'Sub-reason', 'Qty', 'Unit price', 'Unit cost used', 'Unit cost on invoice', 'Revenue', 'Cost', 'Line margin %', 'Line markup %', 'Currency']);
+  b.rows.forEach(function(r) {
+    r.lineDetail.forEach(function(d) {
+      rows.push([d.inv, d.date, d.buyer, d.status, r.label, d.sku || r.sku, d.supId ? gsn(d.supId) : (r.supId ? gsn(r.supId) : ''), d.bucket, d.sub, imrNum(d.qty), imrNum(d.up, 4), imrNum(d.cu, 4), d.costOnInv === null ? '' : imrNum(d.costOnInv, 4),
+        imrNum(d.rev), imrNum(d.cost), imrNum(d.margin), imrNum(d.markup), cur]);
+    });
+  });
+  dlText('item-margin-lines-' + today() + '.csv', '\uFEFF' + rows.map(csvRow).join('\n'), 'text/csv');
+  toast('Line-level export contains buyer names (personal data for sole traders); keep it out of the repository');
+}
+
 // ── BUYERS ──────────────────────────────────────────────────────
 function seedAdHocBuyer() {
   if (!DB.buy) DB.buy = [];
@@ -13720,7 +14120,7 @@ function prevCNDoc(inv) {
 // ── SETTINGS ──────────────────────────────────────────────────
 // ── AI ASSISTANT ───────────────────────────────────────────────
 var AI_SYSTEM_PROMPT = [
-  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.128).',
+  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.129).',
   'You have access to tools that can query the user\'s live portal data (invoices, invoice lines, payments, purchase orders, KPIs, suppliers, buyers, line items, quotes, shipments, order requests). Use them whenever a question is about specific records, balances, or figures — do not guess or say the data is unavailable. Call the appropriate tool, then answer based on the result.',
   'Answer questions about how to use the portal concisely and practically. Refer to tabs, buttons, and fields by their exact names. If something is not covered below, say so clearly.',
   '',
@@ -13765,6 +14165,7 @@ var AI_SYSTEM_PROMPT = [
   'Overhead charges (Origin Charges, Dest Charges, FPM Admin — v2.9.68, REQ/SPEC-QTE-002): three fixed dollar amounts added to every quote\'s total, unmarked-up (added at cost, never scaled by margin). Global defaults are set in Settings → Rates & FX; each quote can override any of the three individually — three optional fields on the quote form (blank = inherit the current global default, any typed number including 0 = override just this quote). An overridden quote is unaffected by later changes to the global default for that specific field; an un-overridden quote keeps tracking the global default live. Setting a field to 0 removes that charge from just that one quote.',
   'Insurance Rate % override (v2.9.89, REQ/SPEC-QTE-003): insurance (default 0.5% of cost+freight per line, set in Settings → Rates & FX) is editable per quote AND per line, the same two-tier cascade as Margin %. The quote form has an "Insurance % Override" field (blank = inherit the global default). Each line in the editor grid also has its own "Ins %" field (blank = inherit the quote-level value, which itself may be inheriting the global default) — a line-level value always wins over the quote-level value. The editor grid and the PDF preview both show the computed Insurance $ amount as its own column/row, separate from Landed, so it is never a silent, unexplained jump between Cost and Landed. Since v2.9.108 a NEW quote starts with the Insurance % Override at 0, so a new quote adds no insurance unless a rate is entered; existing quotes are unchanged, and clearing the field means use the global rate.',
   'Quote margin guard (v2.9.128, REQ/SPEC-QTE-010): Settings has a Minimum quote margin % (default 10; margin on selling price, so a 10 percent floor needs at least 11.12 percent markup on landed cost; 0 means only zero and negative margins are flagged). Every quote line shows a live badge in its Markup cell and the totals show a whole-quote margin (information only). A line is flagged when it is not Pass-through and its margin is below the floor, zero or negative, or it has no landed cost or price. A flagged line is justified by clicking Justify on the line and typing a reason of 10 to 200 characters (do not enter personal data; it is stored with the quote and in the activity log), tied to the markup it justified, so changing the markup or the quote-level Markup % needs a fresh reason. A line priced below cost is justified only by the existing below-cost reason, never by the low-margin reason, and Pass-through does not exempt a below-cost line. The guard blocks saving a quote as Sent or Accepted (new quotes, Draft to Sent or Accepted, new or changed lines; untouched lines on an already Sent or Accepted quote are not rechecked) and blocks generating the customer document; Draft, Declined and Expired saves are never blocked. This replaces the old tick-box acknowledgement for no margin and below cost on the customer document. It is a speed bump, not an approval: nothing stops a meaningless reason, and it does not gate converting to a Purchase Order. It changes no price.',
+  'Item margin report (v2.9.129, REQ/SPEC-RPT-004): Invoices tab, Item margin button next to P&L. Read-only report of margin and markup per line item from invoice line items. Margin is on selling price, ex tax: (revenue minus cost) divided by revenue; markup is profit divided by cost. Only product lines with a usable cost are in the figures. Default invoices are Sent, Partially Paid and Paid; Draft, Pro-forma and other or blank status are tick-boxes; Cancelled and credit notes are never included. Cost is the live catalogue cost, the same rule as the P&L (so it can differ from the cost saved on the invoice, flagged as catalogue cost changed). A line with no catalogue link and no unit cost, or linked to a catalogue item with zero cost, has no usable cost and is excluded and flagged, never shown as 100 percent margin. A catalogue cost in a different currency to the invoice is excluded as a cost-currency mismatch. Pass-through, charge, other-type and returned or zero-quantity lines are shown separately and never netted. Rows are per currency and never converted or added together. Items not in the catalogue are grouped by description and supplier. Invoice-level charges, tax and credit notes are not allocated to items. A reconciliation block ties revenue and cost back to the invoice totals and lists where the P&L cost differs. It writes nothing and sends nothing; there is no AI tool for it. Two CSV exports (items; lines with buyer names).',
   'Quote pricing safety net (v2.9.108, REQ/SPEC-QTE-007): the customer quote dialog warns about lines with no margin or priced below cost; from v2.9.128 the acknowledgement tick-boxes are replaced by the margin guard (a line under the minimum margin blocks document generation until it has a typed justification or is marked Pass-through). It never changes a price and applies to every quote including old ones. Each quote line has a Pass-through checkbox in its Markup cell, for a cost passed on at cost such as customs or fees: ticking it sets the line markup to 0 and exempts a line at 0 or positive margin from the margin guard (a below-cost line is never exempt); unticking a line linked under v2.9.109 re-derives its markup from the catalogue snapshot (or leaves it blank, and saving asks for a value), while a plain line goes back to inheriting the quote-level markup. Pass-through lines are never queued as catalogue promotion candidates and the flag never prints on the customer document (the internal costing sheet shows it). A blank quote-level Markup % is now an error when saving, so enter 0 if none is intended. If asked why a quote shows prices equal to supplier cost, check the quote-level Markup %, any per-line Markup overrides, and the freight treatment; the AI create_quote action and RFQ-derived lines have no catalogue margin and use the quote-level markup.',
   'FX conversion: sell price shown in both USD and GBP using the configured GBP/USD rate.',
   'Quote line price versioning: each quote line retains its price history. Click the clock icon on a quote line to view previous versions. A new version is created on save only when cost, duty %, insurance % or markup % has changed.',
@@ -13975,7 +14376,7 @@ var AI_SYSTEM_PROMPT = [
   'Dashboard Net Profit is invoiced margin: grand total minus sales tax minus product cost (and separately billed charges), summed over every non-cancelled invoice whatever its status, converted at current rates. It does NOT deduct real freight, duty, overhead or credit notes. For invoices with line items it is always calculated live; stored calc_ values are used only for invoices with no lines.',
   'Applied credit notes (status CN Applied) linked to an invoice reduce that invoice gross profit, net profit and margin by the credit amount excluding tax; draft or issued credit notes do not. Revenue and the invoice total are not changed.',
   'Invoice re-save (v2.9.125): editing and saving an existing invoice keeps every field the invoice form does not own (notes, demo flag, created-at, deposit-recovery date, FPM-funded flag, source quote, shipment link, paid-at, imported or custom fields); fields on the form take the form value. Stored calc_* profit snapshots are NOT carried forward on a save that has line items (INV-GAP-013 part 1 is still open), so a re-save is still not a safe way to correct reported profit.',
-  '## Tools and data (v2.9.128)',
+  '## Tools and data (v2.9.129)',
   'The portal tabs, in the top navigation bar, are: Dashboard, Contacts, Orders, Suppliers, Line Items, Buyers, Quotes, Purchase Orders, Invoices, Shipments, Import Data, Settings. The Invoices tab toolbar has Accounting Export, VAT Return, Aging, P&L and Export CSV.',
   'The create_* names (create_invoice, create_po, create_quote, create_shipment, create_contact, create_supplier, create_buyer, create_line_item, create_credit_note) and update_order_line are NOT tools. Never call them. They are action keys you write inside an action block in your reply, as described under ACTION BLOCKS. To raise an invoice: call get_buyers for the buyer id, then write the action block in your reply (AI-GAP-028, v2.9.116). Never tell the user you cannot raise or create a record when it is one of those supported actions. An action block is only a PROPOSAL: nothing exists until the user clicks its button and confirms. So never write that a record has been created, added, raised or saved, and never write that you are creating it now. Say instead that here is the draft for their review and nothing is saved until they confirm (AI-GAP-029, v2.9.117).',
   'Tools (read only): get_invoices (invoices, balances, profit), get_invoice_lines (the lines of an invoice, or of every invoice linked to a shipment via shipment_ref), get_payments, get_kpis, get_pos, get_suppliers, get_buyers (names and ids only), get_line_items (catalogue with cost, price, margin), get_quotes (live total vs saved total), get_shipments (ports, dates, linked invoices, documents checklist), get_order_requests (orders and their lines, with the ids needed for update_order_line).',

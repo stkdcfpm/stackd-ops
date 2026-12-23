@@ -174,6 +174,19 @@ Invoices track what a buyer owes you, including a Pro-forma status distinct from
 
 **Buyer approval.** While an invoice is at Pro-forma status, use **Mark Buyer Approved** to record that the buyer confirmed approval — by email, WhatsApp, WeChat, phone/verbal, or another method — along with who confirmed it and an optional note. This does not change the invoice's status; it's a record of authorization. Editing any line item afterward (price, quantity, or adding/removing a line) automatically clears the approval, so you're never invoicing off stale-approved numbers — editing an unrelated header field (Incoterm, payment terms, etc.) does not. Once approved, **Progress to Invoicing** becomes available: it logs that you're proceeding, and optionally lets you record which Quote this invoice corresponds to, purely for your own audit trail — it doesn't require or enforce any particular process, and it never changes the invoice's status either.
 
+## Item margin & markup report (v2.9.129)
+
+Invoices tab → **Item margin**. How each line item is doing against cost, from your invoice line items. Read-only: nothing is stored or changed.
+
+- **What it shows.** One row per catalogue item (and per un-catalogued item, grouped by description and supplier): quantity, revenue, cost, gross profit, weighted **margin %** (profit ÷ selling price), **markup %** (profit ÷ cost), the lowest and highest single-line margin, and flags: below your margin floor (Settings → Minimum quote margin %), "catalogue cost changed since invoicing", "not in catalogue". Click a row to see its invoice lines and a link to the item's cost and margin history.
+- **Which invoices.** Default is Sent, Partially Paid and Paid, for the current year. Draft, Pro-forma and "other / blank status" are tick-boxes; Cancelled invoices and credit notes are never included. Buyer and currency selectors, a supplier filter, a search box and "below floor / no usable cost / not in catalogue" filters narrow the rows (these never change the reconciliation).
+- **Cost rule.** Cost is the live catalogue cost, the same rule the P&L uses, so correcting a catalogue cost restates earlier invoices. The cost saved on the invoice is shown alongside and flagged when it differs.
+- **No usable cost.** A product line with no catalogue link and no unit cost, or linked to a catalogue item whose cost is zero, is **excluded** from every margin figure, flagged on its item and counted in the banner. It is never shown as 100% margin. Expect this number to be large on first run: it is a real data-quality finding, not a defect. A catalogue cost in a different currency from the invoice is excluded the same way.
+- **Not part of item margin.** Pass-through lines, charges, other line types and returned or zero-quantity lines are shown as separate totals, not netted against item margin. Invoice-level charges, tax and credit notes are not allocated to items.
+- **Currencies.** Rows are per currency and never converted or added; a selector appears when more than one currency is present.
+- **Reconciliation.** Revenue and cost are tied back to the invoice totals; invoices that cannot tie (stored totals, unreadable quantities) are listed, and a row lists invoices whose P&L cost differs from this report.
+- **Exports.** *Export items CSV* and *Export lines CSV* (the second contains **buyer names**; keep it out of the repository). Files are named `item-margin-items-<date>.csv` / `item-margin-lines-<date>.csv`.
+
 ## P&L report (v2.9.110)
 
 Invoices tab → **P&L**. Revenue, COGS, Gross Profit, Net Profit and Margin % by Buyer, Month or Quarter, with a date range and a CSV export.

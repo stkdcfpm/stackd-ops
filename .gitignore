@@ -13,6 +13,7 @@ Stackd-*.json
 VAT-*.csv
 aging-report-*.csv
 pl-report-*.csv
+item-margin-*.csv
 stackd-load-summary-*.txt
 triage-order-request-*.csv
 
