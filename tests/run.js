@@ -7541,7 +7541,7 @@ test('RPT-004 T-RECON2: a non-finite figure on a non-product line exempts the in
   ['charge', 'pass-through', 'other'].forEach((lt, i) => {
     ctx.DB.inv = [imInv({ num: 'X' + i, lineItems: [imLine(), imLine({ lineType: lt, up: Infinity, qty: 1, unitCost: 1 })] })];
     const m = imB().model; assertEqual(m.recon.lists.nonFinite.join(), 'X' + i, lt); assertEqual(m.recon.lists.untied.length, 0, lt); assert(m.rows.length === 1, 'finite line still in rows');
-    JSON.parse(JSON.stringify(m)); const j = JSON.stringify(m); assert(j.indexOf('null') === -1 || true); [m.summary.charge, m.summary.pass, m.summary.other].forEach(x => assert(isFinite(x.rev) && isFinite(x.cost), lt + ' summary finite'));
+    [m.summary.charge, m.summary.pass, m.summary.other].forEach(x => assert(isFinite(x.rev) && isFinite(x.cost), lt + ' summary finite'));
     assert(isFinite(m.recon.revTie.sumBuckets) && isFinite(m.recon.revTie.sumLiT), 'tie sums finite');
   });
   ctx.DB.inv = [imInv({ num: 'UN', lineItems: [imLine(), imLine({ qty: 1, up: Infinity })] })];
@@ -7619,8 +7619,23 @@ test('RPT-004 T-XSS: every interpolated string is escaped; named handlers work; 
   const body = mockEl('imr-body').innerHTML; assertNotContains(body, '<img src=x'); assertContains(body, '&lt;img'); assertNotContains(body, 'data-hist=', 'no history, so no dead link'); ctx.DB.li[0].priceHistory = [{ date: '2026-01-01', cost: 5, price: 9 }]; ctx.renderItemMargin(); assertContains(mockEl('imr-body').innerHTML, 'data-hist="li1"'); assertNotContains(body, "openLIHist('");
   ctx.rptItemClick({ target: { closest: s => s === 'tr[data-k]' ? { getAttribute: () => key } : null } }); assert(!ctx._imrOpen[key], 'delegate toggles via rptItemToggle');
   ctx.rptItemClick({ target: { closest: s => s === 'th[data-sort]' ? { getAttribute: () => 'cost' } : null } }); assertEqual(ctx._imrSortKey, 'cost');
-  const ds = imB().rows[0].lineDetail[0]; assert(ds.inv === bad);
-  const csv = imDl(() => ctx.exportItemMarginLines()).text; assertContains(csv, "'");
+  imFx(); ctx.DB.li = [imLi({ desc: bad })]; ctx.DB.inv = [imInv({ num: bad, buyer: bad, lineItems: [imLine({ desc: bad })] })]; const ds = imB().rows[0].lineDetail[0]; assert(ds.inv === bad);
+  // reconciliation lists, plDiffers row and the data-k attribute (spec-gate: both survived san() removal)
+  ctx.DB.inv = [imInv({ num: bad + 'S', calc_grandTotal: 100, calc_liTotal: 100, lineItems: [imLine({ up: 0 })] }), imInv({ num: bad + 'N', lineItems: [imLine(), imLine({ lineType: 'charge', up: Infinity, qty: 1, unitCost: 1 })] }),
+    imInv({ num: bad + 'P', calc_cogs: '20', lineItems: [imLine({ qty: 10, up: 10 })] })];
+  mockEl('imr-buyer').value = ''; ctx.renderItemMargin(); const rb = mockEl('imr-body').innerHTML;
+  assertNotContains(rb, '<img src=x'); assertContains(rb, '&lt;img'); assert((rb.match(/&lt;img src=x/g) || []).length >= 3, 'hostile invoice numbers reached the stored-total, non-finite and P&L-differs lists');
+  assertContains(rb, 'data-k="L:li1"'); ctx.DB.li = []; ctx.DB.inv = [imInv({ num: 'DK', lineItems: [imLine({ lid: '', unitCost: 3, desc: bad })] })]; ctx.renderItemMargin();
+  const kb = mockEl('imr-body').innerHTML; assertNotContains(kb, 'data-k="D:"\''); assert(/data-k="D:[^"]*&quot;/.test(kb), 'the quote in the key is escaped, the attribute stays intact');
+  ctx.DB.li = [imLi({ priceHistory: [{ date: '2026-01-01', cost: 5, price: 9 }] })]; ctx.DB.inv = [imInv({ num: 'H', lineItems: [imLine()] })]; ctx.renderItemMargin(); ctx._imrOpen = { 'L:li1': true }; ctx.renderItemMargin();
+  assertNotContains(mockEl('imr-body').innerHTML, "openLIHist('"); let prevented = 0, stopped = 0; const o = ctx.openLIHist; ctx.openLIHist = id => { ctx._histCalled = id; };
+  try { ctx.rptItemClick({ preventDefault() { prevented++; }, stopPropagation() { stopped++; }, target: { closest: s => s === 'a[data-hist]' ? { getAttribute: () => 'li1' } : null } }); } finally { ctx.openLIHist = o; }
+  assertEqual(ctx._histCalled, 'li1'); assertEqual(prevented, 1); assertEqual(stopped, 1);
+  ctx.DB.li = [imLi({ id: 'x"><img src=y>', priceHistory: [{ date: '2026-01-01', cost: 5, price: 9 }] })]; ctx.DB.inv = [imInv({ num: 'H2', lineItems: [imLine({ lid: 'x"><img src=y>' })] })]; ctx._imrOpen = { 'L:x"><img src=y>': true }; ctx.renderItemMargin();
+  assertNotContains(mockEl('imr-body').innerHTML, '<img src=y'); assertContains(mockEl('imr-body').innerHTML, 'data-hist="x&quot;&gt;&lt;img src=y&gt;"');
+  mockEl('imr-buyer').value = '';
+  ctx.DB.li = [imLi({ desc: bad })]; ctx.DB.inv = [imInv({ num: bad, buyer: bad, lineItems: [imLine({ desc: bad })] })];
+  const csv = imDl(() => ctx.exportItemMarginLines()).text; assertContains(csv, "'"); assertContains(csv, '""');   // hostile text is quoted, not interpreted
 });
 test('RPT-004 T-CSV: both exports, BOM, filter rows, neutralised formulas, n/a empty, column counts, filenames, toast, .gitignore', () => {
   imFx(); ctx.DB.li = [imLi({ sku: '=CMD()' }), imLi({ id: 'z', num: 'LI-0002', desc: 'Zero', cost: 0, sku: 'S-2' })];
