@@ -1150,3 +1150,39 @@ No key, a rejected request (4xx/5xx), a network failure and an unparseable reply
 
 ## SEC-GAP-031 — Import-template example rows carried a real supplier's contact details *(Fixed v2.9.127, current tree only; history and related items open)*
 **Found:** while following up `SEC-GAP-030`: a name the operator confirmed as a real supplier appeared in `TEMPLATES` in `index.html` (the CSV templates operators download from the Import Data tab), with a contact name, an e-mail, a phone number and a real-looking invoice/PO number and amounts. **Fixed (v2.9.127):** all five template example rows now use fictional values; the supplier name was also replaced in test fixtures, specs, `STACKD_CONTEXT.md` and the help copy in `triage.html`. No logic changed. **Not fixed, disclosed:** (1) the original values remain in git history (same class as `SEC-GAP-020`/`029`/`030`; the purge decision is the operator's); (2) `STACKD_CONTEXT.md` ("Key contacts") still lists eight real supplier company names with products and some commercial terms in a publicly served file; (3) `index.html` contains a hard-coded data-repair table keyed by real invoice numbers with real-looking stored figures (`calc_*`), and the `AI_SYSTEM_PROMPT` quotes one invoice's stored figures: functional, so not edited here; (4) `triage.html`/docs may still name other real suppliers the operator has not confirmed. **Detection:** `scripts/make-sanitised-export.js --names-from <backup>` plus the residual scan.
+
+## QTE-GAP-017 — A typed low-margin reason is a speed bump, not an approval *(Open, v2.9.128, `REQ-QTE-010`)*
+Nothing stops a meaningless 10-character reason. Per-user permission and approval is `REQ-RBAC-001` (v3.0).
+
+## QTE-GAP-018 — No margin gate at Purchase Order conversion *(Open, v2.9.128)*
+The v1 soft confirm at `qteToPoConvert()` was dropped from `REQ-QTE-010` (about 22 tests call it synchronously under a harness whose default `confirm` is "cancel"). A quote accepted before this version, or imported, can still convert with an unjustified line.
+
+## QTE-GAP-019 — The margin floor is global *(Open, v2.9.128)*
+One `AS.minMarginPct` for every supplier, product and buyer.
+
+## QTE-GAP-020 — Legacy Sent/Accepted quotes are only checked at customer-document generation *(Open, v2.9.128)*
+Untouched lines on an already Sent/Accepted quote are grandfathered at save (operator decision 2026-12-20). A Sheets pull changing `status`, a backup restore and an older cached copy of the app can also bring in an unjustified Sent/Accepted quote.
+
+## QTE-GAP-021 — Justifying a legacy below-cost line logs no event *(Open, v2.9.128)*
+The badge Justify path for `m < 0` writes only `belowCostReason` (it must not change `mkpSrc`, `markup` or `passThrough`); `below_cost_set` logs only when `mkpSrc === 'belowcost'`, so no event is written for that action.
+
+**`QTE-GAP-009` partly superseded (v2.9.128):** the zero-margin check now also runs when saving as Sent/Accepted and requires a typed reason, not a tick. **`SEC-GAP-028` gains one more instance:** the badge's `qlJustify('{rid}')` handler interpolates `rid` unescaped like the other quote-line handlers.
+
+## QTE-GAP-022 — `lowMarginReason` is free text with no erasure path *(Open, v2.9.128, security-gate)*
+Same accepted risk class as `belowCostReason` (`SEC-GAP-022`): the reason persists in the quote's Cloud Data `lines` jsonb and, as `low_margin_justified`, in the local event log. The Justify dialog and `AI_SYSTEM_PROMPT` say not to enter personal data; nothing screens for it. The event log keeps the reason after the line is edited or the quote is deleted (existing `below_cost_set` behaviour); the only removal today is clearing all events. Same retention class as `CON-GAP-001`.
+
+**`SEC-GAP-028` instance count:** the Justify button's `qlJustify('{rid}')` handler and `qg-{rid}` element id also interpolate `rid` unescaped (fix all quote-line sites together). **Hardening done:** `qteGuardBadgeHtml` now escapes the floor in its title attribute.
+
+## RPT-GAP-005 — Item margin report: first-run data quality, restated history, no quote-stage view *(Open, disclosed, v2.9.129)*
+The report uses the live catalogue cost (like the P&L), so correcting a catalogue cost restates every earlier invoice's margin; unlinked lines with their own unit cost show as "not in catalogue" rows and a large "no usable cost" figure is expected on first run. It is invoiced margin (not cash), per currency only (no FX history, `REQ-FX-002`), does not allocate invoice-level charges, tax or credit notes to items, and has no AI tool and no quote-stage (planned margin) view. The P&L still prefers a stored `calc_cogs` where present (`INV-GAP-013`); the report lists invoices where the two differ. The line-level CSV contains buyer names (sole-trader personal data); it also omits pass-through, charge, other and returned lines (they are summarised, not listed).
+
+## CLOUD-GAP-004 — Cloud Data silently switches off 30 days after migration *(Open, HIGH; found 2026-12-23 in v2.9.127, reproduced by the operator's other session, re-confirmed by code reading on v2.9.128)*
+**Where:** `cleanupExpiredMigrationArchive()` (`index.html`, line 8903 on the v2.9.128 branch), called on every app start (line 19154).
+**What happens:** after 30 days it deletes each entity's `st_*_pre_migration` backup copy, which is intended, and **also deletes that entity's `st_*_cloud_migration_ts` completion marker**, which `saveLI()`/`saveCon()`/`saveOrd()`/`saveQte()`/`savePO()`/`saveInv()`/`saveShp()`/payments and every `refresh*FromSupabase()` use to decide whether the entity is Cloud-routed. The Supplier/Buyer branches are gated on bare `_sb`, so they keep saving to the cloud.
+**Effect:** for every migrated entity except Supplier/Buyer, saves silently go to `localStorage` only with no warning, and the next refresh no longer treats the cloud as authoritative. Reproduced by running the function with 31-day-old markers (all 10 removed). The existing per-entity expiry tests assert the markers are removed, so they pass.
+**Fix direction (not built):** delete only the `*_pre_migration` copies and keep the markers. Do not re-create lost markers until newer local records have been uploaded, or old cloud data can overwrite them. The existing tests must be rewritten to assert the markers survive.
+**Related, found by reading, not reproduced:** restoring a JSON backup does not clear these markers, so stale cloud data could overwrite the restored records on the next reload (the `CLOUD-GAP-001` family).
+**Status:** open. The operator stopped using Cloud Data on 2026-12-23 and relies on exported backups. Re-enabling Cloud Data should be blocked on this fix.
+
+## DASH-GAP-001 — Dashboard "Avg Margin" was an unweighted mean and disagreed with the assistant *(Fixed v2.9.130)*
+The tile averaged each invoice's own margin percentage (a small invoice counted as much as a large one) over a tax-inclusive denominator, while `get_kpis` used net profit over tax-inclusive revenue and included demo records, so the two figures differed. Both now use `kpiMarginPct()`: Σ net profit ÷ Σ (grand total − tax), converted to the display currency; null when there is no revenue (tile shows a dash, `get_kpis` reports 0). Residual, disclosed: the margin still includes Draft and Pro-forma invoices (same set as the Net Profit tile) and uses product cost only, so it is not the Item margin report's figure. Related `AI-GAP-025` is partly fixed: Settled POs are no longer counted by `get_kpis`; still open: `get_kpis` adds `oth` to the PO balance and floors per PO whereas the dashboard does neither, and `get_kpis` `outstanding` counts only Sent/Partially Paid/Pro-forma while the dashboard counts every non-Paid, non-Cancelled invoice (including Draft).
