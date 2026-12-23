@@ -11509,7 +11509,7 @@ function renderItemMargin() {
   if (b.sel.excl.unreadableDate) h += rptCurWarnBox(b.sel.excl.unreadableDate + ' invoice(s) have no readable date and are excluded while a date range is set.');
   if (b.sel.excl.noReadableDate) h += rptCurWarnBox(b.sel.excl.noReadableDate + ' invoice(s) have no readable date (counted, not filtered by date).');
   if (b.sel.otherBlankHidden) h += rptCurWarnBox(b.sel.otherBlankHidden + ' invoice(s) with another or blank status are not shown (tick "other / blank" to include them).');
-  if (b.sel.noItems.n) h += rptCurWarnBox(b.sel.noItems.n + ' invoice(s) are not itemised (revenue ' + fn(b.sel.noItems.grand, 2) + ') and are not in this report.');
+  if (b.sel.noItems.n) h += rptCurWarnBox(b.sel.noItems.n + ' invoice(s) are not itemised (invoice totals ' + fn(b.sel.noItems.grand, 2) + ', all currencies, not converted) and are not in this report.');
   var nc = m.summary.nocost;
   if (nc.n) h += rptCurWarnBox(nc.n + ' product line(s) with revenue ' + fn(nc.rev, 2) + ' ' + cur + ' have no usable cost (' + nc.subA + ' not linked and no unit cost; ' + nc.subC + ' linked to a catalogue item whose cost is zero or invalid). They are excluded from every margin figure below and flagged per item. Fix the cost, then re-run.');
   if (m.summary.curmismatch.n) h += rptCurWarnBox(m.summary.curmismatch.n + ' product line(s) are costed from a catalogue item in a different currency than the invoice and are excluded from margin.');
