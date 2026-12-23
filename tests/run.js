@@ -6932,6 +6932,49 @@ test("_aiExecTool('get_kpis') — same-currency regression guard, currency field
   ctx.QR.displayCurrency = savedDispCur;
 });
 
+// ── DASH-GAP-001 (v2.9.130): one weighted, tax-exclusive margin for the dashboard tile and get_kpis ──
+function dkInv(id, up, cost, extra) { return Object.assign({ id: id, num: 'INV' + id, status: 'Sent', cur: 'USD', dep: 0, taxRate: 0, lineItems: [{ desc: 'x', qty: 1, up: up, unitCost: cost, lineType: 'product' }] }, extra || {}); }
+test('DASH-GAP-001 T-1: kpiMarginPct is weighted (not a mean of percentages) and excludes tax from revenue', function() {
+  resetDB(); var s = ctx.QR.displayCurrency; ctx.QR.displayCurrency = 'USD';
+  var big = dkInv('d1', 1000, 900), small = dkInv('d2', 100, 0, { taxRate: 20 });
+  ctx.DB.inv.push(big, small);
+  var b = ctx.iCalc(big), m = ctx.iCalc(small);
+  assert(m.tax > 0, 'fixture: the small invoice carries tax');
+  var expected = (b.np + m.np) / ((b.grand - b.tax) + (m.grand - m.tax)) * 100;
+  assertApprox(ctx.kpiMarginPct(ctx.DB.inv), expected, 'sum of net profit over sum of revenue excluding tax');
+  var meanOfPct = (b.mgn + m.mgn) / 2;
+  assert(Math.abs(ctx.kpiMarginPct(ctx.DB.inv) - meanOfPct) > 5, 'differs from the old simple mean of per-invoice percentages');
+  assert(Math.abs(ctx.kpiMarginPct(ctx.DB.inv) - (b.np + m.np) / (b.grand + m.grand) * 100) > 0.5, 'differs from net profit over tax-inclusive revenue');
+  ctx.QR.displayCurrency = s;
+});
+test('DASH-GAP-001 T-2: no revenue gives null, the tile shows a dash, and get_kpis reports 0', function() {
+  resetDB(); var s = ctx.QR.displayCurrency; ctx.QR.displayCurrency = 'USD';
+  assertEqual(ctx.kpiMarginPct([]), null);
+  var k = JSON.parse(ctx._aiExecTool('get_kpis', {})); assertEqual(k.avgMargin, 0);
+  ctx.QR.displayCurrency = s;
+});
+test('DASH-GAP-001 T-3: get_kpis avgMargin equals the shared calculation, excludes demo, and ignores Settled POs', function() {
+  resetDB(); var s = ctx.QR.displayCurrency; ctx.QR.displayCurrency = 'USD';
+  ctx.DB.inv.push(dkInv('d3', 1000, 800), dkInv('d4', 500, 100, { taxRate: 20 }), dkInv('d5', 9999, 0, { _demo: true }));
+  var real = ctx.DB.inv.filter(function(i) { return !i._demo; });
+  var k = JSON.parse(ctx._aiExecTool('get_kpis', {}));
+  assertEqual(k.avgMargin, +ctx.kpiMarginPct(real).toFixed(1), 'AI figure = shared calculation over non-demo invoices');
+  assertEqual(k.totalInvoices, 2, 'demo invoice not counted');
+  ctx.DB.po.push({ id: 'dk-p1', num: 'PO-DK1', supId: 's', cur: 'USD', status: 'Settled', dep: 0, oth: 0, lineItems: [{ rid: 'r', lid: '', qty: 1, cost: 500 }] });
+  ctx.DB.po.push({ id: 'dk-p2', num: 'PO-DK2', supId: 's', cur: 'USD', status: 'Sent', dep: 0, oth: 0, lineItems: [{ rid: 'r', lid: '', qty: 1, cost: 300 }] });
+  assertEqual(JSON.parse(ctx._aiExecTool('get_kpis', {})).poBalanceDue, 300, 'Settled PO is not counted (AI-GAP-025), matching the dashboard');
+  ctx.QR.displayCurrency = s;
+});
+test('DASH-GAP-001 T-4: the dashboard tile is labelled Margin and shows the shared figure', function() {
+  resetDB(); var s = ctx.QR.displayCurrency; ctx.QR.displayCurrency = 'USD';
+  ctx.DB.inv.push(dkInv('d6', 1000, 800), dkInv('d7', 100, 0));
+  ctx.rDash(); var h = mockEl('kpis').innerHTML;
+  assertContains(h, '>Margin<'); assertNotContains(h, 'Avg Margin'); assertContains(h, 'revenue excl. tax');
+  assertContains(h, ctx.fp(ctx.kpiMarginPct(ctx.DB.inv)));
+  resetDB(); ctx.rDash(); assertContains(mockEl('kpis').innerHTML, '&mdash;');
+  ctx.QR.displayCurrency = s;
+});
+
 // ── REQ-INTEG-002 (Sub-phase 2b): Invoice→PO enumeration fix ─────────────────
 
 test('getInvoicePOs(inv) — resolves ids to live PO records, drops stale/unresolvable ids, handles a missing pos field', function() {
@@ -20104,7 +20147,7 @@ test('INV-GAP-017 T-2: P&L report gross and net both reflect an applied credit n
   assertEqual(num(csv[3]), num(after[3]), 'CSV gross equals screen'); assertEqual(num(csv[4]), num(after[4]), 'CSV net equals screen');
 });
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.129</title>'); assertContains(html, '>v2.9.129</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.129)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.130</title>'); assertContains(html, '>v2.9.130</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.130)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
