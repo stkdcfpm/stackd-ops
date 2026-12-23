@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23B8283A'/><text x='16' y='23' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='21'>S</text></svg>">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
-<title>Stackd Ops v2.9.129</title>
+<title>Stackd Ops v2.9.130</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Rajdhani:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <!-- SPEC-CLOUD-001: vendored @supabase/supabase-js UMD client (per DASH-GAP-001 precedent) — same-origin static file, version-pinned, no auto-update. Only used for Suppliers/Buyers when Cloud Data is configured in Settings. -->
 <script src="vendor/supabase-js-v2.min.js"></script>
@@ -223,7 +223,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 </div>
 
 <div id="app-shell" style="display:none;">
-<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.129</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
+<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.130</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
 <!-- ONBOARDING BANNER -->
 <div id="onboarding-bar" style="display:none;background:var(--ink);border-left:3px solid var(--gold);padding:14px 18px;margin-bottom:14px;position:relative;">
   <button onclick="dismissOnboarding()" style="position:absolute;top:8px;right:10px;background:none;border:none;color:var(--m);font-size:.7rem;cursor:pointer;line-height:1;" title="Skip">&#10005;</button>
@@ -1418,8 +1418,17 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 
       <div style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.129</span>
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.130</span>
           <span style="font-size:.5rem;color:var(--m);">Current release</span>
+        </div>
+        <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
+          <li>Fix: the dashboard <strong>Avg Margin</strong> tile is now <strong>Margin</strong>: net profit &divide; revenue excluding tax, weighted across all active invoices in the display currency (<code>DASH-GAP-001</code>). It used to average each invoice's own percentage, so a small invoice counted as much as a large one, and both it and the assistant divided by the tax-inclusive total. The figure will change.</li>
+          <li>Fix: the AI assistant's <code>get_kpis</code> margin uses the same calculation, excludes demo records, and no longer counts Settled purchase orders in the PO balance (<code>AI-GAP-025</code>).</li>
+        </ul>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--m);">v2.9.129</span>
         </div>
         <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
           <li>New: <strong>Item margin &amp; markup report</strong> (<code>REQ/SPEC-RPT-004</code>). Invoices tab &rarr; <strong>Item margin</strong>. Margin and markup per line item across your invoices: weighted margin (on selling price, ex tax), markup, min/max line margin, a flag when an item is below your margin floor, and a &ldquo;catalogue cost changed since invoicing&rdquo; marker. Default invoices are Sent, Partially Paid and Paid (Draft and Pro-forma are tick-boxes; Cancelled is never shown). Cost is the live catalogue cost, as the P&amp;L uses.</li>
@@ -6795,6 +6804,20 @@ function clearDemoData() {
   renderAll();
   toast('Demo data cleared');
 }
+// v2.9.130 (DASH-GAP-001): one margin calculation for the dashboard tile and the AI get_kpis tool.
+// Weighted: sum of net profit over sum of revenue excluding sales tax, in the display currency.
+// (The old tile averaged each invoice's own percentage, so a small invoice counted as much as a large one,
+// and both figures divided by the tax-inclusive total.) Returns null when there is no revenue.
+function kpiMarginPct(invs) {
+  var np = 0, rev = 0;
+  invs.forEach(function(i) {
+    var c = iCalc(i), cur = i.cur || 'USD';
+    var net = (+c.grand || 0) - (+c.tax || 0);
+    if (!isFinite(net) || !isFinite(+c.np)) return;
+    rev += toDisp(net, cur); np += toDisp(+c.np, cur);
+  });
+  return rev > 0 ? np / rev * 100 : null;
+}
 function rDash() {
   var ai = DB.inv.filter(function(i){
     if (i._demo) return false;
@@ -6814,8 +6837,8 @@ function rDash() {
       var t = (p.lineItems||[]).reduce(function(a,l){ return a + (+l.qty||0)*(+l.cost||0); }, 0);
       return s + toDisp(t - getPOEffectiveDep(p), p.cur||'USD');
     }, 0);
-  var mg = ai.map(function(i){ return iCalc(i).mgn; }).filter(function(m){ return m !== null && !isNaN(m); });
-  var aM = mg.length ? mg.reduce(function(a,b){ return a+b; }, 0) / mg.length : 0;
+  var aMv = kpiMarginPct(ai);
+  var aM = aMv === null ? 0 : aMv;
 
   // Net cash: total buyer deposits received minus total supplier deposits paid minus goodwill credits issued
   var tBuyerDep = ai.reduce(function(s,i){ return s + toDisp(+i.dep||0, i.cur||'USD'); }, 0);
@@ -6837,7 +6860,7 @@ function rDash() {
   G('kpis').innerHTML = demoBanner +
     '<div class="kpi"><div class="kl">Invoice Revenue</div><div class="kv">' + fmt(tR,dispCur) + '</div><div class="ks">' + ai.length + ' active &middot; &asymp;&thinsp;' + dispCur + '</div></div>' +
     '<div class="kpi"><div class="kl">Net Profit</div><div class="kv ' + (tNP>=0?'g':'r') + '">' + fmt(tNP,dispCur) + '</div><div class="ks">Invoiced margin: product cost only, before freight, overhead and credits &middot; &asymp;&thinsp;' + dispCur + '</div></div>' +
-    '<div class="kpi"><div class="kl">Avg Margin</div><div class="kv ' + (aM>=20?'g':aM>=10?'gold':'r') + '">' + fp(aM) + '</div><div class="ks">' + mg.length + ' invoices</div></div>' +
+    '<div class="kpi"><div class="kl">Margin</div><div class="kv ' + (aM>=20?'g':aM>=10?'gold':'r') + '">' + (aMv === null ? '&mdash;' : fp(aM)) + '</div><div class="ks">Net profit &divide; revenue excl. tax &middot; ' + ai.length + ' invoices</div></div>' +
     '<div class="kpi"><div class="kl">Outstanding from Buyers</div><div class="kv b">' + fmt(tOut,dispCur) + '</div><div class="ks">Balance due &middot; &asymp;&thinsp;' + dispCur + '</div></div>' +
     '<div class="kpi"><div class="kl">PO Balance Due</div><div class="kv gold">' + fmt(tPO,dispCur) + '</div><div class="ks">To suppliers &middot; &asymp;&thinsp;' + dispCur + '</div></div>' +
     '<div class="kpi"><div class="kl">Net Cash Position</div><div class="kv ' + (netCash>=0?'g':'r') + '">' + fmt(netCash,dispCur) + '</div><div class="ks">Buyer deps - supplier deps</div></div>' +
@@ -14120,7 +14143,7 @@ function prevCNDoc(inv) {
 // ── SETTINGS ──────────────────────────────────────────────────
 // ── AI ASSISTANT ───────────────────────────────────────────────
 var AI_SYSTEM_PROMPT = [
-  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.129).',
+  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.130).',
   'You have access to tools that can query the user\'s live portal data (invoices, invoice lines, payments, purchase orders, KPIs, suppliers, buyers, line items, quotes, shipments, order requests). Use them whenever a question is about specific records, balances, or figures — do not guess or say the data is unavailable. Call the appropriate tool, then answer based on the result.',
   'Answer questions about how to use the portal concisely and practically. Refer to tabs, buttons, and fields by their exact names. If something is not covered below, say so clearly.',
   '',
@@ -14258,7 +14281,7 @@ var AI_SYSTEM_PROMPT = [
   'Accounting Export (v2.9.96, REQ/SPEC-RPT-003): opens from the Invoices tab (Accounting Export) and the Payments view (Export). It defaults to Generic CSV. Xero and QuickBooks are invoices-only and FreeAgent is payments-only, and the options that do not apply to the chosen Entity are disabled. Demo records are never exported. Cancelled invoices ARE exported; Xero and QuickBooks have no status column, so exclude cancelled invoices in the accounting package. Credit notes appear in the JSON export only. Generic CSV gains four columns after the original 19: Unit Cost (stored on line), Unit Cost (catalogue now), Line Type and Supplier, so catalogue-versus-stored cost drift is visible per line. CSV exports (all of them) prefix text cells starting with = + - @ with an apostrophe so spreadsheets do not run them as formulas (SEC-GAP-026). Known limitation (ACCT-GAP-005): the line-level CSVs do not include freight/insurance/other invoice-level charges, the deposit or tax on charges, so Xero and QuickBooks totals will differ from the app total.',
   'Invoice quick-add Supplier dropdown has a "＋ New Supplier…" option (v2.9.93) that creates a name-only Supplier (USD) and selects it, like "＋ New Buyer…"; complete its details in the Suppliers tab.',
   '- Net Profit never includes sales tax (a buyer pass-through). v2.9.92 fixed the invoice form\'s live totals and both CSV invoice import paths, which used to count tax as profit; previously imported invoices self-correct on load.',
-  '- Avg Margin: net profit ÷ revenue × 100',
+  '- Margin (dashboard tile and get_kpis avgMargin, v2.9.130): total net profit ÷ total revenue excluding sales tax × 100, weighted across active non-demo invoices in the display currency. It is not an average of per-invoice percentages.',
   '- Outstanding: balance due on unpaid / partially paid invoices',
   '- PO Balance Due: outstanding on active POs',
   '- Net Cash Position: buyer deposits received minus supplier deposits paid',
@@ -14376,7 +14399,7 @@ var AI_SYSTEM_PROMPT = [
   'Dashboard Net Profit is invoiced margin: grand total minus sales tax minus product cost (and separately billed charges), summed over every non-cancelled invoice whatever its status, converted at current rates. It does NOT deduct real freight, duty, overhead or credit notes. For invoices with line items it is always calculated live; stored calc_ values are used only for invoices with no lines.',
   'Applied credit notes (status CN Applied) linked to an invoice reduce that invoice gross profit, net profit and margin by the credit amount excluding tax; draft or issued credit notes do not. Revenue and the invoice total are not changed.',
   'Invoice re-save (v2.9.125): editing and saving an existing invoice keeps every field the invoice form does not own (notes, demo flag, created-at, deposit-recovery date, FPM-funded flag, source quote, shipment link, paid-at, imported or custom fields); fields on the form take the form value. Stored calc_* profit snapshots are NOT carried forward on a save that has line items (INV-GAP-013 part 1 is still open), so a re-save is still not a safe way to correct reported profit.',
-  '## Tools and data (v2.9.129)',
+  '## Tools and data (v2.9.130)',
   'The portal tabs, in the top navigation bar, are: Dashboard, Contacts, Orders, Suppliers, Line Items, Buyers, Quotes, Purchase Orders, Invoices, Shipments, Import Data, Settings. The Invoices tab toolbar has Accounting Export, VAT Return, Aging, P&L and Export CSV.',
   'The create_* names (create_invoice, create_po, create_quote, create_shipment, create_contact, create_supplier, create_buyer, create_line_item, create_credit_note) and update_order_line are NOT tools. Never call them. They are action keys you write inside an action block in your reply, as described under ACTION BLOCKS. To raise an invoice: call get_buyers for the buyer id, then write the action block in your reply (AI-GAP-028, v2.9.116). Never tell the user you cannot raise or create a record when it is one of those supported actions. An action block is only a PROPOSAL: nothing exists until the user clicks its button and confirms. So never write that a record has been created, added, raised or saved, and never write that you are creating it now. Say instead that here is the draft for their review and nothing is saved until they confirm (AI-GAP-029, v2.9.117).',
   'Tools (read only): get_invoices (invoices, balances, profit), get_invoice_lines (the lines of an invoice, or of every invoice linked to a shipment via shipment_ref), get_payments, get_kpis, get_pos, get_suppliers, get_buyers (names and ids only), get_line_items (catalogue with cost, price, margin), get_quotes (live total vs saved total), get_shipments (ports, dates, linked invoices, documents checklist), get_order_requests (orders and their lines, with the ids needed for update_order_line).',
@@ -14922,7 +14945,7 @@ function _aiExecTool(name, inp) {
     if (name === 'get_kpis') {
       var dispCur = QR.displayCurrency || 'GBP';
       var activeInvs = DB.inv.filter(function(i){
-        return i.status !== 'Cancelled' && i.type !== 'credit_note' && i.type !== 'goodwill_credit' && !isCN(i.num);
+        return !i._demo && i.status !== 'Cancelled' && i.type !== 'credit_note' && i.type !== 'goodwill_credit' && !isCN(i.num);
       });
       // Convert each invoice/PO figure to the display currency before summing —
       // invoices/POs may be denominated in different currencies (see ACCT-GAP-001).
@@ -14931,7 +14954,7 @@ function _aiExecTool(name, inp) {
       var outstanding = activeInvs.filter(function(i){
         return i.status==='Partially Paid'||i.status==='Sent'||i.status==='Pro-forma';
       }).reduce(function(s,i){ return s + toDisp(iCalc(i).bal, i.cur||'USD'); }, 0);
-      var poBal = DB.po.filter(function(p){ return p.status!=='Completed'&&p.status!=='Cancelled'; })
+      var poBal = DB.po.filter(function(p){ return !p._demo && p.status!=='Cancelled' && p.status!=='Settled'; })
         .reduce(function(s,p){
           var t = (p.lineItems||[]).reduce(function(a,l){ return a+(+l.qty||0)*(+l.cost||0); },0);
           return s + toDisp(Math.max(0, t + (+p.oth||0) - getPOEffectiveDep(p)), p.cur||'USD');
@@ -14940,7 +14963,7 @@ function _aiExecTool(name, inp) {
         currency:            dispCur,
         invoiceRevenue:      +revenue.toFixed(2),
         netProfit:           +np.toFixed(2),
-        avgMargin:           revenue > 0 ? +(np/revenue*100).toFixed(1) : 0,
+        avgMargin:           (function(m){ return m === null ? 0 : +m.toFixed(1); })(kpiMarginPct(activeInvs)),
         outstanding:         +outstanding.toFixed(2),
         poBalanceDue:        +poBal.toFixed(2),
         inTransitShipments:  DB.sh.filter(function(s){ return s.status==='In Transit'; }).length,
