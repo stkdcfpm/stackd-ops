@@ -3812,6 +3812,7 @@ test('saveQte — Accepted status with Approved By succeeds and sets approvedAt'
   resetDB();
   ctx.EI.qt = null; ctx.cQL = [{ rid:'r1', supId:'', desc:'Widget', qty:1, uom:'pcs', cost:10, cbm:0, dg:false, dutyPct:0 }];
   setupQteForm({ st:'Accepted', approvedBy:'Jane Ops', approvedNote:'Confirmed by phone' });
+  mockEl('ql-cost-r1').value = '10'; mockEl('ql-mkp-r1').value = '';   // REQ-QTE-010: a real cost and an inherited 15% markup (the mock grid is never populated from cQL)
   ctx.saveQte();
   assertEqual(ctx.DB.qt.length, 1);
   var q = ctx.DB.qt[0];
@@ -3824,6 +3825,7 @@ test('saveQte — re-saving an already-Accepted quote preserves the original app
   resetDB();
   ctx.EI.qt = null; ctx.cQL = [{ rid:'r1', supId:'', desc:'Widget', qty:1, uom:'pcs', cost:10, cbm:0, dg:false, dutyPct:0 }];
   setupQteForm({ st:'Accepted', approvedBy:'Jane Ops' });
+  mockEl('ql-cost-r1').value = '10'; mockEl('ql-mkp-r1').value = '';   // REQ-QTE-010: see above
   ctx.saveQte();
   var firstApprovedAt = ctx.DB.qt[0].approvedAt;
   var qid = ctx.DB.qt[0].id;
@@ -6930,6 +6932,49 @@ test("_aiExecTool('get_kpis') — same-currency regression guard, currency field
   ctx.QR.displayCurrency = savedDispCur;
 });
 
+// ── DASH-GAP-001 (v2.9.130): one weighted, tax-exclusive margin for the dashboard tile and get_kpis ──
+function dkInv(id, up, cost, extra) { return Object.assign({ id: id, num: 'INV' + id, status: 'Sent', cur: 'USD', dep: 0, taxRate: 0, lineItems: [{ desc: 'x', qty: 1, up: up, unitCost: cost, lineType: 'product' }] }, extra || {}); }
+test('DASH-GAP-001 T-1: kpiMarginPct is weighted (not a mean of percentages) and excludes tax from revenue', function() {
+  resetDB(); var s = ctx.QR.displayCurrency; ctx.QR.displayCurrency = 'USD';
+  var big = dkInv('d1', 1000, 900), small = dkInv('d2', 100, 0, { taxRate: 20 });
+  ctx.DB.inv.push(big, small);
+  var b = ctx.iCalc(big), m = ctx.iCalc(small);
+  assert(m.tax > 0, 'fixture: the small invoice carries tax');
+  var expected = (b.np + m.np) / ((b.grand - b.tax) + (m.grand - m.tax)) * 100;
+  assertApprox(ctx.kpiMarginPct(ctx.DB.inv), expected, 'sum of net profit over sum of revenue excluding tax');
+  var meanOfPct = (b.mgn + m.mgn) / 2;
+  assert(Math.abs(ctx.kpiMarginPct(ctx.DB.inv) - meanOfPct) > 5, 'differs from the old simple mean of per-invoice percentages');
+  assert(Math.abs(ctx.kpiMarginPct(ctx.DB.inv) - (b.np + m.np) / (b.grand + m.grand) * 100) > 0.5, 'differs from net profit over tax-inclusive revenue');
+  ctx.QR.displayCurrency = s;
+});
+test('DASH-GAP-001 T-2: no revenue gives null, the tile shows a dash, and get_kpis reports 0', function() {
+  resetDB(); var s = ctx.QR.displayCurrency; ctx.QR.displayCurrency = 'USD';
+  assertEqual(ctx.kpiMarginPct([]), null);
+  var k = JSON.parse(ctx._aiExecTool('get_kpis', {})); assertEqual(k.avgMargin, 0);
+  ctx.QR.displayCurrency = s;
+});
+test('DASH-GAP-001 T-3: get_kpis avgMargin equals the shared calculation, excludes demo, and ignores Settled POs', function() {
+  resetDB(); var s = ctx.QR.displayCurrency; ctx.QR.displayCurrency = 'USD';
+  ctx.DB.inv.push(dkInv('d3', 1000, 800), dkInv('d4', 500, 100, { taxRate: 20 }), dkInv('d5', 9999, 0, { _demo: true }));
+  var real = ctx.DB.inv.filter(function(i) { return !i._demo; });
+  var k = JSON.parse(ctx._aiExecTool('get_kpis', {}));
+  assertEqual(k.avgMargin, +ctx.kpiMarginPct(real).toFixed(1), 'AI figure = shared calculation over non-demo invoices');
+  assertEqual(k.totalInvoices, 2, 'demo invoice not counted');
+  ctx.DB.po.push({ id: 'dk-p1', num: 'PO-DK1', supId: 's', cur: 'USD', status: 'Settled', dep: 0, oth: 0, lineItems: [{ rid: 'r', lid: '', qty: 1, cost: 500 }] });
+  ctx.DB.po.push({ id: 'dk-p2', num: 'PO-DK2', supId: 's', cur: 'USD', status: 'Sent', dep: 0, oth: 0, lineItems: [{ rid: 'r', lid: '', qty: 1, cost: 300 }] });
+  assertEqual(JSON.parse(ctx._aiExecTool('get_kpis', {})).poBalanceDue, 300, 'Settled PO is not counted (AI-GAP-025), matching the dashboard');
+  ctx.QR.displayCurrency = s;
+});
+test('DASH-GAP-001 T-4: the dashboard tile is labelled Margin and shows the shared figure', function() {
+  resetDB(); var s = ctx.QR.displayCurrency; ctx.QR.displayCurrency = 'USD';
+  ctx.DB.inv.push(dkInv('d6', 1000, 800), dkInv('d7', 100, 0));
+  ctx.rDash(); var h = mockEl('kpis').innerHTML;
+  assertContains(h, '>Margin<'); assertNotContains(h, 'Avg Margin'); assertContains(h, 'revenue excl. tax');
+  assertContains(h, ctx.fp(ctx.kpiMarginPct(ctx.DB.inv)));
+  resetDB(); ctx.rDash(); assertContains(mockEl('kpis').innerHTML, '&mdash;');
+  ctx.QR.displayCurrency = s;
+});
+
 // ── REQ-INTEG-002 (Sub-phase 2b): Invoice→PO enumeration fix ─────────────────
 
 test('getInvoicePOs(inv) — resolves ids to live PO records, drops stale/unresolvable ids, handles a missing pos field', function() {
@@ -7442,6 +7487,234 @@ test('REQ-INV-004 T-14: absolute multi-invoice sums within one buyer group, usin
 
 // ── REQ-RPT-001 G-05: Entity event log ──────────────────────────
 
+// ── REQ/SPEC-RPT-004: item margin & markup report ──────────────
+function imFx() {
+  resetDB(); ctx.DB.li = []; ctx.DB.sup = []; ctx._imrOpen = {}; ctx._imrSortKey = 'rev'; ctx._imrSortDir = 'desc';
+  ['imr-from', 'imr-to', 'imr-buyer', 'imr-cur', 'imr-sup', 'imr-q'].forEach(id => { mockEl(id).value = ''; });
+  ['imr-st-sent', 'imr-st-pp', 'imr-st-paid'].forEach(id => { mockEl(id).checked = true; });
+  ['imr-st-pro', 'imr-st-draft', 'imr-st-other', 'imr-below', 'imr-nocost', 'imr-notcat'].forEach(id => { mockEl(id).checked = false; });
+  mockEl('imr-body').innerHTML = ''; ctx.AS.minMarginPct = 10;
+}
+const imLi = o => Object.assign({ id: 'li1', num: 'LI-0001', sku: 'SKU1', desc: 'Sample Widget', supId: 's1', cost: 6, cur: 'USD', price: 10 }, o);
+const imLine = o => Object.assign({ lid: 'li1', desc: 'Sample Widget', sku: 'SKU1', supId: 's1', qty: 10, up: 10, lineType: 'product' }, o);
+const imInv = o => Object.assign({ id: o.num, num: o.num, buyer: 'Example Buyer Ltd', date: '2026-03-01', status: 'Paid', type: 'invoice', cur: 'USD', taxRate: 0, lf: 0, ins: 0, leg: 0, isp: 0, oth: 0, dep: 0, lineItems: [] }, o);
+const imB = over => ctx.rptItemBuild(Object.assign(ctx.rptItemReadOpts(), over || {}));
+const imNear = (a, b, m) => assert(Math.abs(a - b) < 1e-6, (m || '') + ' expected ' + b + ' got ' + a);
+function imDl(fn) {
+  const o = ctx.document.createElement, ot = ctx.toast; const r = { text: '', name: '', toasts: [] };
+  ctx.document.createElement = tag => { const a = o(tag); a.click = function() { r.text = decodeURIComponent(String(a.href).replace(/^data:[^,]*,/, '')); r.name = a.download; }; return a; };
+  ctx.toast = m => { r.toasts.push(m); };
+  try { fn(); } finally { ctx.document.createElement = o; ctx.toast = ot; }
+  return r;
+}
+
+test('RPT-004 T-CUR: rptCurNorm normalises blank, case, whitespace and CNY', () => {
+  ['', null, undefined, '  ', 0].forEach(v => assertEqual(ctx.rptCurNorm(v), 'USD'));
+  assertEqual(ctx.rptCurNorm(' usd '), 'USD'); assertEqual(ctx.rptCurNorm('cny'), 'RMB'); assert(ctx.rptCurNorm('GBP') !== ctx.rptCurNorm('USD'));
+});
+test('RPT-004 T-GATE: the cost gate is evaluated over every line type, null and 0 unitCost count as explicit', () => {
+  imFx(); ctx.DB.li = [imLi()];
+  assert(ctx.rptItemGate(imInv({ num: 'G1', lineItems: [imLine()] })) === true, 'resolvable lid');
+  assert(ctx.rptItemGate(imInv({ num: 'G2', lineItems: [imLine({ lid: 'zz' }), imLine({ lid: '', lineType: 'charge', unitCost: null })] })) === true, 'null unitCost on a charge');
+  assert(ctx.rptItemGate(imInv({ num: 'G3', lineItems: [imLine({ lid: '', lineType: 'charge', unitCost: 0 })] })) === true, 'zero unitCost on a charge');
+  assert(ctx.rptItemGate(imInv({ num: 'G4', lineItems: [imLine({ lid: 'zz' })] })) === false, 'no resolvable lid, no unitCost');
+  assert(ctx.rptItemGate(imInv({ num: 'G5', lineItems: [imLine({ lid: 'zz' }), imLine({ lineType: 'pass-through' })] })) === true, 'a resolvable lid on a pass-through line counts');
+  assert(ctx.rptItemGate(imInv({ num: 'G6', lineItems: [imLine({ lid: 'zz' }), imLine({ lid: 'zz', lineType: 'charge', unitCost: 2 })] })) === true, 'unitCost on a charge counts');
+});
+test('RPT-004 T-CLS: first match wins, one assertion per step and precedence pair', () => {
+  imFx(); ctx.DB.li = [imLi(), imLi({ id: 'gbp', num: 'LI-0002', cur: 'GBP' }), imLi({ id: 'zero', num: 'LI-0003', cost: 0 })];
+  const inv = imInv({ num: 'C1', lineItems: [imLine({ unitCost: 5 })] }), g = ctx.rptItemGate(inv);
+  const M = l => ctx.rptItemLineModel(inv, l, g);
+  assertEqual(M(imLine({ lineType: 'pass-through', qty: 0 })).bucket, 'pass');
+  assertEqual(M(imLine({ lineType: 'charge', qty: -3 })).bucket, 'charge');
+  assertEqual(M(imLine({ lineType: 'service', qty: -1 })).bucket, 'other', 'unknown type beats returns');
+  assertEqual(M(imLine({ up: Infinity, qty: 0 })).bucket, 'unreadable');
+  assertEqual(M(imLine({ lid: 'gbp', qty: -2 })).bucket, 'returns', 'returns beats currency mismatch');
+  assertEqual(M(imLine({ lid: 'zero', qty: 1 })).bucket, 'nocost'); assertEqual(M(imLine({ lid: 'zero' })).sub, 'c');
+  assertEqual(M(imLine({ lid: 'gbp' })).bucket, 'curmismatch');
+  const d1 = M(imLine({ lid: 'zz', unitCost: 5 })); assertEqual(d1.bucket, 'product'); assertEqual(d1.cu, 5); assert(d1.rec === null);
+  const d2 = M(imLine({ lid: 'zz', unitCost: 0 })); assertEqual(d2.bucket, 'nocost'); assertEqual(d2.sub, 'a');
+  assertEqual(M(imLine({ qty: 'abc' })).bucket, 'returns', 'non-numeric qty coerces to 0, not unreadable'); assertEqual(M(imLine({ qty: 'abc' })).qty, 0);
+  assertEqual(M(imLine({ lineType: '' })).bucket, 'product'); const nl = imLine(); delete nl.lineType; assertEqual(M(nl).bucket, 'product');
+  const ch = M(imLine({ lineType: 'charge', up: Infinity })); assertEqual(ch.rev, 0); assert(!isFinite(ch.rawRev), 'raw kept for the exemption test');
+});
+test('RPT-004 T-MATH: weighted margin and markup, min/max, n/a, one invoice counted once', () => {
+  imFx(); ctx.DB.li = [imLi(), imLi({ id: 'li2', num: 'LI-0002', desc: 'Free Sample', cost: 5 })];
+  ctx.DB.inv = [imInv({ num: 'A', lineItems: [imLine({ qty: 10, up: 10 }), imLine({ qty: 1, up: 10 })] }), imInv({ num: 'B', lineItems: [imLine({ qty: 5, up: 8 }), imLine({ lid: 'li2', qty: 3, up: 0 })] })];
+  const b = imB(), r = b.rows.find(x => x.key === 'L:li1');
+  imNear(r.rev, 150); imNear(r.cost, 96); imNear(r.gp, 54); imNear(r.margin, 36); imNear(r.markup, 56.25);
+  assertEqual(r.invCount, 2); assertEqual(r.lines, 3); imNear(r.minLine, 25); imNear(r.maxLine, 40);
+  const z = b.rows.find(x => x.key === 'L:li2'); assert(z.margin === null, 'rev 0 gives n/a'); imNear(z.markup, -100); assert(z.minLine === null && z.maxLine === null, 'up=0 excluded from min/max');
+  [r, z].forEach(x => ['margin', 'markup', 'gp', 'rev'].forEach(k => assert(x[k] === null || isFinite(x[k]), 'no NaN/Infinity')));
+});
+test('RPT-004 T-NOCOST/T-EXCL: no-usable-cost lines are excluded from margin, counted, flagged per item and listed', () => {
+  imFx(); ctx.DB.li = [imLi(), imLi({ id: 'zero', num: 'LI-0003', desc: 'Zero Cost Item', cost: 0 })];
+  ctx.DB.inv = [imInv({ num: 'N1', lineItems: [imLine({ qty: 10, up: 10 }), imLine({ lid: 'zz', desc: 'Loose Item', unitCost: 0, qty: 2, up: 10 }), imLine({ lid: 'zero', desc: 'Zero Cost Item', qty: 1, up: 10 })] })];
+  assert(ctx.invLineHasCostBasis({ lid: 'zero' }) === true, 'shipped helper still counts a zero-cost link as a basis');
+  const b = imB(), s = b.model.summary;
+  assertEqual(s.nocost.n, 2); imNear(s.nocost.rev, 30); assertEqual(s.nocost.subA, 1); assertEqual(s.nocost.subC, 1);
+  const zr = b.rows.find(x => x.key === 'L:zero'); assertEqual(zr.lines, 0); assert(zr.margin === null); assertEqual(zr.noCostLines, 1); assertEqual(zr.excluded.length, 1);
+  assert(zr.rev === 0 && zr.cost === 0, 'product figures come from product lines only');
+  imNear(b.totals.rev, 100); imNear(b.totals.margin, 40);
+  assertEqual(imB({ nocost: true }).rows.length, 2, 'filter keeps exactly the flagged rows');
+  ctx.renderItemMargin(); const body = mockEl('imr-body').innerHTML;
+  assertContains(body, 'have no usable cost'); assertContains(body, '30.00'); assertContains(body, 'Product lines (with cost basis)');
+  ctx._imrOpen = { 'L:zero': true }; ctx.renderItemMargin(); assertContains(mockEl('imr-body').innerHTML, 'no usable cost (bad catalogue cost)');
+});
+test('RPT-004 T-CURMM: cost-currency mismatch uses the catalogue cur field, never currency', () => {
+  imFx(); ctx.DB.li = [imLi({ id: 'g', cur: 'GBP' }), imLi({ id: 'b', cur: '' }), imLi({ id: 'c', cur: undefined, currency: 'GBP' })];
+  ctx.DB.inv = [imInv({ num: 'U1', cur: 'USD', lineItems: [imLine({ lid: 'g' })] }), imInv({ num: 'P1', cur: 'GBP', lineItems: [imLine({ lid: 'g' })] }),
+    imInv({ num: 'P2', cur: 'GBP', lineItems: [imLine({ lid: 'b' })] }), imInv({ num: 'U2', cur: 'USD', lineItems: [imLine({ lid: 'c' })] })];
+  assertEqual(imB({ cur: 'USD' }).model.summary.curmismatch.n, 1, 'GBP cost on a USD invoice; a currency-only fixture is USD so it is product');
+  assertEqual(imB({ cur: 'USD' }).model.summary.product.n, 1);
+  const g = imB({ cur: 'GBP' }).model.summary; assertEqual(g.curmismatch.n, 1, 'blank catalogue cur on a GBP invoice is a mismatch'); assertEqual(g.product.n, 1, 'GBP on GBP is fine');
+});
+test('RPT-004 T-RECON: revenue and cost ties, stored-total fallback, coercion, per currency', () => {
+  imFx(); ctx.DB.li = [imLi(), imLi({ id: 'neg', num: 'LI-0009', cost: -2 })];
+  ctx.DB.inv = [imInv({ num: 'R1', taxRate: 0.2, lf: 7, lineItems: [imLine(), imLine({ lineType: 'pass-through', qty: 2, up: 3 }), imLine({ lineType: 'charge', lid: '', unitCost: 4, qty: 1, up: 9 }),
+    imLine({ qty: -1, up: 5 }), imLine({ lid: 'zz', unitCost: 0, qty: 3, up: 2 }), imLine({ lid: 'neg', qty: 1, up: 4 }), imLine({ qty: 'abc', up: 5 }), imLine({ lineType: 'other', qty: 1, up: 1 })] })];
+  let m = imB().model; assert(m.recon.revTie.ok, 'revenue ties'); assertEqual(m.recon.lists.unreadable.length, 0, 'a non-numeric string is not an unreadable line'); assertEqual(m.recon.invoiceCount, 1); assertEqual(m.recon.lists.untied.length, 0); assert(m.recon.costTie.ok, 'cost ties'); imNear(m.recon.costTie.sumBuckets, m.recon.costTie.sumCogs);
+  ctx.DB.inv = [imInv({ num: 'F1', lineItems: [imLine({ up: 0 })], calc_grandTotal: 100, calc_liTotal: 100 }), imInv({ num: 'F2', lineItems: [imLine({ up: 0 })] })];
+  m = imB().model; assertEqual(m.recon.lists.storedTotal.join(), 'F1', 'only the invoice with a stored total is listed'); assert(m.recon.revTie.ok); assertEqual(m.recon.lists.untied.length, 0);
+  ctx.DB.inv = [imInv({ num: 'U', cur: 'USD', lineItems: [imLine()] }), imInv({ num: 'G', cur: 'GBP', lineItems: [imLine({ qty: 2, up: 7 })] })];
+  const u = imB({ cur: 'USD' }).model, g = imB({ cur: 'GBP' }).model; imNear(u.recon.revTie.sumLiT, 100); imNear(g.recon.revTie.sumLiT, 14);
+});
+test('RPT-004 T-RECON2: a non-finite figure on a non-product line exempts the invoice, never poisons a total', () => {
+  imFx(); ctx.DB.li = [imLi()];
+  ['charge', 'pass-through', 'other'].forEach((lt, i) => {
+    ctx.DB.inv = [imInv({ num: 'X' + i, lineItems: [imLine(), imLine({ lineType: lt, up: Infinity, qty: 1, unitCost: 1 })] })];
+    const m = imB().model; assertEqual(m.recon.lists.nonFinite.join(), 'X' + i, lt); assertEqual(m.recon.lists.untied.length, 0, lt); assert(m.rows.length === 1, 'finite line still in rows');
+    [m.summary.charge, m.summary.pass, m.summary.other].forEach(x => assert(isFinite(x.rev) && isFinite(x.cost), lt + ' summary finite'));
+    assert(isFinite(m.recon.revTie.sumBuckets) && isFinite(m.recon.revTie.sumLiT), 'tie sums finite');
+  });
+  ctx.DB.inv = [imInv({ num: 'UN', lineItems: [imLine(), imLine({ qty: 1, up: Infinity })] })];
+  const m = imB().model; assertEqual(m.recon.lists.unreadable.join(), 'UN'); assertEqual(m.summary.unreadable.n, 1);
+});
+test('RPT-004 T-COST: cost tie, P&L-differs row, gate-failing stored cost, non-finite cost', () => {
+  imFx(); ctx.DB.li = [imLi(), imLi({ id: 'c3', num: 'LI-0005', cost: 3 }), imLi({ id: 'neg', num: 'LI-0009', cost: -2 }), imLi({ id: 'g', num: 'LI-0010', cur: 'GBP' })];
+  ctx.DB.inv = [imInv({ num: 'T1', lineItems: [imLine({ qty: 4, up: 10 }), imLine({ lid: 'c3', lineType: 'pass-through', qty: 2, up: 3 }), imLine({ lid: '', lineType: 'charge', unitCost: 4, qty: 1, up: 6 }), imLine({ lid: 'neg', qty: 1, up: 4 }), imLine({ lid: 'g', qty: 1, up: 4 })] })];
+  let m = imB().model; assert(m.recon.costTie.ok); imNear(m.recon.costTie.sumBuckets, ctx.cInv(ctx.DB.inv[0]).cogs); assertEqual(m.recon.lists.plDiffers.length, 0, 'no stored cost: P&L equals this report');
+  ctx.DB.inv = [imInv({ num: 'S1', calc_cogs: '50', lineItems: [imLine({ lid: 'zz' })] })];
+  m = imB().model; assertEqual(m.recon.lists.gateStoredCost.join(), 'S1'); assertEqual(m.recon.lists.plDiffers[0].num, 'S1'); imNear(m.recon.lists.plDiffers[0].plCogs, 50); imNear(m.recon.lists.plDiffers[0].reportCost, 0);
+  ctx.DB.inv = [imInv({ num: 'S2', calc_cogs: '20', lineItems: [imLine({ qty: 10, up: 10 })] })];
+  m = imB().model; assertEqual(m.recon.lists.plDiffers[0].num, 'S2'); imNear(m.recon.lists.plDiffers[0].reportCost, 60);
+  ctx.DB.inv = [imInv({ num: 'NF', lineItems: [imLine(), imLine({ lid: 'zz', unitCost: Infinity, qty: 1 })] })];
+  m = imB().model; assertEqual(m.recon.lists.nonFinite.join(), 'NF'); assertEqual(m.recon.lists.plDiffers.length, 0, 'listed only under the non-finite exemption');
+  ctx.DB.li = [imLi(), { cost: 99 }]; ctx.DB.inv = [imInv({ num: 'MF', lineItems: [imLine({ lid: undefined, unitCost: 5 })] })];
+  m = imB().model; assert(m.recon.costTie.ok === false, 'a malformed catalogue record with no id is reported, not hidden');
+});
+test('RPT-004 T-CHG: cost is live; cost changed marker with a 0.005 tolerance', () => {
+  imFx(); ctx.DB.li = [imLi()];
+  ctx.DB.inv = [imInv({ num: 'H1', lineItems: [imLine({ unitCost: 5 })] })];
+  let r = imB().rows[0]; assert(r.costChanged === true); imNear(r.cost, 60); imNear(r.lineDetail[0].costOnInv, 5);
+  ctx.DB.inv = [imInv({ num: 'H2', lineItems: [imLine({ unitCost: 6.003 })] })]; assert(imB().rows[0].costChanged === false, '0.003 is within tolerance');
+  ctx.DB.li[0].cost = 8; ctx.DB.inv = [imInv({ num: 'H3', lineItems: [imLine({ unitCost: 6 })] })]; r = imB().rows[0]; imNear(r.cost, 80, 'live catalogue cost'); assert(r.costChanged);
+});
+test('RPT-004 T-FILT: status default, Cancelled never, other/blank, dates, buyer, credit notes, row filters leave reconciliation alone', () => {
+  imFx(); ctx.DB.li = [imLi()];
+  const mk = (n, st, x) => imInv(Object.assign({ num: n, status: st, lineItems: [imLine()] }, x || {}));
+  ctx.DB.inv = [mk('SENT', 'Sent'), mk('PP', 'Partially Paid'), mk('PAID', 'Paid'), mk('DRAFT', 'Draft'), mk('PRO', 'Pro-forma'), mk('CAN', 'Cancelled'), mk('LOW', 'cancelled'), mk('BLANK', ''),
+    mk('CN1', 'Paid', { type: 'credit_note' }), mk('B2', 'Paid', { buyer: 'Other Buyer Ltd' })];
+  const nums = o => imB(o).sel.invs.map(i => i.num).sort().join();
+  assertEqual(nums(), 'B2,PAID,PP,SENT');
+  assertEqual(imB().sel.otherBlankHidden, 2, 'blank and lower-case cancelled counted');
+  mockEl('imr-st-pro').checked = true; mockEl('imr-st-draft').checked = true; assertEqual(nums(), 'B2,DRAFT,PAID,PP,PRO,SENT');
+  mockEl('imr-st-other').checked = true; assertEqual(nums(), 'B2,BLANK,DRAFT,LOW,PAID,PP,PRO,SENT', 'Cancelled (exact) still absent'); assert(nums().indexOf('CAN') === -1);
+  assertEqual(nums({ buyer: 'Other Buyer Ltd' }), 'B2');
+  imFx(); ctx.DB.li = [imLi()]; ctx.DB.inv = [imInv({ num: 'D1', date: 'garbage', lineItems: [imLine()] }), imInv({ num: 'D2', date: '2026-05-05', lineItems: [imLine()] })];
+  let s = imB({ from: '2026-01-01', to: '2026-12-31' }).sel; assertEqual(s.invs.map(i => i.num).join(), 'D2'); assertEqual(s.excl.unreadableDate, 1);
+  s = imB({ from: '', to: '' }).sel; assertEqual(s.invs.length, 2); assertEqual(s.excl.noReadableDate, 1);
+  ctx.DB.li = [imLi(), imLi({ id: 'x', num: 'LI-0002', desc: 'Other Thing', supId: 's2' })]; ctx.DB.inv = [imInv({ num: 'K', lineItems: [imLine(), imLine({ lid: 'x', desc: 'Other Thing', supId: 's2' })] })];
+  const all = imB(), narrow = imB({ q: 'nomatch' }); assertEqual(narrow.rows.length, 0); assertEqual(JSON.stringify(narrow.model.recon), JSON.stringify(all.model.recon)); assertEqual(imB({ sup: 's2' }).rows.length, 1);
+  assertEqual(imB({ q: 'li-0002' }).rows.length, 1, 'search covers the LI number'); assertEqual(imB({ q: 'sku1' }).rows.length, 2);
+  assertEqual(imB({ notcat: true }).rows.length, 0);
+  const html2 = (() => { ctx.renderItemMargin(); return mockEl('imr-body').innerHTML; })(); assertNotContains(html2, 'Cancelled</option>');
+});
+test('RPT-004 T-FLOOR: below-floor flag follows the live floor with a 1e-5 tolerance', () => {
+  imFx(); ctx.AS.minMarginPct = 20;
+  assert(ctx.rptBelowFloor(19.9) === true); assert(ctx.rptBelowFloor(20) === false); assert(ctx.rptBelowFloor(19.9999999) === false, 'tolerance'); assert(ctx.rptBelowFloor(null) === false);
+  ctx.AS.minMarginPct = 25; assert(ctx.rptBelowFloor(20) === true); ctx.AS.minMarginPct = 'x'; assert(ctx.rptBelowFloor(9) === true && ctx.rptBelowFloor(11) === false, 'invalid floor resolves to 10');
+  ctx.AS.minMarginPct = 20; ctx.DB.li = [imLi({ cost: 8, price: 10 })]; ctx.DB.inv = [imInv({ num: 'FL', lineItems: [imLine({ qty: 1, up: 10 })] })]; assert(imB().rows[0].belowFloor === false, 'exactly at the floor');
+  ctx.DB.inv = [imInv({ num: 'FL2', lineItems: [imLine({ qty: 1, up: 9.9 })] })]; assert(imB().rows[0].belowFloor === true); assertEqual(imB({ below: true }).rows.length, 1); ctx.AS.minMarginPct = 10;
+});
+test('RPT-004 T-SORT: every column sorts, n/a is lowest, ties fall back to label', () => {
+  imFx(); ctx.DB.li = [imLi({ id: 'a', num: 'LI-1', desc: 'Alpha' }), imLi({ id: 'b', num: 'LI-2', desc: 'Beta' }), imLi({ id: 'c', num: 'LI-3', desc: 'Gamma' })];
+  ctx.DB.inv = [imInv({ num: 'S', lineItems: [imLine({ lid: 'a', up: 10 }), imLine({ lid: 'b', up: 0 }), imLine({ lid: 'c', up: 8 })] })];
+  const order = (k, d) => ctx.rptItemSort(imB().rows, k, d).map(r => r.num).join();
+  assertEqual(order('margin', 'asc'), 'LI-2,LI-3,LI-1', 'null first ascending'); assertEqual(order('margin', 'desc'), 'LI-1,LI-3,LI-2', 'null last descending');
+  ['label', 'qty', 'lines', 'invCount', 'rev', 'cost', 'gp', 'markup', 'minLine', 'maxLine'].forEach(k => { assertEqual(ctx.rptItemSort(imB().rows, k, 'asc').length, 3, k); });
+  assertEqual(order('qty', 'asc'), 'LI-1,LI-2,LI-3', 'equal values fall back to label'); ctx.rptItemSortBy('label'); assertEqual(ctx._imrSortKey, 'label'); assertEqual(ctx._imrSortDir, 'asc'); ctx.rptItemSortBy('label'); assertEqual(ctx._imrSortDir, 'desc');
+});
+test('RPT-004 T-CUR2/T-LINK/T-DEMO: currencies, linked vs unlinked rows, demo notice', () => {
+  imFx(); ctx.DB.li = [imLi()];
+  ctx.DB.inv = [imInv({ num: 'U1', lineItems: [imLine()] }), imInv({ num: 'U2', lineItems: [imLine()] }), imInv({ num: 'G1', cur: 'GBP', lineItems: [imLine({ lid: 'zz', unitCost: 5 })] })];
+  let b = imB(); assertEqual(b.model.cur, 'USD'); assertEqual(b.model.currencies.length, 2); ctx.renderItemMargin(); assertContains(mockEl('imr-body').innerHTML, 'GBP: 1');
+  assertEqual(imB({ cur: 'GBP' }).model.cur, 'GBP'); assertEqual(imB({ cur: 'GBP' }).rows.length, 1);
+  ctx.DB.inv = [imInv({ num: 'T1', cur: 'GBP', lineItems: [imLine({ lid: 'zz', unitCost: 5 })] }), imInv({ num: 'T2', cur: 'EUR', lineItems: [imLine({ lid: 'zz', unitCost: 5 })] })]; assertEqual(imB().model.cur, 'EUR', 'tie goes alphabetical');
+  ctx.DB.inv = [imInv({ num: 'L1', lineItems: [imLine(), imLine({ lid: '', unitCost: 6, desc: 'Sample Widget' }), imLine({ lid: 'dangling', unitCost: 6, desc: 'Gone Item' })] })];
+  b = imB(); assertEqual(b.rows.length, 3, 'linked, unlinked and dangling are separate rows'); assert(b.rows.filter(r => r.notInCat).length === 2);
+  ctx.DB.inv = [imInv({ num: 'DEMO1', _demo: true, status: 'Pro-forma', lineItems: [imLine()] })]; b = imB(); assertEqual(b.rows.length, 0); ctx.renderItemMargin(); assertContains(mockEl('imr-body').innerHTML, 'demo data is Pro-forma');
+});
+test('RPT-004 T-XSS: every interpolated string is escaped; named handlers work; History link carries the id in a data attribute', () => {
+  imFx(); const bad = '"\'><img src=x onerror=1>';
+  ctx.DB.sup = [{ id: 's1', name: bad }]; ctx.DB.li = [imLi({ desc: bad })]; ctx.DB.inv = [imInv({ num: bad, buyer: bad, lineItems: [imLine({ desc: bad })] })];
+  mockEl('imr-buyer').value = bad; let b = ctx.renderItemMargin(); const key = b.rows[0].key; ctx.rptItemToggle(key); assert(ctx._imrOpen[key] === true);
+  const body = mockEl('imr-body').innerHTML; assertNotContains(body, '<img src=x'); assertContains(body, '&lt;img'); assertNotContains(body, 'data-hist=', 'no history, so no dead link'); ctx.DB.li[0].priceHistory = [{ date: '2026-01-01', cost: 5, price: 9 }]; ctx.renderItemMargin(); assertContains(mockEl('imr-body').innerHTML, 'data-hist="li1"'); assertNotContains(body, "openLIHist('");
+  ctx.rptItemClick({ target: { closest: s => s === 'tr[data-k]' ? { getAttribute: () => key } : null } }); assert(!ctx._imrOpen[key], 'delegate toggles via rptItemToggle');
+  ctx.rptItemClick({ target: { closest: s => s === 'th[data-sort]' ? { getAttribute: () => 'cost' } : null } }); assertEqual(ctx._imrSortKey, 'cost');
+  imFx(); ctx.DB.li = [imLi({ desc: bad })]; ctx.DB.inv = [imInv({ num: bad, buyer: bad, lineItems: [imLine({ desc: bad })] })]; const ds = imB().rows[0].lineDetail[0]; assert(ds.inv === bad);
+  // reconciliation lists, plDiffers row and the data-k attribute (spec-gate: both survived san() removal)
+  ctx.DB.inv = [imInv({ num: bad + 'S', calc_grandTotal: 100, calc_liTotal: 100, lineItems: [imLine({ up: 0 })] }), imInv({ num: bad + 'N', lineItems: [imLine(), imLine({ lineType: 'charge', up: Infinity, qty: 1, unitCost: 1 })] }),
+    imInv({ num: bad + 'P', calc_cogs: '20', lineItems: [imLine({ qty: 10, up: 10 })] })];
+  mockEl('imr-buyer').value = ''; ctx.renderItemMargin(); const rb = mockEl('imr-body').innerHTML;
+  assertNotContains(rb, '<img src=x'); assertContains(rb, '&lt;img'); assert((rb.match(/&lt;img src=x/g) || []).length >= 3, 'hostile invoice numbers reached the stored-total, non-finite and P&L-differs lists');
+  assertContains(rb, 'data-k="L:li1"'); ctx.DB.li = []; ctx.DB.inv = [imInv({ num: 'DK', lineItems: [imLine({ lid: '', unitCost: 3, desc: bad })] })]; ctx.renderItemMargin();
+  const kb = mockEl('imr-body').innerHTML; assertNotContains(kb, 'data-k="D:"\''); assert(/data-k="D:[^"]*&quot;/.test(kb), 'the quote in the key is escaped, the attribute stays intact');
+  ctx.DB.li = [imLi({ priceHistory: [{ date: '2026-01-01', cost: 5, price: 9 }] })]; ctx.DB.inv = [imInv({ num: 'H', lineItems: [imLine()] })]; ctx.renderItemMargin(); ctx._imrOpen = { 'L:li1': true }; ctx.renderItemMargin();
+  assertNotContains(mockEl('imr-body').innerHTML, "openLIHist('"); let prevented = 0, stopped = 0; const o = ctx.openLIHist; ctx.openLIHist = id => { ctx._histCalled = id; };
+  try { ctx.rptItemClick({ preventDefault() { prevented++; }, stopPropagation() { stopped++; }, target: { closest: s => s === 'a[data-hist]' ? { getAttribute: () => 'li1' } : null } }); } finally { ctx.openLIHist = o; }
+  assertEqual(ctx._histCalled, 'li1'); assertEqual(prevented, 1); assertEqual(stopped, 1);
+  ctx.DB.li = [imLi({ id: 'x"><img src=y>', priceHistory: [{ date: '2026-01-01', cost: 5, price: 9 }] })]; ctx.DB.inv = [imInv({ num: 'H2', lineItems: [imLine({ lid: 'x"><img src=y>' })] })]; ctx._imrOpen = { 'L:x"><img src=y>': true }; ctx.renderItemMargin();
+  assertNotContains(mockEl('imr-body').innerHTML, '<img src=y'); assertContains(mockEl('imr-body').innerHTML, 'data-hist="x&quot;&gt;&lt;img src=y&gt;"');
+  mockEl('imr-buyer').value = '';
+  ctx.DB.li = [imLi({ desc: bad })]; ctx.DB.inv = [imInv({ num: bad, buyer: bad, lineItems: [imLine({ desc: bad })] })];
+  const csv = imDl(() => ctx.exportItemMarginLines()).text; assertContains(csv, "'"); assertContains(csv, '""');   // hostile text is quoted, not interpreted
+});
+test('RPT-004 T-CSV: both exports, BOM, filter rows, neutralised formulas, n/a empty, column counts, filenames, toast, .gitignore', () => {
+  imFx(); ctx.DB.li = [imLi({ sku: '=CMD()' }), imLi({ id: 'z', num: 'LI-0002', desc: 'Zero', cost: 0, sku: 'S-2' })];
+  ctx.DB.inv = [imInv({ num: 'E1', lineItems: [imLine(), imLine({ lid: 'z', qty: 1, up: 4 })] })];
+  const it = imDl(() => ctx.exportItemMarginItems()), li = imDl(() => ctx.exportItemMarginLines());
+  assert(it.text.charAt(0) === '\uFEFF' && li.text.charAt(0) === '\uFEFF'); assertContains(it.text, 'Filter,From'); assertContains(it.text, "'=CMD()"); assert(it.text.indexOf('NaN') === -1 && it.text.indexOf('Infinity') === -1);
+  assert(/^item-margin-items-\d{4}-\d{2}-\d{2}\.csv$/.test(it.name), it.name); assert(/^item-margin-lines-\d{4}-\d{2}-\d{2}\.csv$/.test(li.name), li.name);
+  assertEqual(it.toasts.length, 0); assertEqual(li.toasts.length, 1); assertContains(li.toasts[0], 'buyer names');
+  [it.text, li.text].forEach(t => { const rows = t.replace('\uFEFF', '').split('\n').filter(x => x && x.indexOf('Filter,') !== 0); const n = rows[0].split(',').length; rows.forEach(r => assertEqual(r.split(',').length, n, r)); });
+  assertContains(fs.readFileSync(path.join(__dirname, '../.gitignore'), 'utf8'), 'item-margin-*.csv');
+  assertContains(li.text, 'Example Buyer Ltd');
+});
+test('RPT-004 T-NOTE/T-OPEN: honesty note present, overlay and button wired', () => {
+  imFx(); ctx.DB.li = [imLi()]; ctx.DB.inv = [imInv({ num: 'O1', lineItems: [imLine()] })]; ctx.openItemMargin(); assert(mockEl('ov-imr').classList.contains('on')); assert(/^\d{4}-01-01$/.test(mockEl('imr-from').value));
+  const b = mockEl('imr-body').innerHTML; ['margin is on selling price', 'ex tax', 'product lines', 'no usable cost', 'status filter', 'not cash', 'returns not netted'].forEach(p => assertContains(b, p));
+  assertContains(html, 'onclick="openItemMargin()"'); assertContains(html, 'id="ov-imr"');
+  const tag = id => html.match(new RegExp('<input[^>]*id="' + id + '"[^>]*>'))[0];
+  ['imr-st-sent', 'imr-st-pp', 'imr-st-paid'].forEach(id => assertContains(tag(id), ' checked '));
+  ['imr-st-pro', 'imr-st-draft', 'imr-st-other', 'imr-below', 'imr-nocost', 'imr-notcat'].forEach(id => assertNotContains(tag(id), ' checked ')); mockEl('ov-imr').classList.remove('on');
+});
+test('RPT-004 T-NOWRITE: open, filters, expand, sort and both exports write nothing', () => {
+  imFx(); ctx.DB.li = [imLi()]; ctx.DB.inv = [imInv({ num: 'W1', lineItems: [imLine(), imLine({ lid: 'zz', unitCost: 0 })] })];
+  const snap = () => JSON.stringify([ctx.DB, mockStorage]); const before = snap();
+  const ls = ctx.localStorage, o1 = ls.setItem, o2 = ls.removeItem; let writes = 0;   // the app may be holding a different storage object than mockStorage, so count calls on the live one
+  ls.setItem = function() { writes++; return o1.apply(ls, arguments); }; ls.removeItem = function() { writes++; return o2.apply(ls, arguments); };
+  try {
+    ctx.openItemMargin(); ctx.rptItemToggle('L:li1'); ctx.rptItemSortBy('margin'); mockEl('imr-q').value = 'x'; ctx.renderItemMargin(); mockEl('imr-q').value = '';
+    imDl(() => ctx.exportItemMarginItems()); imDl(() => ctx.exportItemMarginLines());
+  } finally { ls.setItem = o1; ls.removeItem = o2; }
+  assertEqual(writes, 0, 'no storage writes'); assertEqual(snap(), before); mockEl('ov-imr').classList.remove('on');
+});
+test('RPT-004 T-NOCHG: shipped cost functions are unchanged by this feature (pinned at build)', () => {
+  const body = n => { const i = html.indexOf('function ' + n + '('); let d = 0, k = html.indexOf('{', i); for (; k < html.length; k++) { if (html[k] === '{') d++; else if (html[k] === '}') { d--; if (!d) break; } } return html.slice(i, k + 1); };
+  const h = n => require('crypto').createHash('sha256').update(body(n)).digest('hex').slice(0, 16);
+  assertEqual(h('cInv'), '8a9b1a168165bec2'); assertEqual(h('plInvCogs'), 'c225ebedee6aec19'); assertEqual(h('invLineHasCostBasis'), 'eebb9b95944819ac');
+});
 test('saveInv creates invoice_created event', function() {
   resetDB();
   ctx.EI.i = null;
@@ -15703,7 +15976,7 @@ test('SPEC-QTE-005 T-10a-e: price basis, terms (only from AS.quoteTerms), no tru
 });
 test('SPEC-QTE-005 T-11a-d: Settings fields persist through saveCfg and rCfg; a cut is visible; no default terms', () => {
   qcFx(); ['c-name','c-tag','c-addr','c-email','c-phone','c-web','c-bank','c-terms'].forEach(k => { mockEl(k).value = 'v-' + k; });
-  mockEl('c-pbasis').value = 'My price basis'; mockEl('c-qterms').value = 'My terms'; ctx.saveCfg();
+  mockEl('c-minmargin').value = '10'; mockEl('c-pbasis').value = 'My price basis'; mockEl('c-qterms').value = 'My terms'; ctx.saveCfg();
   assertEqual(ctx.AS.priceBasis, 'My price basis'); assertEqual(ctx.AS.quoteTerms, 'My terms'); assertEqual(ctx.AS.name, 'v-c-name', 'the eight existing fields still persist');
   mockEl('c-pbasis').value = ''; mockEl('c-qterms').value = ''; ctx.rCfg(); assertEqual(mockEl('c-pbasis').value, 'My price basis'); assertEqual(mockEl('c-qterms').value, 'My terms');
   mockEl('c-pbasis').value = 'p\nq'.repeat(200); mockEl('c-qterms').value = 'q'.repeat(7000); const restore = qcCaptureToast(); try { ctx.saveCfg(); } finally { restore(); }
@@ -15990,13 +16263,13 @@ test('SPEC-QTE-006 T-17: internal sheet headers/totals and rQLT headers per trea
   frReset(); ctx.cQL = [];
 });
 
-test('SPEC-QTE-006 T-18: cQteLine call sites are exactly the five known functions', () => {
+test('SPEC-QTE-006 T-18: cQteLine call sites are exactly the six known functions (REQ-QTE-010 added qteFormCalc, deliberately)', () => {
   const lines = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8').split('\n'); const found = {};
   lines.forEach((ln, i) => {
     if (ln.indexOf('cQteLine(') === -1 || /function cQteLine\(/.test(ln) || ln.indexOf('<code>cQteLine') !== -1 || ln.indexOf('&lt;code&gt;') !== -1) return;
     for (let j = i; j >= 0; j--) { const m = /^(?:async )?function (\w+)/.exec(lines[j]); if (m) { found[m[1]] = true; break; } }
   });
-  assertEqual(Object.keys(found).sort().join(','), ['cQte', 'calcQte', 'rQLT', 'rfqLandedGBP', 'saveQte'].sort().join(','));
+  assertEqual(Object.keys(found).sort().join(','), ['cQte', 'calcQte', 'qteFormCalc', 'rQLT', 'rfqLandedGBP', 'saveQte'].sort().join(','));
 });
 
 test('SPEC-QTE-006 T-19: AI_SYSTEM_PROMPT states the three treatments; a quote created through the AI create_quote path is Included (behavioural)', () => {
@@ -18260,43 +18533,46 @@ function qsEditor(lines, quoteMarkup, status) {
 const qsW = (q) => { qcFx(q); const qq = ctx.DB.qt[0]; return ctx.qteCustWarnings(qq, ctx.qteCustomerModel(qq), { pb: '', terms: '', notes: '' }); };
 const qsKeys = (w, pre) => w.filter(x => x.k.indexOf(pre) === 0).map(x => x.k);
 
-test('SPEC-QTE-007 T-1: a non-pass-through line with effective markup exactly 0 gets an acknowledge-level "no margin" warning; Generate is blocked until it is ticked', () => {
+test('SPEC-QTE-007 T-1 (retargeted by REQ-QTE-010): a non-pass-through line with effective markup exactly 0 is a BLOCK (no tick-box any more); a valid reason turns it into a warning', () => {
   const q = qsLegacyAtCost(); const w = qsW(q); const qq = ctx.DB.qt[0];
-  assertEqual(qsKeys(w, 'nm:').join(','), 'nm:0,nm:1,nm:2');
-  w.filter(x => x.k.indexOf('nm:') === 0).forEach(x => { assertEqual(x.lvl, 'ack'); assertContains(x.t, 'no margin'); });
-  assertEqual(ctx.qteCustBlocked(qq, w), true, 'blocked while unacknowledged');
-  ['nm:0', 'nm:1'].forEach(k => { ctx._qdocAcks[qq.id + '|' + k] = true; }); assertEqual(ctx.qteCustBlocked(qq, w), true, 'still blocked: one line unacknowledged');
-  ctx._qdocAcks[qq.id + '|nm:2'] = true; assertEqual(ctx.qteCustBlocked(qq, w), false, 'unblocked once all three are ticked');
+  assertEqual(qsKeys(w, 'lm:').join(','), 'lm:0,lm:1,lm:2'); assertEqual(qsKeys(w, 'nm:').length, 0, 'the old acknowledgement keys are gone');
+  w.filter(x => x.k.indexOf('lm:') === 0).forEach(x => { assertEqual(x.lvl, 'block'); assertContains(x.t, 'below the 10% minimum'); });
+  assertEqual(ctx.qteCustBlocked(qq, w), true, 'blocked');
+  ['lm:0', 'lm:1', 'lm:2'].forEach(k => { ctx._qdocAcks[qq.id + '|' + k] = true; }); assertEqual(ctx.qteCustBlocked(qq, w), true, 'ticking cannot unblock a block');
+  const q2 = JSON.parse(JSON.stringify(qq)); q2.lines.forEach(l => { l.lowMarginReason = 'Agreed pass-through of a supplier cost'; l.lowMarginMk = 0; });
+  const w2 = ctx.qteCustWarnings(q2, ctx.qteCustomerModel(q2), { pb: '', terms: '', notes: '' });
+  assertEqual(qsKeys(w2, 'lj:').join(','), 'lj:0,lj:1,lj:2'); assertEqual(qsKeys(w2, 'lm:').length, 0); assertEqual(ctx.qteCustBlocked(q2, w2), false, 'justified lines no longer block');
+  w2.filter(x => x.k.indexOf('lj:') === 0).forEach(x => { assertEqual(x.lvl, 'warn'); assertContains(x.t, 'Agreed pass-through of a supplier cost'); });
 });
 test('SPEC-QTE-007 T-2: a pass-through line with markup 0 is exempt; an unflagged sibling with markup 0 still warns', () => {
   const q = qsLegacyAtCost(); q.lines = q.lines.slice(0, 2); q.lines[0].passThrough = true; q.lines[0].markup = 0; q.lines[1].markup = 0;
-  assertEqual(qsKeys(qsW(q), 'nm:').join(','), 'nm:1');
+  assertEqual(qsKeys(qsW(q), 'lm:').join(','), 'lm:1');
 });
 test('SPEC-QTE-007 T-3: effective markup below 0 gets the stronger BELOW cost warning (flagged or not) and no "no margin" warning', () => {
   const q = qsLegacyAtCost(); q.lines = q.lines.slice(0, 2); q.lines[0].markup = -10; q.lines[1].markup = -5; q.lines[1].passThrough = true;
-  const w = qsW(q); assertEqual(qsKeys(w, 'bc:').join(','), 'bc:0,bc:1'); assertEqual(qsKeys(w, 'nm:').length, 0);
-  w.filter(x => x.k.indexOf('bc:') === 0).forEach(x => { assertEqual(x.lvl, 'ack'); assertContains(x.t, 'BELOW cost'); });
+  const w = qsW(q); assertEqual(qsKeys(w, 'lm:').join(','), 'lm:0,lm:1', 'REQ-QTE-010: pass-through never exempts below cost'); assertEqual(qsKeys(w, 'nm:').length + qsKeys(w, 'bc:').length, 0);
+  w.filter(x => x.k.indexOf('lm:') === 0).forEach(x => { assertEqual(x.lvl, 'block'); assertContains(x.t, 'below the'); });
 });
 test('SPEC-QTE-007 T-4: a legacy quote priced at cost (the live incident shape) warns on every line and its price is UNCHANGED (pinned pre-change literals)', () => {
   const q = qsLegacyAtCost(); qsWithQR(() => {
     const m = ctx.qteCustomerModel(q);
     assertEqual(m.rows.map(r => r.U).join(','), '20,10,5'); assertEqual(m.total, 4250, 'priced at cost: total equals total cost');
   });
-  assertEqual(qsKeys(qsW(q), 'nm:').length, 3);
+  assertEqual(qsKeys(qsW(q), 'lm:').length, 3);
 });
 test('SPEC-QTE-007 T-5: a legacy explicit-0 line warns; ticking Pass-through and re-saving clears the warning', () => {
   qsEditor([{ markup: 0 }, { markup: 25 }], 20);
   mockEl('ql-pt-r1').checked = true; ctx.qlPassThrough('r1'); qtMirror(); ctx.saveQte();
   const saved = ctx.DB.qt[0]; assertEqual(saved.lines[0].passThrough, true);
-  assertEqual(qsKeys(qsW(JSON.parse(JSON.stringify(saved))), 'nm:').length, 0, 'flagged line no longer warns');
+  assertEqual(qsKeys(qsW(JSON.parse(JSON.stringify(saved))), 'lm:').length, 0, 'flagged line no longer warns');
   const q0 = qsLegacyAtCost(); q0.markup = 20; q0.lines = [{ rid: 'r1', desc: 'A', qty: 1, uom: 'pcs', cost: 100, cbm: 0, dg: false, dutyPct: 0, markup: 0 }];
-  assertEqual(qsKeys(qsW(q0), 'nm:').join(','), 'nm:0', 'the same legacy explicit-0 line, unflagged, warns');
+  assertEqual(qsKeys(qsW(q0), 'lm:').join(','), 'lm:0', 'the same legacy explicit-0 line, unflagged, blocks');
 });
 test('SPEC-QTE-007 T-5b/5c: positive and non-numeric markup do not warn; a cost-0 + markup-0 line shows both nc: and nm:; every key is unique', () => {
-  let q = qsLegacyAtCost(); q.markup = 20; assertEqual(qsKeys(qsW(q), 'nm:').length + qsKeys(qsW(q), 'bc:').length, 0);
-  q = qsLegacyAtCost(); q.markup = 20; q.lines = q.lines.slice(0, 1); q.lines[0].markup = 'abc'; const wn = qsW(q); assertEqual(qsKeys(wn, 'nm:').length + qsKeys(wn, 'bc:').length, 0, 'NaN matches neither branch');
+  let q = qsLegacyAtCost(); q.markup = 20; assertEqual(qsKeys(qsW(q), 'lm:').length, 0);
+  q = qsLegacyAtCost(); q.markup = 20; q.lines = q.lines.slice(0, 1); q.lines[0].markup = 'abc'; const wn = qsW(q); assertEqual(qsKeys(wn, 'lm:').join(','), 'lm:0', 'a non-numeric markup is flagged (fail closed), never justifiable'); assertContains(wn.find(x => x.k === 'lm:0').t, 'fix the markup');
   q = qsLegacyAtCost(); q.lines = q.lines.slice(0, 2); q.lines[0].cost = 0; const w = qsW(q);
-  assert(w.some(x => x.k === 'nc:0') && w.some(x => x.k === 'nm:0'), 'both the existing no-cost and the new no-margin warning on line 1');
+  assert(w.some(x => x.k === 'nc:0' && x.lvl === 'warn') && w.some(x => x.k === 'lm:0' && x.lvl === 'block'), 'the existing no-cost warning and the new low-margin block on line 1');
   assertEqual(new Set(w.map(x => x.k)).size, w.length, 'no duplicate ack keys');
 });
 test('SPEC-QTE-007 T-6: tick sets passThrough + markup 0 and re-renders the line checked with the Mkp input disabled', () => {
@@ -19871,7 +20147,7 @@ test('INV-GAP-017 T-2: P&L report gross and net both reflect an applied credit n
   assertEqual(num(csv[3]), num(after[3]), 'CSV gross equals screen'); assertEqual(num(csv[4]), num(after[4]), 'CSV net equals screen');
 });
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.127</title>'); assertContains(html, '>v2.9.127</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.127)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.130</title>'); assertContains(html, '>v2.9.130</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.130)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
@@ -19969,6 +20245,208 @@ testAsync('FX-GAP-001 T-7: status line shows source and rate date', async () => 
     ctx.renderFxStatus();
     assert(/ECB via Frankfurter \(2026-12-11\)/.test(mockEl('qr-fx-status').textContent), 'status names source and date: ' + mockEl('qr-fx-status').textContent);
   } finally { l.restore(); }
+});
+
+
+// ══ SPEC-QTE-010: quote margin guard ══
+console.log('\nQuote margin guard (SPEC-QTE-010)');
+function gWithFloor(v, fn) { const had = Object.prototype.hasOwnProperty.call(ctx.AS, 'minMarginPct'), old = ctx.AS.minMarginPct; if (v === undefined) delete ctx.AS.minMarginPct; else ctx.AS.minMarginPct = v; try { return fn(); } finally { if (had) ctx.AS.minMarginPct = old; else delete ctx.AS.minMarginPct; } }
+const gFlag = (m, landed, pt, f) => ctx.qteLineFlag(m, landed === undefined ? 100 : landed, !!pt, f === undefined ? 10 : f);
+function gQuote(status, lines, id) { return { id: id || 'gq1', num: 'QTE-9100', client: 'Example Buyer Ltd', dt: '2026-12-01', validUntil: '2099-12-31', currency: 'USD', freightMode: 'LCL', markup: 15, status: status || 'Draft', notes: '', linkedPOIds: [], lines: lines }; }
+const gLine = (o) => Object.assign({ rid: 'r1', supId: '', desc: 'Sample item', qty: 1, uom: 'pcs', cost: 100, cbm: 0, dg: false, dutyPct: 0 }, o || {});
+// An editor on an EXISTING persisted quote: persisted record, populated mock grid, capture taken the way editQte() takes it.
+function gOpen(status, lines) { qsEditor(lines, 15, status); const q = gQuote(status, JSON.parse(JSON.stringify(ctx.cQL)), 'gq1'); ctx.DB.qt = [q]; ctx.EI.qt = 'gq1'; qtMirror(); ctx.qteGuardCapture(); }
+
+test('QTE-010 T-G1: qteMinMargin — absent/invalid resolve to 10, valid numbers (incl. 0) are kept, strings are not accepted', () => {
+  gWithFloor(undefined, () => assertEqual(ctx.qteMinMargin(), 10));
+  [12, 0, 99.5].forEach(v => gWithFloor(v, () => assertEqual(ctx.qteMinMargin(), v)));
+  ['12', null, NaN, -1, 100, 150, '', {}, true].forEach(v => gWithFloor(v, () => assertEqual(ctx.qteMinMargin(), 10, 'invalid ' + String(v))));
+});
+test('QTE-010 T-G2: qteLineMargin and the displayed minimum markup', () => {
+  assertApprox(ctx.qteLineMargin(15), 13.0435, 0.001); assert(isNaN(ctx.qteLineMargin(-100)) && isNaN(ctx.qteLineMargin(-150)) && isNaN(ctx.qteLineMargin('x')));
+  assertEqual(ctx.qteMinMarkupFor(10), 11.12); assertEqual(ctx.qteMinMarkupFor(20), 25); assertEqual(ctx.qteMinMarkupFor(0), null); assertEqual(ctx.qteMinMarkupFor(99), 9900);
+});
+test('QTE-010 T-G3: qteLineFlag boundary table (11.1111 passes within 1e-5 pp, 11.111 flags, 11.12 passes; floor 0; -100; landed 0; NaN)', () => {
+  [11.12, 11.1112, 11.1111].forEach(m => assertEqual(gFlag(m), null, String(m)));
+  [11.111, 11.11, 5, 1].forEach(m => assertEqual(gFlag(m), 'low', String(m)));
+  assertEqual(gFlag(0), 'zero'); assertEqual(gFlag(-5), 'below'); assertEqual(gFlag(-100), 'noprice'); assertEqual(gFlag(-150), 'noprice');
+  assertEqual(gFlag(30, 0), 'nolanded'); assertEqual(gFlag(30, -5), 'nolanded'); assertEqual(gFlag(NaN), 'nan'); assertEqual(gFlag(30, NaN), 'nan');
+  assertEqual(gFlag(0, 100, false, 0), 'zero'); assertEqual(gFlag(-5, 100, false, 0), 'below'); assertEqual(gFlag(1, 100, false, 0), null, 'floor 0: 1% passes');
+  assertEqual(gFlag(0, 100, true), null, 'pass-through exempts zero'); assertEqual(gFlag(5, 100, true), null); assertEqual(gFlag(-5, 100, true), 'below', 'pass-through never exempts below cost');
+  assertEqual(gFlag(NaN, 100, true), 'nan', 'pass-through does not exempt a non-numeric markup');
+});
+test('QTE-010 T-G4: a catalogue item at cost 90 / price 100 (exactly 10% margin, markup stored to 6 dp) is not flagged', () => {
+  const d = ctx.qteDeriveMarkup({ cost: 90, price: 100 }); assertEqual(d.markup, 11.111111); assertEqual(gFlag(d.markup), null);
+});
+test('QTE-010 T-G5: cost-0 handling — landed from freight/insurance keeps a line out of nolanded; cost 0 + markup 0 is flagged; nc: stays a warning', () => {
+  assertEqual(gFlag(30, 0.4), null, 'landed>0, margin 23% passes');
+  const q = qsLegacyAtCost(); q.lines = q.lines.slice(0, 2); q.lines[0].cost = 0; const w = qsW(q);
+  assertEqual(w.find(x => x.k === 'nc:0').lvl, 'warn'); assertEqual(w.find(x => x.k === 'lm:0').lvl, 'block');
+});
+test('QTE-010 T-G6: qteLineGuardState — reason validity, markup binding (0 and negatives), inheriting lines, which reason satisfies which case, nan never justifiable', () => {
+  const st = (l, landed, qm) => ctx.qteLineGuardState(l, landed === undefined ? 100 : landed, qm === undefined ? 15 : qm);
+  const base = { markup: 5 }, R = 'Agreed volume discount';
+  assertEqual(st(base).state, 'low'); assertEqual(st(Object.assign({ lowMarginReason: R, lowMarginMk: 5 }, base)).state, 'justified');
+  assertEqual(st(Object.assign({ lowMarginReason: 'too short', lowMarginMk: 5 }, base)).state, 'low', '9 chars');
+  assertEqual(st(Object.assign({ lowMarginReason: '1234567890', lowMarginMk: 5 }, base)).state, 'justified', '10 chars');
+  assertEqual(st(Object.assign({ lowMarginReason: 'x'.repeat(200), lowMarginMk: 5 }, base)).state, 'justified', '200 chars');
+  assertEqual(st(Object.assign({ lowMarginReason: 'x'.repeat(201), lowMarginMk: 5 }, base)).state, 'low', '201 chars');
+  assertEqual(st(Object.assign({ lowMarginReason: R }, base)).state, 'low', 'reason without Mk');
+  assertEqual(st({ markup: 6, lowMarginReason: R, lowMarginMk: 5 }).state, 'low', 'markup changed since justification (still flagged)');
+  assertEqual(st({ markup: 20, lowMarginReason: R, lowMarginMk: 5 }).state, 'ok', 'reached the floor: inert');
+  assertEqual(st({ markup: 0, lowMarginReason: R, lowMarginMk: 0 }).state, 'justified', 'Mk 0 is a real value');
+  assertEqual(st({ lowMarginReason: R, lowMarginMk: 5 }, 100, 5).state, 'justified', 'inheriting line: quote markup 5 matches');
+  assertEqual(st({ lowMarginReason: R, lowMarginMk: 5 }, 100, 6).state, 'low', 'quote markup moved: justification invalid on the inheriting line');
+  assertEqual(st({ markup: -5, lowMarginReason: R, lowMarginMk: -5 }).state, 'low', 'lowMarginReason never satisfies below cost');
+  assertEqual(st({ markup: -5, belowCostReason: 'clearance' }).state, 'justified', 'belowCostReason satisfies below cost');
+  assertEqual(st({ markup: 5, belowCostReason: 'clearance' }).state, 'low', 'belowCostReason never satisfies a non-negative flag');
+  assertEqual(st({ markup: -5, belowCostReason: 'clearance' }, 0).state, 'justified', 'cost-0 line with a negative markup is below cost (one rule)');
+  const nn = st({ markup: 'abc', lowMarginReason: R, lowMarginMk: NaN }); assertEqual(nn.state, 'low'); assertEqual(nn.nojustify, true);
+  assertEqual(st({ markup: 0, passThrough: true }).state, 'pt');
+});
+test('QTE-010 T-G7: Pass-through tick clears the justification, untick leaves it cleared; Unlink and Refresh keep it', () => {
+  qsEditor([{ markup: 5, lowMarginReason: 'Agreed volume discount', lowMarginMk: 5 }], 15, 'Draft');
+  mockEl('ql-pt-r1').checked = true; ctx.qlPassThrough('r1');
+  assert(!('lowMarginReason' in ctx.cQL[0]) && !('lowMarginMk' in ctx.cQL[0]), 'cleared on tick');
+  qtMirror(); mockEl('ql-pt-r1').checked = false; ctx.qlPassThrough('r1'); assert(!('lowMarginReason' in ctx.cQL[0]), 'stays cleared on untick');
+  assert(ctx.QTE_LINK_KEYS.indexOf('lowMarginReason') === -1 && ctx.QTE_LINK_KEYS.indexOf('lowMarginMk') === -1, 'Unlink/Refresh do not touch the keys');
+});
+test('QTE-010 T-G8: qteFormCalc().lineCalcs equals what calcQte() and saveQte() compute (one path, no drift)', () => {
+  [['included', ''], ['separate', ''], ['separate', '500'], ['excluded', '']].forEach(([ft, amt]) => {
+    qsEditor([{ cost: 1000, cbm: 2, dutyPct: 5 }, { cost: 500, cbm: 1, dg: true, markup: 30 }], 15, 'Draft'); mockEl('qf-fr').value = ft; mockEl('qf-frAmt').value = amt; mockEl('qf-insRate').value = ft === 'included' ? '1' : '';
+    const fc = ctx.qteFormCalc(); ctx.saveQte(); const q = ctx.DB.qt[0];
+    const c = ctx.cQte(q); fc.lineCalcs.forEach((lc, i) => { assertApprox(lc.landed, c.lineCalcs[i].landed, 0.0001); assertApprox(lc.freight, c.lineCalcs[i].freight, 0.0001); assertApprox(lc.ins, c.lineCalcs[i].ins, 0.0001); });
+  });
+});
+test('QTE-010 T-G9: badge states, in-place update, Justify… on flagged/n-a lines, none on a nan line, hostile reason escaped', () => {
+  qsEditor([{ markup: 5 }, { markup: 30 }, { markup: 0, passThrough: true }, { cost: 0, markup: 30 }, { markup: 15, lowMarginReason: '<img src=x onerror=1> agreed', lowMarginMk: 5 }], 15, 'Draft');
+  ctx.rQLT(); const el = [1, 2, 3, 4, 5].map(i => mockEl('qg-r' + i));
+  ctx.calcQte();
+  assertContains(el[0].innerHTML, 'Low'); assertContains(el[0].innerHTML, 'Justify'); assertContains(el[0].innerHTML, '11.12%');
+  assertContains(el[1].innerHTML, 'Margin'); assert(el[1].innerHTML.indexOf('Justify') === -1);
+  assertContains(el[2].innerHTML, 'Pass-through');
+  assertContains(el[3].innerHTML, 'n/a'); assertContains(el[3].innerHTML, 'Justify', 'n/a-but-flagged still offers Justify');
+  mockEl('ql-mkp-r2').value = '2'; ctx.calcQte(); assertContains(mockEl('qg-r2').innerHTML, 'Low', 'live update without re-render');
+  mockEl('ql-mkp-r1').value = 'abc'; ctx.calcQte(); assertContains(mockEl('qg-r1').innerHTML, 'Enter a valid markup'); assert(mockEl('qg-r1').innerHTML.indexOf('Justify') === -1, 'no button for a nan line');
+  ctx.cQL[4].markup = 5; mockEl('ql-mkp-r5').value = '5'; ctx.calcQte(); assert(mockEl('qg-r5').innerHTML.indexOf('<img') === -1, 'reason escaped'); assertContains(mockEl('qg-r5').innerHTML, '&lt;img');
+});
+test('QTE-010 T-G10: whole-quote Margin figure per freight mode; n/a when the sell total is 0; may be low while every line badge is OK', () => {
+  qsEditor([{ cost: 100, markup: 25 }], 15, 'Draft'); ctx.calcQte(); assertContains(mockEl('qt-margin-disp').textContent, '%');
+  mockEl('qf-origOv').value = '50000'; ctx.calcQte(); assertContains(mockEl('qg-r1').innerHTML, 'Margin'); assert(/^-?[0-9.]+%$/.test(mockEl('qt-margin-disp').textContent), 'a figure');
+  qsEditor([{ cost: 0, markup: 0 }], 0, 'Draft'); mockEl('qf-origOv').value = '0'; mockEl('qf-destOv').value = '0'; mockEl('qf-admOv').value = '0'; mockEl('qf-fr').value = 'excluded'; ctx.calcQte(); assertEqual(mockEl('qt-margin-disp').textContent, 'n/a');
+});
+test('QTE-010 T-G13: gate (a) in vQte — Draft free; entering Sent/Accepted rejects; grandfathering; changed, inheriting, cost and freight edits reject; legacy blank status enters; loaded negative', () => {
+  // Draft: unjustified flagged line saves
+  qsEditor([{ markup: 5 }], 15, 'Draft'); assertEqual(ctx.vQte(), true, 'Draft is never blocked');
+  ['Declined', 'Expired'].forEach(st => { mockEl('qf-st').value = st; assertEqual(ctx.vQte(), true, st); });
+  // new quote -> Sent / Accepted
+  qsEditor([{ markup: 5 }], 15, 'Sent'); assertEqual(ctx.vQte(), false); assertContains(mockEl('qt-verr').textContent, 'Line 1'); assertContains(mockEl('qt-verr').textContent, '11.12%');
+  ctx.cQL[0].lowMarginReason = 'Agreed volume discount'; ctx.cQL[0].lowMarginMk = 5; assertEqual(ctx.vQte(), true, 'justified');
+  // Draft -> Sent on an existing quote
+  gOpen('Draft', [gLine({ markup: 5 })]); mockEl('qf-st').value = 'Sent'; assertEqual(ctx.vQte(), false, 'Draft->Sent enters');
+  // already Accepted, unchanged line: grandfathered; Accepted -> Sent too
+  gOpen('Accepted', [gLine({ markup: 5 })]); assertEqual(ctx.vQte(), true, 'unchanged line on an Accepted quote is grandfathered'); mockEl('qf-st').value = 'Sent'; assertEqual(ctx.vQte(), true, 'Accepted->Sent is not entering');
+  // changed markup, still flagged
+  gOpen('Accepted', [gLine({ markup: 5 })]); mockEl('ql-mkp-r1').value = '6'; assertEqual(ctx.vQte(), false, 'markup edited while still flagged');
+  // a new flagged line
+  gOpen('Accepted', [gLine({ markup: 5 })]); ctx.cQL.push(gLine({ rid: 'r2', markup: 0 })); qtMirror(); assertEqual(ctx.vQte(), false, 'new flagged line');
+  // inheriting line: quote-level markup moved
+  gOpen('Accepted', [gLine({ markup: undefined })]); mockEl('qf-mkp').value = '5'; assertEqual(ctx.vQte(), false, 'inheriting line is changed when the quote markup moves');
+  // cost edited so the line becomes flagged / landed changes
+  gOpen('Accepted', [gLine({ markup: 5 })]); mockEl('ql-cost-r1').value = '0'; assertEqual(ctx.vQte(), false, 'cost edited to 0 (landed changed)');
+  gOpen('Accepted', [gLine({ markup: 30, cbm: 1 })]); mockEl('qf-fr').value = 'excluded'; assertEqual(ctx.vQte(), true, 'a change that leaves the line healthy is fine');
+  gOpen('Accepted', [gLine({ markup: 12, cbm: 1 })]); mockEl('qf-fr').value = 'excluded'; mockEl('ql-cost-r1').value = '1000'; assertEqual(ctx.vQte(), true, 'still healthy');
+  // legacy blank status on the persisted record = entering
+  gOpen('Accepted', [gLine({ markup: 5 })]); ctx.DB.qt[0].status = ''; assertEqual(ctx.vQte(), false, 'blank legacy status enters');
+  // loaded negative: Draft save passes (markupLoaded), Draft->Sent without a below-cost reason is rejected, unchanged on Sent is grandfathered
+  gOpen('Draft', [gLine({ markup: -5 })]); ctx.cQL[0].markupLoaded = -5; assertEqual(ctx.vQte(), true, 'Draft save of a loaded negative');
+  mockEl('qf-st').value = 'Sent'; assertEqual(ctx.vQte(), false, 'Draft->Sent without a below-cost reason');
+  ctx.cQL[0].belowCostReason = 'clearance'; assertEqual(ctx.vQte(), true, 'with a below-cost reason');
+  gOpen('Sent', [gLine({ markup: -5 })]); ctx.cQL[0].markupLoaded = -5; assertEqual(ctx.vQte(), true, 'unchanged negative on a Sent quote');
+});
+test('QTE-010 T-G13d: a FLAGGED line that inherits the quote markup and is untouched stays grandfathered (the capture holds the inherited value)', () => {
+  gOpen('Accepted', [gLine({ markup: undefined })]); mockEl('qf-mkp').value = '5'; ctx.qteGuardCapture();   // loaded as an inherited, already-flagged 5%
+  assertEqual(ctx.vQte(), true, 'unchanged'); mockEl('qf-mkp').value = '6'; assertEqual(ctx.vQte(), false, 'quote markup moved while still flagged');
+});
+test('QTE-010 T-G19b: restoring a backup normalises minMarginPct (invalid dropped, valid kept)', () => {
+  const restore = (company) => { resetDB(); ctx.confirm = () => true; let cb = null; const o = ctx.FileReader; ctx.FileReader = function() { this.onload = null; this.readAsText = function() { cb = this.onload; }; };
+    ctx.doImport({ target: { files: [{ name: 'b.json' }] } }); if (cb) cb({ target: { result: JSON.stringify({ _app: 'Stackd Ops', _version: 2, sup: [], li: [], inv: [], po: [], payments: [], sh: [], qt: [], company }) } }); ctx.FileReader = o; };
+  restore({ name: 'n', minMarginPct: '12' }); assert(!('minMarginPct' in ctx.AS), 'a string is dropped'); assertEqual(ctx.qteMinMargin(), 10);
+  restore({ name: 'n', minMarginPct: 150 }); assert(!('minMarginPct' in ctx.AS)); restore({ name: 'n', minMarginPct: 12 }); assertEqual(ctx.AS.minMarginPct, 12); restore({ name: 'n' }); assertEqual(ctx.qteMinMargin(), 10, 'absent resolves to 10');
+});
+test('QTE-010 T-G13b: the guard reads the LIVE form markup, not the stale cQL value', () => {
+  qsEditor([{ markup: 30 }], 15, 'Sent'); assertEqual(ctx.vQte(), true); mockEl('ql-mkp-r1').value = '2';
+  assertEqual(ctx.cQL[0].markup, 30, 'cQL still holds the old value (no sync)'); assertEqual(ctx.vQte(), false, 'but the typed 2% is judged');
+});
+test('QTE-010 T-G13c: a loaded-healthy line becomes "changed" by markup, cost and freight alike (no other route)', () => {
+  const changed = (mut) => { gOpen('Accepted', [gLine({ markup: 12, cbm: 1 })]); mut(); const fc = ctx.qteFormCalc(), v = ctx.qteGuardView(ctx.cQL[0], fc.lines[0]), ld = ctx._qGuardLoaded.r1;
+    return ctx.qteR6(ctx.qteEffectiveMargin(v, fc.markup)) !== ld.mk || ctx.qteR6(fc.lineCalcs[0].landed) !== ld.landed; };
+  assertEqual(changed(() => {}), false); assertEqual(changed(() => { mockEl('ql-mkp-r1').value = '13'; }), true); assertEqual(changed(() => { mockEl('ql-cost-r1').value = '90'; }), true);
+  assertEqual(changed(() => { mockEl('qf-fr').value = 'excluded'; }), true); assertEqual(changed(() => { mockEl('qf-insRate').value = '3'; }), true);
+});
+test('QTE-010 T-G14: gate (b) — pass-through-only low line does not block; reason never reaches the document HTML', () => {
+  const q = qsLegacyAtCost(); q.lines = q.lines.slice(0, 1); q.lines[0].passThrough = true; q.lines[0].markup = 0; assertEqual(qsKeys(qsW(q), 'lm:').length, 0);
+  const q2 = qsLegacyAtCost(); q2.lines = q2.lines.slice(0, 1); q2.lines[0].lowMarginReason = 'SENTINEL-REASON-77 discount'; q2.lines[0].lowMarginMk = 0; qcFx(q2);
+  const qq = ctx.DB.qt[0]; const w = ctx.qteCustWarnings(qq, ctx.qteCustomerModel(qq), { pb: '', terms: '', notes: '' }); assertContains(w.find(x => x.k === 'lj:0').t, 'SENTINEL-REASON-77');
+  const html = ctx.qteCustomerDocHtml(qq, { priceBasis: '', terms: '', includeNotes: false }); assert(html.indexOf('SENTINEL-REASON-77') === -1, 'reason absent from the buyer document');
+});
+test('QTE-010 T-G15: a block cannot be bypassed — qteCustGenerate() with the button forced enabled refuses and qteMarkSent is never reached', () => {
+  const q = qsLegacyAtCost(); q.status = 'Draft'; qcFx(q); let marked = 0; const real = ctx.qteMarkSent; ctx.qteMarkSent = function() { marked++; return Promise.resolve(true); };
+  ctx.confirm = () => true; ctx._qdocId = q.id; ctx.qteOpenCustDialog(q.id); mockEl('qdoc-go').disabled = false; ctx.qteCustGenerate();
+  ctx.qteMarkSent = real; assertEqual(marked, 0); assertEqual(ctx.DB.qt[0].status, 'Draft');
+});
+test('QTE-010 T-G16: qteFormSnapshot changes when only a justification changes', () => {
+  qsEditor([{ markup: 5 }], 15, 'Draft'); const a = ctx.qteFormSnapshot(); ctx.cQL[0].lowMarginReason = 'Agreed volume discount'; ctx.cQL[0].lowMarginMk = 5; assert(a !== ctx.qteFormSnapshot());
+});
+test('QTE-010 T-G17: saveQte persists the keys (0 and negative values survive), legacy lines gain none, a reason without Mk is carried by neither', () => {
+  qsEditor([{ markup: 0, lowMarginReason: 'Agreed pass-through cost', lowMarginMk: 0 }, { markup: 30 }, { markup: 5, lowMarginReason: 'orphan reason here' }], 15, 'Draft'); ctx.saveQte();
+  const ls = ctx.DB.qt[0].lines; assertEqual(ls[0].lowMarginMk, 0); assertEqual(ls[0].lowMarginReason, 'Agreed pass-through cost');
+  assert(!('lowMarginReason' in ls[1]) && !('lowMarginMk' in ls[1]), 'legacy line gains none'); assert(!('lowMarginReason' in ls[2]) && !('lowMarginMk' in ls[2]), 'no Mk -> neither carried');
+});
+test('QTE-010 T-G18: low_margin_justified event — once per distinct (markup, reason); re-save does not duplicate; a new reason logs again; an inert reason logs nothing', () => {
+  const evs = () => ctx.DB.events.filter(e => e.verb === 'low_margin_justified');
+  qsEditor([{ markup: 5, lowMarginReason: 'Agreed volume discount', lowMarginMk: 5 }], 15, 'Draft'); ctx.saveQte(); assertEqual(evs().length, 1); assertContains(evs()[0].summary, 'Agreed volume discount');
+  ctx.EI.qt = ctx.DB.qt[0].id; ctx.saveQte(); assertEqual(evs().length, 1, 're-save: no duplicate');
+  ctx.cQL[0].lowMarginReason = 'Second agreed reason'; ctx.saveQte(); assertEqual(evs().length, 2, 'new reason logs again');
+  ctx.cQL[0].lowMarginReason = 'Agreed volume discount'; ctx.saveQte(); assertEqual(evs().length, 3, 'A->B->A logs again');
+  qsEditor([{ markup: 30, lowMarginReason: 'stale reason that is inert', lowMarginMk: 5 }], 15, 'Draft'); ctx.saveQte(); assertEqual(evs().length, 0, 'healthy line: nothing logged');
+});
+test('QTE-010 T-G19: Settings — rCfg prefills the resolved floor; an invalid value aborts the WHOLE save; a valid one persists; doImport-style normalisation', () => {
+  ['c-name','c-tag','c-addr','c-email','c-phone','c-web','c-bank','c-terms','c-pbasis','c-qterms'].forEach(k => { mockEl(k).value = 'v'; });
+  gWithFloor(undefined, () => { ctx.rCfg(); assertEqual(mockEl('c-minmargin').value, 10); });
+  mockEl('c-name').value = 'v'; ctx.AS = { name: 'keep', minMarginPct: 12 }; const before = JSON.stringify(ctx.AS);
+  ['', 'abc', '-1', '100', '150'].forEach(v => { mockEl('c-minmargin').value = v; ctx.saveCfg(); assertEqual(JSON.stringify(ctx.AS), before, 'aborted: ' + JSON.stringify(v)); });
+  mockEl('c-minmargin').value = '0'; ctx.saveCfg(); assertEqual(ctx.AS.minMarginPct, 0); assertEqual(ctx.AS.name, 'v');
+  mockEl('c-minmargin').value = '12.5'; ctx.saveCfg(); assertEqual(ctx.AS.minMarginPct, 12.5); assertEqual(typeof ctx.AS.minMarginPct, 'number');
+});
+test('QTE-010 T-STRIP: creation paths never copy a justification', () => {
+  ctx.DB.sup = []; const a = ctx.addQteLine ? 'x' : 'x'; // the AI create_quote path builds literals from known fields
+  const src = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8'); const i = src.indexOf("action.action === 'create_quote'"), seg = src.slice(i, i + 3500);
+  assert(seg.indexOf('lowMargin') === -1, 'AI create_quote does not reference the justification keys');
+});
+test('QTE-010 T-G20: pricing is untouched — cQte() on the pinned legacy fixtures equals the literals captured before this REQ', () => {
+  qsWithQR(() => { const m = ctx.qteCustomerModel(qsLegacyAtCost()); assertEqual(m.rows.map(r => r.U).join(','), '20,10,5'); assertEqual(m.total, 4250); assert(!('landed' in m.rows[0]) && !('lm' in m.rows[0]), 'no new model fields'); });
+});
+
+testAsync('QTE-010 T-G11/12: qlJustify — positive line stores both keys (0 kept); below-cost stores ONLY belowCostReason; cancel changes nothing; dialog resets and rejects 9/201', async () => {
+  const realJ = ctx.qteAskJustify, realM = ctx.qteAskMarkup; let jCalls = 0, mCalls = [];
+  try {
+    qsEditor([{ markup: 0 }], 15, 'Draft'); ctx.qteAskJustify = () => { jCalls++; return Promise.resolve({ action: 'ok', reason: 'Agreed pass-through cost' }); };
+    await ctx.qlJustify('r1'); assertEqual(ctx.cQL[0].lowMarginReason, 'Agreed pass-through cost'); assertEqual(ctx.cQL[0].lowMarginMk, 0, 'Mk 0 stored'); assertEqual(jCalls, 1);
+    qsEditor([{ markup: 5 }], 15, 'Draft'); ctx.qteAskJustify = () => Promise.resolve({ action: 'cancel' }); await ctx.qlJustify('r1'); assert(!('lowMarginReason' in ctx.cQL[0]));
+    qsEditor([{ markup: 30 }], 15, 'Draft'); jCalls = 0; ctx.qteAskJustify = () => { jCalls++; return Promise.resolve({ action: 'ok', reason: 'x'.repeat(20) }); }; await ctx.qlJustify('r1'); assertEqual(jCalls, 0, 'a healthy line opens nothing');
+    qsEditor([{ markup: -5 }], 15, 'Draft'); ctx.cQL[0].mkpSrc = 'prompt'; ctx.cQL[0].passThrough = undefined;
+    ctx.qteAskMarkup = (c) => { mCalls.push(c); return Promise.resolve({ action: 'belowcost', reason: 'clearance of old stock' }); };
+    await ctx.qlJustify('r1'); assertEqual(mCalls[0].kind, 'belowcurrent'); assertEqual(ctx.cQL[0].belowCostReason, 'clearance of old stock'); assertEqual(ctx.cQL[0].mkpSrc, 'prompt', 'mkpSrc untouched'); assertEqual(ctx.cQL[0].markup, -5); assert(!('lowMarginReason' in ctx.cQL[0]));
+    ctx.qteAskMarkup = () => Promise.resolve({ action: 'value', value: 12 }); qsEditor([{ markup: -5 }], 15, 'Draft'); await ctx.qlJustify('r1'); assert(!('belowCostReason' in ctx.cQL[0]), 'any non-belowcost outcome is a cancel');
+  } finally { ctx.qteAskJustify = realJ; ctx.qteAskMarkup = realM; }
+  // real dialog: reset on open, 9 / 201 rejected in #qj-err, 10 / 200 accepted
+  const p = ctx.qteAskJustify({ item: 'X', margin: 1, floor: 10, minMarkup: 11.12, markup: 1 }); mockEl('qj-reason').value = 'a'.repeat(9); ctx.qjOk(); assertContains(mockEl('qj-err').textContent, '10');
+  mockEl('qj-reason').value = 'a'.repeat(201); ctx.qjOk(); assertContains(mockEl('qj-err').textContent, '201'); mockEl('qj-reason').value = 'a'.repeat(10); ctx.qjOk(); const r = await p; assertEqual(r.action, 'ok');
+  const p2 = ctx.qteAskJustify({ item: 'X', margin: 1, floor: 10, minMarkup: 11.12, markup: 1 }); assertEqual(mockEl('qj-reason').value, '', 'reset on every open'); const p3 = ctx.qteAskJustify({ item: 'Y' }); assertEqual((await p2).action, 'cancel', 'a second open cancels the first'); ctx.qjCancel(); await p3;
+  // the existing four kinds restore their controls after a belowcurrent open
+  const p4 = realM({ item: 'Z', kind: 'belowcurrent', allowBelow: true }); assertEqual(mockEl('qmk-val').style.display, 'none'); ctx.qmkCancel(); await p4;
+  const p5 = realM({ item: 'Z', kind: 'typedneg', allowBelow: true, belowValue: -5 }); assertEqual(mockEl('qmk-val').style.display, ''); assertEqual(mockEl('qmk-bpt').style.display, ''); ctx.qmkCancel(); await p5;
 });
 
 
