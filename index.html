@@ -8967,57 +8967,24 @@ function restoreSupPmtMigrationArchive() {
 }
 
 function cleanupExpiredMigrationArchive() {
-  var ts = localStorage.getItem('st_cloud_migration_ts');
-  if (ts && (Date.now() - new Date(ts).getTime()) / 86400000 > 30) {
-    localStorage.removeItem('st_s_pre_migration');
-    localStorage.removeItem('st_bu_pre_migration');
-    localStorage.removeItem('st_cloud_migration_ts');
-  }
-  var liTs = localStorage.getItem('st_li_cloud_migration_ts');
-  if (liTs && (Date.now() - new Date(liTs).getTime()) / 86400000 > 30) {
-    localStorage.removeItem('st_li_pre_migration');
-    localStorage.removeItem('st_li_cloud_migration_ts');
-  }
-  var conTs = localStorage.getItem('st_con_cloud_migration_ts');
-  if (conTs && (Date.now() - new Date(conTs).getTime()) / 86400000 > 30) {
-    localStorage.removeItem('st_con_pre_migration');
-    localStorage.removeItem('st_con_cloud_migration_ts');
-  }
-  var ordTs = localStorage.getItem('st_ord_cloud_migration_ts');
-  if (ordTs && (Date.now() - new Date(ordTs).getTime()) / 86400000 > 30) {
-    localStorage.removeItem('st_ord_pre_migration');
-    localStorage.removeItem('st_ord_cloud_migration_ts');
-  }
-  var qtTs = localStorage.getItem('st_qt_cloud_migration_ts');
-  if (qtTs && (Date.now() - new Date(qtTs).getTime()) / 86400000 > 30) {
-    localStorage.removeItem('st_qt_pre_migration');
-    localStorage.removeItem('st_qt_cloud_migration_ts');
-  }
-  var poTs = localStorage.getItem('st_po_cloud_migration_ts');
-  if (poTs && (Date.now() - new Date(poTs).getTime()) / 86400000 > 30) {
-    localStorage.removeItem('st_po_pre_migration');
-    localStorage.removeItem('st_po_cloud_migration_ts');
-  }
-  var invTs = localStorage.getItem('st_inv_cloud_migration_ts');
-  if (invTs && (Date.now() - new Date(invTs).getTime()) / 86400000 > 30) {
-    localStorage.removeItem('st_inv_pre_migration');
-    localStorage.removeItem('st_inv_cloud_migration_ts');
-  }
-  var shTs = localStorage.getItem('st_sh_cloud_migration_ts');
-  if (shTs && (Date.now() - new Date(shTs).getTime()) / 86400000 > 30) {
-    localStorage.removeItem('st_sh_pre_migration');
-    localStorage.removeItem('st_sh_cloud_migration_ts');
-  }
-  var pmtTs = localStorage.getItem('st_pmt_cloud_migration_ts');
-  if (pmtTs && (Date.now() - new Date(pmtTs).getTime()) / 86400000 > 30) {
-    localStorage.removeItem('st_pmt_pre_migration');
-    localStorage.removeItem('st_pmt_cloud_migration_ts');
-  }
-  var spmTs = localStorage.getItem('st_spm_cloud_migration_ts');
-  if (spmTs && (Date.now() - new Date(spmTs).getTime()) / 86400000 > 30) {
-    localStorage.removeItem('st_spm_pre_migration');
-    localStorage.removeItem('st_spm_cloud_migration_ts');
-  }
+  // CLOUD-GAP-004: only the pre-migration BACKUP copies expire. The completion markers (st_*_cloud_migration_ts)
+  // are never removed: save paths use them to decide whether an id is a Supabase UUID, so deleting one silently
+  // routes that entity's saves to localStorage only.
+  [['st_cloud_migration_ts', ['st_s_pre_migration', 'st_bu_pre_migration']],
+   ['st_li_cloud_migration_ts', ['st_li_pre_migration']],
+   ['st_con_cloud_migration_ts', ['st_con_pre_migration']],
+   ['st_ord_cloud_migration_ts', ['st_ord_pre_migration']],
+   ['st_qt_cloud_migration_ts', ['st_qt_pre_migration']],
+   ['st_po_cloud_migration_ts', ['st_po_pre_migration']],
+   ['st_inv_cloud_migration_ts', ['st_inv_pre_migration']],
+   ['st_sh_cloud_migration_ts', ['st_sh_pre_migration']],
+   ['st_pmt_cloud_migration_ts', ['st_pmt_pre_migration']],
+   ['st_spm_cloud_migration_ts', ['st_spm_pre_migration']]].forEach(function(pair) {
+    var ts = localStorage.getItem(pair[0]);
+    if (ts && (Date.now() - new Date(ts).getTime()) / 86400000 > 30) {
+      pair[1].forEach(function(k) { localStorage.removeItem(k); });
+    }
+  });
 }
 
 async function saveSup() {
