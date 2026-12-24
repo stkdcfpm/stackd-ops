@@ -15300,8 +15300,8 @@ async function sendAIMsg() {
 function rCfg() {
   G('cfg-url').value=SS.url||''; if(G('cfg-token')) G('cfg-token').value=SS.token||''; G('auto-s').checked=SS.auto!==false; G('pol').checked=SS.pol!==false;
   G('c-name').value=AS.name||'Stackd'; G('c-tag').value=AS.tag||'Source - Supply - Ship';
-  G('c-addr').value=AS.addr||'Brighton, UK'; G('c-email').value=AS.email||'cachafpm@gmail.com';
-  G('c-phone').value=AS.phone||'+44 7930 438631'; G('c-web').value=AS.web||'';
+  G('c-addr').value=AS.addr||'Brighton, UK'; G('c-email').value=AS.email||'';
+  G('c-phone').value=AS.phone||''; G('c-web').value=AS.web||'';
   G('c-pbasis').value=AS.priceBasis||''; G('c-qterms').value=AS.quoteTerms||''; G('c-minmargin').value = qteMinMargin();   // REQ-QTE-010: the RESOLVED floor, so a first save persists 10
   G('c-bank').value=AS.bank||''; G('c-terms').value=AS.terms||'Payment due within 30 days of invoice date. All prices have been adjusted for tax, local shipping and any resulting FX fees incurred.';
   if(G('cfg-ai-key')) G('cfg-ai-key').value=AI.key||'';
