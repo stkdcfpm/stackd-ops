@@ -9282,7 +9282,7 @@ test('cleanupExpiredMigrationArchive — archived keys persist at day 29, remove
   ctx.localStorage.setItem('st_cloud_migration_ts', day31);
   ctx.cleanupExpiredMigrationArchive();
   assertEqual(ctx.localStorage.getItem('st_s_pre_migration'), null, 'archive removed at day 31');
-  assertEqual(ctx.localStorage.getItem('st_cloud_migration_ts'), null, 'timestamp key removed at day 31');
+  assertEqual(ctx.localStorage.getItem('st_cloud_migration_ts'), day31, 'CLOUD-GAP-004: completion marker kept at day 31');
 });
 
 testAsync('ensureSbAuth — cached session resolves true without opening the login modal; no session opens it and resolves on outcome', async function() {
@@ -9683,6 +9683,21 @@ test('restoreLIMigrationArchive / restoreConMigrationArchive — each restores i
   assertEqual(ctx.SS.supabaseUrl, '', 'supabaseUrl cleared');
 
   ctx.location.reload = origReload; ctx.setTimeout = origSetTimeout; ctx.confirm = function(){ return false; };
+});
+
+test('CLOUD-GAP-004 — expired archive cleanup removes every pre-migration copy but never a completion marker', function() {
+  var ents = ['s','li','con','ord','qt','po','inv','sh','pmt','spm'];
+  var mk = function(e) { return e === 's' ? 'st_cloud_migration_ts' : 'st_' + e + '_cloud_migration_ts'; };
+  var day31 = new Date(Date.now() - 31*86400000).toISOString();
+  ents.forEach(function(e) { ctx.localStorage.setItem(mk(e), day31); ctx.localStorage.setItem('st_' + e + '_pre_migration', '[]'); });
+  ctx.localStorage.setItem('st_bu_pre_migration', '[]');
+  ctx.cleanupExpiredMigrationArchive();
+  ents.forEach(function(e) {
+    assertEqual(ctx.localStorage.getItem('st_' + e + '_pre_migration'), null, e + ' archive removed');
+    assertEqual(ctx.localStorage.getItem(mk(e)), day31, e + ' marker kept');
+  });
+  assertEqual(ctx.localStorage.getItem('st_bu_pre_migration'), null, 'buyer archive removed');
+  ents.forEach(function(e) { ctx.localStorage.removeItem(mk(e)); });
 });
 
 test('cleanupExpiredMigrationArchive — Line Item and Contact archives expire independently of Supplier/Buyer\'s and of each other', function() {
