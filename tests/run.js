@@ -7715,6 +7715,166 @@ test('RPT-004 T-NOCHG: shipped cost functions are unchanged by this feature (pin
   const h = n => require('crypto').createHash('sha256').update(body(n)).digest('hex').slice(0, 16);
   assertEqual(h('cInv'), '8a9b1a168165bec2'); assertEqual(h('plInvCogs'), 'c225ebedee6aec19'); assertEqual(h('invLineHasCostBasis'), 'eebb9b95944819ac');
 });
+// ── SHIPMENT BREAKDOWN (v2.9.133) ──
+function shFx() {
+  resetDB(); ctx.DB.li = []; ctx.DB.sup = []; ctx._shrOpen = {}; ctx._shrSortKey = 'ref'; ctx._shrSortDir = 'desc';
+  ['shr-q', 'shr-bucket', 'shr-cur'].forEach(id => { mockEl(id).value = ''; });
+  ['shr-st-sent', 'shr-st-pp', 'shr-st-paid', 'shr-st-draft'].forEach(id => { mockEl(id).checked = true; });
+  ['shr-st-pro', 'shr-st-other'].forEach(id => { mockEl(id).checked = false; });
+  mockEl('shr-body').innerHTML = '';
+}
+const shInv = o => Object.assign({ id: o.num, num: o.num, buyer: 'Example Buyer Ltd', date: '2026-03-01', status: 'Paid', type: 'invoice', cur: 'USD', taxRate: 0, lf: 0, ins: 0, leg: 0, isp: 0, oth: 0, dep: 0, chargesIncluded: true, lineItems: [] }, o);
+const shGood = (qty, up, cost, o) => Object.assign({ desc: 'Sample Widget', supId: 's1', qty, up, unitCost: cost, lineType: 'product' }, o);
+const shPass = (desc, amt) => ({ desc, qty: 1, up: amt, unitCost: amt, lineType: 'pass-through' });
+const shShip = o => Object.assign({ id: 'sh-' + o.ref, ref: o.ref, status: 'In Transit', containerType: '40HQ', containerNum: '', originPort: 'Port A', destPort: 'Port B', blNum: '', vessel: '', linkedInvs: [], linkedInvIds: [] }, o);
+const shB = over => ctx.shrBuild(Object.assign(ctx.shrReadOpts(), over || {}));
+const shNear = (a, b, m) => assert(Math.abs(a - b) < 0.005, (m || '') + ' expected ' + b + ' got ' + a);
+const shRow = (b, ref) => b.rows.find(r => r.ref === ref);
+
+test('SHR T-BUCKET: container type text maps to one of the fixed groups', () => {
+  const T = { '20GP': '20GP', '20ft': '20GP', '20': '20GP', '40GP': '40GP', '40FT': '40GP', '40': '40GP', '40HQ': '40HQ', '40 hq': '40HQ', '40HC': '40HQ', '40RF': 'Reefer', '20RF': 'Reefer', '40HQRF': 'Reefer', 'Reefer 40': 'Reefer', '40RH': 'Reefer',
+    'LCL': 'LCL', 'lcl': 'LCL', 'Other': 'Other', '45HQ': 'Other', 'xyz': 'Other', '': 'Not set', '   ': 'Not set' };
+  Object.keys(T).forEach(k => assertEqual(ctx.shrBucket(k), T[k], JSON.stringify(k)));
+  assertEqual(ctx.shrBucket(null), 'Not set'); assertEqual(ctx.shrBucket(undefined), 'Not set');
+});
+test('SHR T-LAYERS: goods, pass-through lines and unticked charges split correctly and tie', () => {
+  shFx();
+  ctx.DB.inv = [shInv({ num: 'A1', lf: 100, chargesIncluded: false, lineItems: [shGood(10, 10, 6), shPass('Ocean Freight', 500)] })];
+  const m = ctx.shrInvoiceModel(ctx.DB.inv[0]);
+  shNear(m.price, 700, 'price = 100 goods + 500 pass + 100 charges'); shNear(m.cost, 660, 'cost = 60 + 500 + 100 (charges at cost)'); shNear(m.profit, 40);
+  shNear(m.layers.goods.price, 100); shNear(m.layers.goods.cost, 60); shNear(m.layers.pass.price, 500); shNear(m.layers.pass.cost, 500);
+  shNear(m.layers.extras.price, 100); shNear(m.layers.extras.cost, 100); assertEqual(m.tied, true); assertEqual(m.flags.length, 0);
+});
+test('SHR T-CHARGES-INCLUDED: ticked charges are margin (cost 0); applied credit note reduces price and profit equally', () => {
+  shFx();
+  ctx.DB.inv = [shInv({ num: 'A2', lf: 100, chargesIncluded: true, lineItems: [shGood(10, 10, 6)] }),
+    { id: 'CN1', num: 'CN-0001', type: 'credit_note', status: 'CN Applied', linkedInvId: 'A2', linkedInvNum: 'A2', cnAmount: 100, cur: 'USD', lineItems: [] }];
+  const m = ctx.shrInvoiceModel(ctx.DB.inv[0]);
+  shNear(m.layers.extras.cost, 0); shNear(m.layers.extras.price, 0, 'charges 100 less credit 100'); shNear(m.price, 100); shNear(m.profit, 40); shNear(m.cost, 60); assertEqual(m.tied, true);
+  ctx.DB.inv[1].status = 'Draft';   // a Draft credit note changes nothing
+  const m2 = ctx.shrInvoiceModel(ctx.DB.inv[0]); shNear(m2.price, 200); shNear(m2.profit, 140);
+  assertEqual(ctx.shrInvoiceModel(ctx.DB.inv[1]), null, 'a credit note is never an invoice row');
+});
+test('SHR T-TIES-DASHBOARD: price minus cost always equals the dashboard net profit, tax excluded', () => {
+  shFx();
+  const cases = [shInv({ num: 'D1', taxRate: 0.075, lf: 20, chargesIncluded: true, lineItems: [shGood(3, 40, 25)] }), shInv({ num: 'D2', taxRate: 0.2, lf: 20, ins: 5, chargesIncluded: false, lineItems: [shGood(3, 40, 25), shPass('Freight', 50)] }),
+    shInv({ num: 'D3', lineItems: [shGood(-2, 57, 57)] })];
+  ctx.DB.inv = cases;
+  cases.forEach(i => { const m = ctx.shrInvoiceModel(i), ic = ctx.iCalc(i); shNear(m.profit, ic.np, i.num + ' profit'); shNear(m.price - m.cost, ic.np, i.num + ' price-cost'); shNear(m.price, ic.grand - ic.tax - ctx.invCnProfitAdj(i), i.num + ' price'); assertEqual(m.tied, true, i.num + ' tied'); });
+});
+test('SHR T-SHIPMENT: whole shipment vs goods margin, markup, drafts flagged and filterable', () => {
+  shFx();
+  ctx.DB.inv = [shInv({ num: 'G1', lineItems: [shGood(100, 10, 8)] }), shInv({ num: 'G2', lineItems: [shGood(50, 20, 15)] }), shInv({ num: 'F1', status: 'Draft', lineItems: [shPass('Ocean Freight', 1000)] })];
+  ctx.DB.sh = [shShip({ ref: 'SHP-X1', linkedInvs: ['G1', 'G2', 'F1'], linkedInvIds: ['G1', 'G2', 'F1'] })];
+  let r = shRow(shB(), 'SHP-X1');
+  shNear(r.price, 3000); shNear(r.cost, 2550, '800 + 750 + 1000'); shNear(r.profit, 450); shNear(r.margin, 15); shNear(r.markup, 450 / 2550 * 100);
+  shNear(r.goodsMargin, 450 / 2000 * 100, 'goods margin is on product lines only'); shNear(r.layers.pass.price, 1000); assertEqual(r.invCount, 3); assertEqual(r.drafts, 1);
+  assert(r.flags.some(f => /1 Draft invoice\(s\), not yet billed/.test(f)), 'draft flagged');
+  mockEl('shr-st-draft').checked = false;
+  r = shRow(shB(), 'SHP-X1'); shNear(r.price, 2000); shNear(r.cost, 1550); shNear(r.profit, 450); assertEqual(r.invCount, 2); assert(r.flags.some(f => /1 linked invoice\(s\) hidden/.test(f)));
+});
+test('SHR T-LINKS: matched by id (survives an invoice rename) and by number, de-duplicated; unresolved shown', () => {
+  shFx();
+  ctx.DB.inv = [shInv({ id: 'id-1', num: 'RENAMED-1', lineItems: [shGood(1, 100, 60)] }), shInv({ id: 'id-2', num: 'N2', lineItems: [shGood(1, 50, 30)] })];
+  ctx.DB.sh = [shShip({ ref: 'SHP-L1', linkedInvs: ['OLD-NUM-1', 'N2', 'N2', 'TYPO'], linkedInvIds: ['id-1', 'gone-id'] })];
+  const r = shRow(shB(), 'SHP-L1');
+  assertEqual(r.invCount, 2); shNear(r.price, 150); assertEqual(r.unresolved, 3, 'one dangling id plus two unmatched numbers');
+  assert(r.flags.some(f => /3 linked invoice reference\(s\) could not be found/.test(f)));
+});
+test('SHR T-SHARED: an invoice linked to two shipments is flagged and listed once in the notes', () => {
+  shFx();
+  ctx.DB.inv = [shInv({ num: 'S1', lineItems: [shGood(1, 100, 60)] })];
+  ctx.DB.sh = [shShip({ ref: 'SHP-S1', linkedInvs: ['S1'], linkedInvIds: ['S1'] }), shShip({ ref: 'SHP-S2', linkedInvs: ['S1'], linkedInvIds: ['S1'] })];
+  const b = shB();
+  assertEqual(b.notes.shared.join(','), 'S1'); assert(shRow(b, 'SHP-S1').flags.some(f => /also linked to another shipment: S1/.test(f)) && shRow(b, 'SHP-S2').flags.some(f => /also linked/.test(f)));
+  assertContains(ctx.renderShipmentBreakdown() && mockEl('shr-body').innerHTML, 'can count them twice');
+});
+test('SHR T-CURRENCY: currencies are never added; mixed shipments are listed, other currencies counted, selector works', () => {
+  shFx();
+  ctx.DB.inv = [shInv({ num: 'U1', lineItems: [shGood(1, 100, 60)] }), shInv({ num: 'U2', lineItems: [shGood(1, 100, 60)] }), shInv({ num: 'E1', cur: 'GBP', lineItems: [shGood(1, 100, 60)] }), shInv({ num: 'E2', cur: 'gbp ', lineItems: [shGood(1, 10, 6)] })];
+  ctx.DB.sh = [shShip({ ref: 'SHP-U', linkedInvs: ['U1', 'U2'] }), shShip({ ref: 'SHP-V', linkedInvs: ['U2'] }), shShip({ ref: 'SHP-E', linkedInvs: ['E1'] }), shShip({ ref: 'SHP-M', linkedInvs: ['U1', 'E2'], linkedInvIds: [] })];
+  let b = shB();
+  assertEqual(b.notes.cur, 'USD', 'the currency with most shipments is the default'); assertEqual(b.rows.map(r => r.ref).join(','), 'SHP-V,SHP-U'); assertEqual(b.notes.mixed.join(','), 'SHP-M'); assertEqual(b.notes.otherCur.GBP, 1); shNear(b.totals.price, 300);
+  b = shB({ cur: 'GBP' }); assertEqual(b.rows.map(r => r.ref).join(','), 'SHP-E'); shNear(b.totals.price, 100);
+  assertEqual(shRow(shB(), 'SHP-M'), undefined); assertEqual(ctx.shrBuild(Object.assign(ctx.shrReadOpts(), { cur: 'XXX' })).notes.cur, 'USD', 'an unknown currency falls back');
+});
+test('SHR T-EDGE: blank refs not listed, no-invoice shipments show n/a, Cancelled and credit notes never counted', () => {
+  shFx();
+  ctx.DB.inv = [shInv({ num: 'C1', status: 'Cancelled', lineItems: [shGood(1, 100, 60)] }), shInv({ num: 'K1', lineItems: [shGood(1, 100, 60)] }),
+    { id: 'CN9', num: 'CN-0009', type: 'credit_note', status: 'Issued', cnAmount: 50, cur: 'USD', lineItems: [] }];
+  ctx.DB.sh = [shShip({ ref: '', linkedInvs: ['K1'] }), shShip({ ref: '  ', linkedInvs: ['K1'] }), shShip({ ref: 'SHP-N', linkedInvs: [] }), shShip({ ref: 'SHP-C', linkedInvs: ['C1', 'K1', 'CN-0009'], linkedInvIds: ['C1', 'CN9'] })];
+  const b = shB();
+  assertEqual(b.notes.blankRef, 2); assertEqual(b.rows.length, 2);
+  const n = shRow(b, 'SHP-N'); assertEqual(n.invCount, 0); assertEqual(n.margin, null); assert(n.flags.some(f => /no linked invoices/.test(f)));
+  const c = shRow(b, 'SHP-C'); assertEqual(c.invCount, 1); shNear(c.price, 100); assert(c.flags.some(f => /1 Cancelled invoice\(s\) not counted/.test(f)));
+  assertEqual(b.totals.shipments, 1, 'only shipments with invoices count in totals');
+  ctx.renderShipmentBreakdown(); assertContains(mockEl('shr-body').innerHTML, 'n/a'); assertContains(mockEl('shr-body').innerHTML, '2 shipment record(s) with a blank reference');
+});
+test('SHR T-FLAGS: no cost basis, not itemised, stored cost, unreadable figures and a non-tying invoice are all surfaced', () => {
+  shFx();
+  const unreadable = shInv({ num: 'X3', lineItems: [shGood(1, 100, 60), shGood('abc', 'zz', 5)] });
+  const stale = shInv({ num: 'X4', calc_grandTotal: 999, lineItems: [shGood(1, 100, 60)] });
+  ctx.DB.inv = [shInv({ num: 'X1', lineItems: [shGood(2, 50, 0, { unitCost: 0 })] }), shInv({ num: 'X2', calc_grandTotal: 500, calc_cogs: 300, lineItems: [] }), unreadable, stale];
+  ctx.DB.sh = [shShip({ ref: 'SHP-F', linkedInvs: ['X1', 'X2', 'X3', 'X4'] })];
+  const f = shRow(shB(), 'SHP-F').flags.join(' | ');
+  assertContains(f, 'X1: 1 product line(s) have no cost basis'); assertContains(f, 'X2: not itemised'); assertContains(f, 'X3: 1 line(s) with unreadable quantity or price'); assertContains(f, 'X4: layers do not tie');
+});
+test('SHR T-BUCKETS: per-container rollup counts shipments with invoices, averages per shipment, sorts and filters', () => {
+  shFx();
+  ctx.DB.inv = [shInv({ num: 'B1', lineItems: [shGood(1, 1000, 800)] }), shInv({ num: 'B2', lineItems: [shGood(1, 3000, 2400)] }), shInv({ num: 'B3', lineItems: [shGood(1, 500, 400)] })];
+  ctx.DB.sh = [shShip({ ref: 'SHP-B1', containerType: '40HQ', linkedInvs: ['B1'] }), shShip({ ref: 'SHP-B2', containerType: '40HQ', linkedInvs: ['B2'] }), shShip({ ref: 'SHP-B3', containerType: '40RF', linkedInvs: ['B3'] }), shShip({ ref: 'SHP-B4', containerType: '20GP', linkedInvs: [] })];
+  let b = shB();
+  assertEqual(b.buckets.map(x => x.bucket).join(','), '40HQ,Reefer', 'a bucket with no priced shipment is omitted');
+  const hq = b.buckets[0]; assertEqual(hq.shipments, 2); shNear(hq.price, 4000); shNear(hq.profit, 800); shNear(hq.avgPrice, 2000); shNear(hq.avgProfit, 400); shNear(hq.margin, 20); shNear(hq.markup, 25);
+  assertEqual(b.totals.shipments, 3);
+  mockEl('shr-bucket').value = 'Reefer'; b = shB(); assertEqual(b.rows.map(r => r.ref).join(','), 'SHP-B3'); mockEl('shr-bucket').value = '';
+  mockEl('shr-q').value = 'b2'; b = shB(); assertEqual(b.rows.map(r => r.ref).join(','), 'SHP-B2'); mockEl('shr-q').value = '';
+  ctx.shrSortBy('price'); assertEqual(shB().rows[0].ref, 'SHP-B2'); assertEqual(shB().rows[3].ref, 'SHP-B4', 'no price sorts last descending');
+  ctx.shrSortBy('price'); b = shB(); assertEqual(b.rows[0].ref, 'SHP-B3'); assertEqual(b.rows[3].ref, 'SHP-B4', 'and last ascending');
+});
+test('SHR T-RENDER: rows expand to invoices, hostile text is escaped, the honesty note and totals are present', () => {
+  shFx();
+  ctx.DB.inv = [shInv({ num: '<img src=x onerror=alert(1)>', lineItems: [shGood(1, 100, 60)] })];
+  ctx.DB.sh = [shShip({ ref: '"><script>alert(1)</script>', id: 'a"b', containerNum: '<b>c</b>', linkedInvs: ['<img src=x onerror=alert(1)>'] })];
+  ctx.openShpBreakdown(); let h = mockEl('shr-body').innerHTML;
+  assertNotContains(h, '<script>'); assertNotContains(h, '<img src=x'); assertNotContains(h, '<b>c</b>'); assertContains(h, '&lt;script&gt;'); assertContains(h, 'data-k="a&quot;b"');
+  assertContains(h, 'invoiced margin, not cash'); assertContains(h, 'Goods margin %'); assertContains(h, 'By container type'); assertContains(h, 'one or two data points');
+  ctx.shrToggle('a"b'); h = mockEl('shr-body').innerHTML; assertContains(h, 'Goods price'); assertContains(h, '&lt;img src=x'); assertNotContains(h, '<img src=x');
+  ctx.shrToggle('a"b'); assertNotContains(mockEl('shr-body').innerHTML, 'Goods price'); mockEl('ov-shr').classList.remove('on');
+});
+test('SHR T-CLICK: delegated click handler sorts on a header, toggles on a row, ignores others', () => {
+  shFx(); ctx.DB.inv = [shInv({ num: 'K1', lineItems: [shGood(1, 100, 60)] })]; ctx.DB.sh = [shShip({ ref: 'SHP-K1', linkedInvs: ['K1'] })];
+  ctx.renderShipmentBreakdown();
+  const mk = (sel, attr, val) => ({ target: { closest: s => s === sel ? { getAttribute: () => val } : null } });
+  ctx.shrClick(mk('th[data-sort]', 'data-sort', 'profit')); assertEqual(ctx._shrSortKey, 'profit');
+  ctx.shrClick(mk('tr[data-k]', 'data-k', 'sh-SHP-K1')); assertEqual(ctx._shrOpen['sh-SHP-K1'], true);
+  ctx.shrClick({ target: { closest: () => null } }); ctx.shrClick({}); ctx.shrClick(null); assertEqual(ctx._shrSortKey, 'profit');
+});
+test('SHR T-NOWRITE: open, filters, expand, sort and both exports write nothing', () => {
+  shFx(); ctx.DB.inv = [shInv({ num: 'W1', lineItems: [shGood(2, 50, 30)] })]; ctx.DB.sh = [shShip({ ref: 'SHP-W1', linkedInvs: ['W1'] })];
+  const snap = () => JSON.stringify([ctx.DB, mockStorage]); const before = snap();
+  const ls = ctx.localStorage, o1 = ls.setItem, o2 = ls.removeItem; let writes = 0;
+  ls.setItem = function() { writes++; return o1.apply(ls, arguments); }; ls.removeItem = function() { writes++; return o2.apply(ls, arguments); };
+  try {
+    ctx.openShpBreakdown(); ctx.shrToggle('sh-SHP-W1'); ctx.shrSortBy('margin'); mockEl('shr-q').value = 'x'; ctx.renderShipmentBreakdown(); mockEl('shr-q').value = '';
+    imDl(() => ctx.exportShipmentBreakdown()); imDl(() => ctx.exportShipmentBreakdownInvoices());
+  } finally { ls.setItem = o1; ls.removeItem = o2; }
+  assertEqual(writes, 0, 'no storage writes'); assertEqual(snap(), before); mockEl('ov-shr').classList.remove('on');
+});
+test('SHR T-CSV: both exports carry the figures, a BOM, no buyer name, and neutralise formula text', () => {
+  shFx(); ctx.DB.inv = [shInv({ num: 'V1', buyer: 'Secret Buyer Co', lineItems: [shGood(2, 50, 30)] })]; ctx.DB.sh = [shShip({ ref: '=HYPERLINK("x")', linkedInvs: ['V1'] })];
+  const a = imDl(() => ctx.exportShipmentBreakdown()), b2 = imDl(() => ctx.exportShipmentBreakdownInvoices());
+  assert(a.text.charCodeAt(0) === 0xFEFF && b2.text.charCodeAt(0) === 0xFEFF, 'BOM'); assertContains(a.name, 'shipment-breakdown-'); assertContains(b2.name, 'shipment-breakdown-invoices-');
+  assertContains(a.text, 'Shipment,Container type'); assertContains(a.text, '100.00,60.00,40.00,40.00,66.67');
+  assertContains(b2.text, 'V1,Paid,USD'); assertNotContains(a.text, 'Secret Buyer'); assertNotContains(b2.text, 'Secret Buyer');
+  assertContains(a.text, "'=HYPERLINK"); assertNotContains(a.text, '\n=HYPERLINK');
+});
+test('SHR T-WIRING: button, overlay, container options (reefer, 40GP) and handlers exist in the shipped source', () => {
+  assertContains(html, 'onclick="openShpBreakdown()"'); assertContains(html, 'id="ov-shr"'); assertContains(html, 'id="shr-body"');
+  const sel = html.match(/<select id="shf-ctype">(.*?)<\/select>/)[1];
+  ['20GP', '40GP', '40HQ', '20RF', '40RF', 'LCL', 'Other'].forEach(v => assertContains(sel, '<option>' + v + '</option>'));
+  ['40RF', '20RF'].forEach(v => assertEqual(ctx.shrBucket(v), 'Reefer')); ['20GP', '40GP', '40HQ', 'LCL', 'Other'].forEach(v => assertEqual(ctx.shrBucket(v), v));
+});
 test('saveInv creates invoice_created event', function() {
   resetDB();
   ctx.EI.i = null;
@@ -20195,7 +20355,7 @@ test('QTE list margin T-3: the list header has the Margin column and the row cel
 });
 
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.132</title>'); assertContains(html, '>v2.9.132</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.132).'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.133</title>'); assertContains(html, '>v2.9.133</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.133).'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });

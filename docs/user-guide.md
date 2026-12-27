@@ -211,6 +211,20 @@ Use **Accounting Export** (Invoices tab) or **Export** (Payments view) to downlo
 - **Text safety.** Any exported text cell that starts with `=`, `+`, `-` or `@` (for example a line description pasted from an email) gets a leading apostrophe so a spreadsheet shows it as text instead of running it as a formula. Numbers, including negatives and percentages like `-12.3%`, are not changed. If you re-import an exported CSV, those cells keep the leading apostrophe (for example a phone number `+44...` becomes `'+44...`); remove it by hand if needed. This applies to the accounting exports and the other CSV exports (invoice list, price history, VAT, aging, P&L).
 - **Keep exports out of the repository.** The downloaded files contain supplier cost pricing and buyer details. This project's repository is publicly served: never commit or upload a downloaded export. `.gitignore` blocks the common export filenames as a safety net only.
 
+## Shipment breakdown (v2.9.133)
+
+**Shipments tab → Shipment breakdown.** One row per shipment with a reference: the price, cost, profit, margin and markup of the invoices linked to it. Read-only: nothing is changed or saved.
+
+- **How the figures are built.** For each linked invoice, *price* is its grand total less tax and less any applied credit notes; *profit* is the invoice's own net profit (the same figure the dashboard uses); *cost* is price less profit. A shipment is the sum of its invoices, so it always agrees with the dashboard.
+- **Goods margin vs shipment margin.** *Goods margin %* counts product lines only. *Pass-through* is freight and fees billed at cost (pass-through lines, and invoice charges when "Charges included in Grand Total" is unticked): it adds to price and cost but not profit, so it pulls the whole-shipment margin below the goods margin. Both are shown on purpose.
+- **Click a row** to see each invoice split into goods, pass-through, other lines, and charges less credits.
+- **By container type** (below the table): 20GP, 40GP, 40HQ, Reefer, LCL, Other, Not set, with shipment counts, totals and the average price and profit per shipment. Container types come from the Shipment form; **40GP, 20RF and 40RF were added in v2.9.133**. Older records with another spelling (for example "40FT") are grouped by their text, anything unrecognised is "Other". With only one or two shipments in a type, an average is not a trend.
+- **Invoice status filter.** Sent, Partially Paid, Paid and **Draft** are on by default; Draft invoices are flagged "not yet billed" so an unissued freight invoice is visible but you can untick it. Cancelled invoices and credit notes are never counted.
+- **Warnings** (amber rows): an invoice linked to two shipments is counted in both; a linked invoice number that cannot be found; invoices in different currencies (never added together, the shipment is left out of the totals and listed); a product line with no cost basis (its margin is overstated); an invoice whose parts do not tie to its total.
+- **Export** shipments or invoices as CSV. The exports contain no buyer names.
+
+**What it is not.** It is *invoiced* margin, using the cost saved on each invoice or in the catalogue. Shipment records have no freight-cost field and no forwarder or supplier bill is linked, so it is not what the container actually cost you and not cash. If the freight is not on an invoice, it is not here. The assistant cannot yet quote these figures: its invoice-line tool still returns no cost or margin.
+
 ## Shipments
 
 Track a shipment's freight mode, origin/destination ports, ETD/ETA, and its link back to the Invoice it's fulfilling.

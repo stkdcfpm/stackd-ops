@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23B8283A'/><text x='16' y='23' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='21'>S</text></svg>">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
-<title>Stackd Ops v2.9.132</title>
+<title>Stackd Ops v2.9.133</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Rajdhani:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <!-- SPEC-CLOUD-001: vendored @supabase/supabase-js UMD client (per DASH-GAP-001 precedent) — same-origin static file, version-pinned, no auto-update. Only used for Suppliers/Buyers when Cloud Data is configured in Settings. -->
 <script src="vendor/supabase-js-v2.min.js"></script>
@@ -223,7 +223,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 </div>
 
 <div id="app-shell" style="display:none;">
-<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.132</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
+<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.133</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
 <!-- ONBOARDING BANNER -->
 <div id="onboarding-bar" style="display:none;background:var(--ink);border-left:3px solid var(--gold);padding:14px 18px;margin-bottom:14px;position:relative;">
   <button onclick="dismissOnboarding()" style="position:absolute;top:8px;right:10px;background:none;border:none;color:var(--m);font-size:.7rem;cursor:pointer;line-height:1;" title="Skip">&#10005;</button>
@@ -362,6 +362,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
     <select class="sb" style="max-width:160px;" id="sh-sf" onchange="rShp()"><option value="">All statuses</option><option>Booked</option><option>Confirmed</option><option>In Transit</option><option>At Origin Port</option><option>At Destination Port</option><option>In Customs</option><option>Out for Delivery</option><option>Delivered</option><option>Delayed</option><option>On Hold</option><option>Cancelled</option></select>
     <button class="btn btn-s" data-en="+ New Shipment" data-zh="+ 新建货运" onclick="openShp()">+ New Shipment</button>
     <button class="btn btn-g" onclick="openLoadCalc()" style="margin-left:6px;">&#128220; Load Calculator</button>
+    <button class="btn btn-g" onclick="openShpBreakdown()" style="font-size:.52rem;" title="Price, cost, margin and markup per shipment, from its linked invoices">Shipment breakdown</button>
   </div>
   <div class="tw" style="overflow-x:auto;">
     <table class="tbl"><thead><tr>
@@ -1087,6 +1088,26 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
   </div>
 </div>
 
+<div class="ov" id="ov-shr" onclick="if(event.target===this)closeM('ov-shr')">
+  <div class="modal" style="max-width:1100px;">
+    <div class="mh"><h2>Shipment breakdown</h2><button class="mx" onclick="closeM('ov-shr')">&#215;</button></div>
+    <div class="mb" style="max-height:600px;overflow-y:auto;">
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px;">
+        <div><label style="font-size:.52rem;color:var(--m);">Search</label><br><input type="text" id="shr-q" oninput="renderShipmentBreakdown()" placeholder="ref, BL, container no., vessel" style="font-size:.58rem;width:190px;"></div>
+        <div><label style="font-size:.52rem;color:var(--m);">Container</label><br><select id="shr-bucket" onchange="renderShipmentBreakdown()" style="font-size:.58rem;"><option value="">All types</option><option>20GP</option><option>40GP</option><option>40HQ</option><option>Reefer</option><option>LCL</option><option>Other</option><option>Not set</option></select></div>
+        <div id="shr-cur-wrap" style="display:none;"><label style="font-size:.52rem;color:var(--m);">Currency</label><br><select id="shr-cur" onchange="renderShipmentBreakdown()" style="font-size:.58rem;"></select></div>
+      </div>
+      <div style="margin-bottom:10px;"><span style="font-size:.52rem;color:var(--m);">Invoice status:</span> <label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="shr-st-sent" checked onchange="renderShipmentBreakdown()"> Sent</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="shr-st-pp" checked onchange="renderShipmentBreakdown()"> Partially Paid</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="shr-st-paid" checked onchange="renderShipmentBreakdown()"> Paid</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="shr-st-draft" checked onchange="renderShipmentBreakdown()"> Draft</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="shr-st-pro" onchange="renderShipmentBreakdown()"> Pro-forma</label><label style="font-size:.54rem;margin-right:8px;"><input type="checkbox" id="shr-st-other" onchange="renderShipmentBreakdown()"> other / blank</label></div>
+      <div id="shr-body"></div>
+      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-s" onclick="exportShipmentBreakdown()" style="font-size:.52rem;">&#8659; Export shipments CSV</button>
+        <button class="btn btn-s" onclick="exportShipmentBreakdownInvoices()" style="font-size:.52rem;">&#8659; Export invoices CSV</button>
+        <button class="btn btn-g" onclick="closeM('ov-shr')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ACCOUNTING EXPORT MODAL -->
 <div class="ov" id="ov-acct-exp" onclick="if(event.target===this)closeM('ov-acct-exp')">
   <div class="modal" style="max-width:520px;">
@@ -1418,8 +1439,17 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 
       <div style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.132</span>
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.133</span>
           <span style="font-size:.5rem;color:var(--m);">Current release</span>
+        </div>
+        <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
+          <li>New: <strong>Shipment breakdown</strong> (Shipments tab). Price, cost, profit, margin and markup for each shipment, added up from its linked invoices, split into goods, pass-through freight and fees, and charges less credit notes. Totals and averages by container type. Read-only; nothing is changed or saved.</li>
+          <li>New container types on the Shipment form: <strong>40GP</strong>, <strong>20RF</strong> and <strong>40RF</strong> (reefers), so they can be told apart in the breakdown.</li>
+        </ul>
+      </div>
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--m);">v2.9.132</span>
         </div>
         <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
           <li>Privacy: <strong>Settings no longer pre-fills the Email and Phone fields</strong> with a built-in address and number. If you never saved your own, they now start blank, so fill them in once under Settings.</li>
@@ -3085,7 +3115,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
         <div class="fld"><label>ETD</label><input type="date" id="shf-etd"></div>
         <div class="fld"><label>ETA</label><input type="date" id="shf-eta"></div>
         <div class="fld"><label>Container Type</label>
-          <select id="shf-ctype"><option>20GP</option><option>40HQ</option><option>LCL</option><option>Other</option></select></div>
+          <select id="shf-ctype"><option>20GP</option><option>40GP</option><option>40HQ</option><option>20RF</option><option>40RF</option><option>LCL</option><option>Other</option></select></div>
         <div class="fld"><label>Container Number</label><input type="text" id="shf-cnum" placeholder="MSCU1234567"></div>
         <div class="fld" style="display:flex;align-items:center;gap:8px;padding-top:18px;">
           <input type="checkbox" id="shf-dg" style="width:auto;margin:0;" onchange="shpDgManualToggle()">
@@ -11628,6 +11658,288 @@ function exportItemMarginLines() {
   toast('Line-level export contains buyer names (personal data for sole traders); keep it out of the repository');
 }
 
+// ── SHIPMENT BREAKDOWN (v2.9.133, read-only) ─────────────────────────────────────────
+// One row per Shipment: price, cost, profit, margin and markup of its linked invoices, split into layers
+// (goods / pass-through lines / other lines / invoice-level charges net of applied credit notes). Nothing is
+// written. Figures are invoiced margin, not cash. Per invoice: price = grand − tax − applied credit notes,
+// profit = iCalc().np (the dashboard's own figure), cost = price − profit, so the shipment total always agrees
+// with the dashboard. The layers are built from the lines and must tie to those totals; a mismatch is shown.
+var _shrOpen = {};
+var _shrSortKey = 'ref';
+var _shrSortDir = 'desc';
+var SHR_ST_IDS = { 'Sent':'shr-st-sent', 'Partially Paid':'shr-st-pp', 'Paid':'shr-st-paid', 'Pro-forma':'shr-st-pro', 'Draft':'shr-st-draft', 'other':'shr-st-other' };
+var SHR_BUCKETS = ['20GP', '40GP', '40HQ', 'Reefer', 'LCL', 'Other', 'Not set'];
+
+// Free-text containerType to one of SHR_BUCKETS. Reefer is tested first so '40RF'/'40HQRF' do not land in 40GP/40HQ.
+function shrBucket(ct) {
+  var s = String(ct == null ? '' : ct).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!s) return 'Not set';
+  if (/RF|REEF|^\d+RH/.test(s)) return 'Reefer';
+  if (s === 'LCL') return 'LCL';
+  if (/^20/.test(s)) return '20GP';
+  if (/^40H/.test(s)) return '40HQ';
+  if (/^40/.test(s)) return '40GP';
+  return 'Other';
+}
+function shrNum(v) { var n = +v; return isFinite(n) ? n : 0; }
+function shrLayer() { return { price:0, cost:0, n:0 }; }
+
+// ONE invoice. Pure. Returns null for credit notes / goodwill credits.
+function shrInvoiceModel(inv) {
+  if (!inv || inv.type === 'credit_note' || inv.type === 'goodwill_credit' || isCN(inv.num)) return null;
+  var c = cInv(inv), ic = iCalc(inv), cnAdj = invCnProfitAdj(inv);
+  var flags = [];
+  var price = shrNum(ic.grand) - shrNum(ic.tax) - cnAdj;
+  var profit = shrNum(ic.np);
+  var cost = price - profit;
+  var lis = Array.isArray(inv.lineItems) ? inv.lineItems.filter(function(l){ return l && typeof l === 'object'; }) : [];
+  var L = { goods:shrLayer(), pass:shrLayer(), other:shrLayer(), extras:shrLayer() };
+  var noCost = 0, nonFinite = 0;
+  var chgs = shrNum(c.chgs);
+  var chargesCost = inv.chargesIncluded !== false ? 0 : chgs;
+  if (!lis.length) {
+    L.goods.price = price; L.goods.cost = cost; L.goods.n = 1;
+    flags.push('not itemised (whole invoice shown as goods)');
+  } else {
+    var gate = rptItemGate(inv);
+    lis.forEach(function(li) {
+      var q = +li.qty, u = +li.up;
+      var cat = li.lid ? DB.li.find(function(x){ return x.id === li.lid; }) : null;
+      var cu = cat ? +cat.cost : +li.unitCost;
+      var p = q * u, k = q * (cu || 0);
+      if (!isFinite(p) || !isFinite(k)) { nonFinite++; p = isFinite(p) ? p : 0; k = isFinite(k) ? k : 0; }
+      var t = li.lineType || 'product';
+      var key = t === 'product' ? 'goods' : (t === 'pass-through' ? 'pass' : 'other');
+      L[key].price += p; L[key].cost += k; L[key].n++;
+      if (t === 'product' && !invLineHasCostBasis(li)) noCost++;
+    });
+    if (!gate) {   // cInv() used a stored cost of goods; the lines carry none
+      var lineCost = L.goods.cost + L.pass.cost + L.other.cost;
+      L.goods.cost += shrNum(c.cogs) - lineCost;
+      flags.push('cost taken from a stored total, not the lines');
+    }
+    L.extras.price = chgs - cnAdj; L.extras.cost = chargesCost; L.extras.n = (chgs || cnAdj) ? 1 : 0;
+    if (noCost) flags.push(noCost + ' product line(s) have no cost basis (margin overstated)');
+    if (nonFinite) flags.push(nonFinite + ' line(s) with unreadable quantity or price (counted as 0)');
+    var sumP = L.goods.price + L.pass.price + L.other.price + L.extras.price;
+    var sumC = L.goods.cost + L.pass.cost + L.other.cost + L.extras.cost;
+    if (Math.abs(sumP - price) > 0.005 || Math.abs(sumC - cost) > 0.005) {
+      flags.push('layers do not tie to the invoice total (price ' + fn(sumP, 2) + ' vs ' + fn(price, 2) + ', cost ' + fn(sumC, 2) + ' vs ' + fn(cost, 2) + ')');
+    }
+  }
+  return { id:inv.id, num:inv.num || '', status:inv.status || '', cur:rptCurNorm(inv.cur), price:price, cost:cost, profit:profit,
+           cnAdj:cnAdj, chgs:chgs, layers:L, flags:flags, noCostLines:noCost, tied:!flags.some(function(f){ return f.indexOf('do not tie') > -1; }) };
+}
+
+function shrReadOpts() {
+  function chk(id) { var e = G(id); return !!(e && e.checked); }
+  function val(id) { var e = G(id); return e ? String(e.value || '') : ''; }
+  var st = {}; Object.keys(SHR_ST_IDS).forEach(function(k){ st[k] = chk(SHR_ST_IDS[k]); });
+  return { statuses:st, q:val('shr-q'), bucket:val('shr-bucket'), cur:val('shr-cur') };
+}
+function shrSum(parts) {
+  var t = { price:0, cost:0, profit:0 };
+  parts.forEach(function(x){ t.price += x.price; t.cost += x.cost; t.profit += x.profit; });
+  t.margin = rptMarginPct(t.price, t.cost); t.markup = rptMarkupPct(t.price, t.cost);
+  return t;
+}
+function shrLayerTotals(invs) {
+  var L = { goods:shrLayer(), pass:shrLayer(), other:shrLayer(), extras:shrLayer() };
+  invs.forEach(function(m){ Object.keys(L).forEach(function(k){ L[k].price += m.layers[k].price; L[k].cost += m.layers[k].cost; L[k].n += m.layers[k].n; }); });
+  return L;
+}
+
+function shrBuild(o) {
+  o = o || shrReadOpts();
+  var all = DB.sh || [];
+  var withRef = all.filter(function(s){ return s && String(s.ref || '').trim(); });
+  var notes = { blankRef: all.length - withRef.length, mixed:[], otherCur:{}, shared:[], currencies:[], cur:'' };
+  var resolved = withRef.map(function(s){ return { sh:s, si:aiShipmentInvoices(s) }; });
+  var shipsOf = Object.create(null);
+  resolved.forEach(function(r){ r.si.invoices.forEach(function(e){ if (!e.unresolved) (shipsOf[e.id] = shipsOf[e.id] || []).push(r.sh.ref); }); });
+  var rows = resolved.map(function(r) {
+    var s = r.sh, invs = [], hidden = 0, cancelled = 0, drafts = 0, shared = [];
+    r.si.invoices.forEach(function(e) {
+      if (e.unresolved) return;
+      var inv = DB.inv.find(function(x){ return x.id === e.id; });
+      if (!inv) return;
+      if (inv.status === 'Cancelled') { cancelled++; return; }
+      var sk = IMR_STATUSES.indexOf(inv.status) > -1 ? inv.status : 'other';
+      if (!o.statuses[sk]) { hidden++; return; }
+      var m = shrInvoiceModel(inv); if (!m) return;
+      if (inv.status === 'Draft') drafts++;
+      if ((shipsOf[inv.id] || []).length > 1) shared.push(inv.num);
+      invs.push(m);
+    });
+    var curs = []; invs.forEach(function(m){ if (curs.indexOf(m.cur) === -1) curs.push(m.cur); });
+    var mixed = curs.length > 1;
+    var row = { id:s.id, ref:s.ref, status:s.status || '', bucket:shrBucket(s.containerType), containerType:s.containerType || '', containerNum:s.containerNum || '',
+                route:(s.originPort || '') + (s.destPort ? ' → ' + s.destPort : ''), blNum:s.blNum || '', vessel:s.vessel || '',
+                invs:invs, invCount:invs.length, cur:mixed ? '' : (curs[0] || ''), mixed:mixed, hidden:hidden, cancelled:cancelled, drafts:drafts, shared:shared,
+                unresolved:r.si.invoices.filter(function(e){ return e.unresolved; }).length + r.si.unmatchedNumbers.length, unmatched:r.si.unmatchedNumbers, flags:[] };
+    if (!mixed && invs.length) {
+      var t = shrSum(invs); row.price = t.price; row.cost = t.cost; row.profit = t.profit; row.margin = t.margin; row.markup = t.markup;
+      row.layers = shrLayerTotals(invs);
+      row.goodsMargin = rptMarginPct(row.layers.goods.price, row.layers.goods.cost);
+    } else { row.price = row.cost = row.profit = null; row.margin = row.markup = row.goodsMargin = null; row.layers = shrLayerTotals([]); }
+    if (mixed) row.flags.push('invoices in different currencies, not added together (' + curs.join(', ') + ')');
+    if (!invs.length) row.flags.push(hidden ? 'no invoices shown (all hidden by the status filter)' : 'no linked invoices');
+    if (drafts) row.flags.push('includes ' + drafts + ' Draft invoice(s), not yet billed');
+    if (shared.length) row.flags.push('invoice(s) also linked to another shipment: ' + shared.join(', '));
+    if (row.unresolved) row.flags.push(row.unresolved + ' linked invoice reference(s) could not be found');
+    if (hidden && invs.length) row.flags.push(hidden + ' linked invoice(s) hidden by the status filter');
+    if (cancelled) row.flags.push(cancelled + ' Cancelled invoice(s) not counted');
+    invs.forEach(function(m){ m.flags.forEach(function(f){ if (row.flags.indexOf(m.num + ': ' + f) === -1) row.flags.push(m.num + ': ' + f); }); });
+    return row;
+  });
+  // currencies among rows that have a single currency and invoices
+  var cc = {}; rows.forEach(function(r){ if (r.cur) cc[r.cur] = (cc[r.cur] || 0) + 1; });
+  notes.currencies = Object.keys(cc).sort(function(a, b){ return cc[b] - cc[a] || (a < b ? -1 : 1); }).map(function(k){ return { cur:k, count:cc[k] }; });
+  var cur = notes.currencies.some(function(x){ return x.cur === o.cur; }) ? o.cur : (notes.currencies[0] ? notes.currencies[0].cur : '');
+  notes.cur = cur;
+  var seenShared = {};
+  var shown = rows.filter(function(r) {
+    if (r.mixed) { notes.mixed.push(r.ref); return false; }
+    if (r.cur && r.cur !== cur) { notes.otherCur[r.cur] = (notes.otherCur[r.cur] || 0) + 1; return false; }
+    return true;
+  });
+  var q = String(o.q || '').trim().toLowerCase();
+  shown = shown.filter(function(r) {
+    if (o.bucket && r.bucket !== o.bucket) return false;
+    if (q && [r.ref, r.blNum, r.containerNum, r.vessel].join(' ').toLowerCase().indexOf(q) === -1) return false;
+    return true;
+  });
+  shown.forEach(function(r){ r.shared.forEach(function(n){ if (!seenShared[n]) { seenShared[n] = 1; notes.shared.push(n); } }); });
+  shown = shrSort(shown, _shrSortKey, _shrSortDir);
+  var priced = shown.filter(function(r){ return r.invCount > 0; });
+  var tot = shrSum(priced); tot.shipments = priced.length; tot.invoices = priced.reduce(function(a, r){ return a + r.invCount; }, 0);
+  tot.layers = shrLayerTotals([].concat.apply([], priced.map(function(r){ return r.invs; })));
+  var buckets = SHR_BUCKETS.map(function(b) {
+    var rs = priced.filter(function(r){ return r.bucket === b; });
+    var t = shrSum(rs); t.bucket = b; t.shipments = rs.length; t.invoices = rs.reduce(function(a, r){ return a + r.invCount; }, 0);
+    t.avgPrice = rs.length ? t.price / rs.length : null; t.avgProfit = rs.length ? t.profit / rs.length : null;
+    return t;
+  }).filter(function(t){ return t.shipments > 0; });
+  return { opts:o, rows:shown, buckets:buckets, totals:tot, notes:notes };
+}
+function shrSortVal(r, k) {
+  if (k === 'ref' || k === 'bucket' || k === 'status') return String(r[k] || '').toLowerCase();
+  return (r[k] === null || r[k] === undefined || !isFinite(r[k])) ? null : r[k];
+}
+function shrSort(rows, key, dir) {
+  var d = dir === 'asc' ? 1 : -1;
+  return rows.slice().sort(function(a, b) {
+    var x = shrSortVal(a, key), y = shrSortVal(b, key);
+    if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1;
+    if (typeof x === 'string') return d * x.localeCompare(y, undefined, { numeric:true });
+    return d * (x - y);
+  });
+}
+
+function openShpBreakdown() {
+  _shrOpen = {}; _shrSortKey = 'ref'; _shrSortDir = 'desc';
+  renderShipmentBreakdown();
+  G('ov-shr').classList.add('on');
+}
+function renderShipmentBreakdown() {
+  var b = shrBuild(shrReadOpts()), n = b.notes, cur = n.cur;
+  var curEl = G('shr-cur');
+  if (curEl) {
+    curEl.innerHTML = n.currencies.map(function(c){ return '<option value="' + san(c.cur) + '">' + san(c.cur) + ' (' + c.count + ')</option>'; }).join('');
+    curEl.value = cur;
+    var wrap = G('shr-cur-wrap'); if (wrap) wrap.style.display = n.currencies.length > 1 ? '' : 'none';
+  }
+  var h = '';
+  if (n.currencies.length > 1) h += rptCurWarnBox('Shipments are in ' + n.currencies.length + ' currencies (' + n.currencies.map(function(c){ return c.cur + ': ' + c.count; }).join(', ') + '). Only ' + cur + ' is shown; currencies are never added together or converted.');
+  if (n.mixed.length) h += rptCurWarnBox(n.mixed.length + ' shipment(s) have invoices in more than one currency and are not shown: ' + n.mixed.join(', ') + '.');
+  if (n.blankRef) h += rptCurWarnBox(n.blankRef + ' shipment record(s) with a blank reference are not listed.');
+  if (n.shared.length) h += rptCurWarnBox('Invoice(s) linked to more than one shipment appear in each shipment and are counted in each total, so the totals below can count them twice: ' + n.shared.join(', ') + '.');
+  if (!b.rows.length) h += '<div style="font-size:.6rem;color:var(--m);margin:10px 0;">No shipments match the filters.</div>';
+  function th(k, label, num) { return '<th data-sort="' + k + '" style="cursor:pointer;text-align:' + (num ? 'right' : 'left') + ';padding:4px 6px;">' + san(label) + (_shrSortKey === k ? (_shrSortDir === 'asc' ? ' &#9650;' : ' &#9660;') : '') + '</th>'; }
+  function td(v, num) { return '<td style="text-align:' + (num ? 'right' : 'left') + ';padding:4px 6px;">' + v + '</td>'; }
+  var cc = cur ? ' ' + san(cur) : '';
+  h += '<table style="width:100%;font-size:.56rem;border-collapse:collapse;"><thead onclick="shrClick(event)"><tr>' +
+    th('ref', 'Shipment') + th('bucket', 'Container') + th('status', 'Status') + th('invCount', 'Inv.', 1) + th('price', 'Price' + cc, 1) + th('cost', 'Cost', 1) + th('profit', 'Profit', 1) +
+    th('margin', 'Margin %', 1) + th('markup', 'Markup %', 1) + th('goodsMargin', 'Goods margin %', 1) + '<th style="text-align:right;padding:4px 6px;">Pass-through</th><th style="padding:4px 6px;">Flags</th></tr></thead><tbody onclick="shrClick(event)">';
+  b.rows.forEach(function(r) {
+    var open = !!_shrOpen[r.id], has = r.invCount > 0;
+    var warn = r.flags.length;
+    h += '<tr data-k="' + san(r.id) + '" style="cursor:pointer;border-top:1px solid var(--bd,#ddd);' + (warn ? 'background:#FEF3C7;' : '') + '">' +
+      td((open ? '&#9662; ' : '&#9656; ') + san(r.ref) + (r.route ? '<br><span style="color:var(--m);font-size:.5rem;">' + san(r.route) + '</span>' : '')) +
+      td(san(r.bucket) + (r.containerNum ? '<br><span style="color:var(--m);font-size:.5rem;">' + san(r.containerNum) + '</span>' : '')) + td(san(r.status)) + td(r.invCount, 1) +
+      td(has ? fn(r.price, 2) : 'n/a', 1) + td(has ? fn(r.cost, 2) : 'n/a', 1) + td(has ? fn(r.profit, 2) : 'n/a', 1) + td(rptPct(r.margin), 1) + td(rptPct(r.markup), 1) + td(rptPct(r.goodsMargin), 1) +
+      td(has ? fn(r.layers.pass.price, 2) : 'n/a', 1) + '<td style="padding:4px 6px;color:#92400E;">' + san(r.flags.join('; ')) + '</td></tr>';
+    if (open) {
+      h += '<tr><td colspan="12" style="padding:6px 14px;background:#fafafa;"><table style="width:100%;font-size:.52rem;border-collapse:collapse;"><tr><th style="text-align:left">Invoice</th><th style="text-align:left">Status</th>' +
+        '<th style="text-align:right">Goods price</th><th style="text-align:right">Goods cost</th><th style="text-align:right">Pass-through</th><th style="text-align:right">Other lines</th><th style="text-align:right">Charges &amp; credits</th>' +
+        '<th style="text-align:right">Price</th><th style="text-align:right">Cost</th><th style="text-align:right">Profit</th><th style="text-align:right">Margin %</th></tr>' +
+        r.invs.map(function(m) {
+          var L = m.layers;
+          return '<tr><td>' + san(m.num) + '</td><td>' + san(m.status) + '</td><td style="text-align:right">' + fn(L.goods.price, 2) + '</td><td style="text-align:right">' + fn(L.goods.cost, 2) + '</td><td style="text-align:right">' + fn(L.pass.price, 2) +
+            '</td><td style="text-align:right">' + fn(L.other.price, 2) + '</td><td style="text-align:right">' + fn(L.extras.price, 2) + '</td><td style="text-align:right">' + fn(m.price, 2) + '</td><td style="text-align:right">' + fn(m.cost, 2) +
+            '</td><td style="text-align:right">' + fn(m.profit, 2) + '</td><td style="text-align:right">' + rptPct(rptMarginPct(m.price, m.cost)) + '</td></tr>';
+        }).join('') + '</table>' + (r.unmatched.length ? '<div style="margin-top:4px;color:#92400E;">Not found: ' + san(r.unmatched.join(', ')) + '</div>' : '') + '</td></tr>';
+    }
+  });
+  var t = b.totals, TL = t.layers;
+  h += '</tbody><tfoot><tr style="border-top:2px solid var(--bd,#999);font-weight:700;">' + td('All shown shipments with invoices (' + t.shipments + ' shipment(s), ' + t.invoices + ' invoice(s))') + td('') + td('') + td('') +
+    td(fn(t.price, 2), 1) + td(fn(t.cost, 2), 1) + td(fn(t.profit, 2), 1) + td(rptPct(t.margin), 1) + td(rptPct(t.markup), 1) + td(rptPct(rptMarginPct(TL.goods.price, TL.goods.cost)), 1) + td(fn(TL.pass.price, 2), 1) + td('') + '</tr></tfoot></table>';
+  if (b.buckets.length) {
+    h += '<div style="margin-top:16px;font-size:.56rem;"><strong>By container type</strong> (shipments with invoices only)</div><table style="width:100%;font-size:.56rem;border-collapse:collapse;margin-top:4px;"><thead><tr>' +
+      '<th style="text-align:left;padding:4px 6px;">Type</th><th style="text-align:right;padding:4px 6px;">Shipments</th><th style="text-align:right;padding:4px 6px;">Inv.</th><th style="text-align:right;padding:4px 6px;">Price' + cc + '</th><th style="text-align:right;padding:4px 6px;">Cost</th>' +
+      '<th style="text-align:right;padding:4px 6px;">Profit</th><th style="text-align:right;padding:4px 6px;">Margin %</th><th style="text-align:right;padding:4px 6px;">Markup %</th><th style="text-align:right;padding:4px 6px;">Avg price / shipment</th><th style="text-align:right;padding:4px 6px;">Avg profit / shipment</th></tr></thead><tbody>' +
+      b.buckets.map(function(x) {
+        return '<tr style="border-top:1px solid var(--bd,#ddd);">' + td(san(x.bucket)) + td(x.shipments, 1) + td(x.invoices, 1) + td(fn(x.price, 2), 1) + td(fn(x.cost, 2), 1) + td(fn(x.profit, 2), 1) + td(rptPct(x.margin), 1) + td(rptPct(x.markup), 1) +
+          td(x.avgPrice === null ? 'n/a' : fn(x.avgPrice, 2), 1) + td(x.avgProfit === null ? 'n/a' : fn(x.avgProfit, 2), 1) + '</tr>';
+      }).join('') + '</tbody></table>' +
+      (b.buckets.some(function(x){ return x.shipments < 3; }) ? '<div style="font-size:.52rem;color:var(--m);margin-top:4px;">A container type with fewer than 3 shipments is one or two data points, not a trend.</div>' : '');
+  }
+  h += '<div style="margin-top:12px;font-size:.52rem;color:var(--m);line-height:1.5;">' +
+    'How to read this: price is each linked invoice\'s grand total less tax and less applied credit notes; profit is the invoice\'s own net profit (the figure the dashboard uses); cost is price less profit. ' +
+    'Margin is on selling price (profit &divide; price), markup is on cost (profit &divide; cost). Goods margin counts product lines only; Pass-through is freight and fees billed at cost, which dilute the shipment margin without adding profit. ' +
+    'Cost is the cost saved on each invoice or in the catalogue, not what a forwarder or supplier actually charged (no supplier or forwarder bills are linked), so this is invoiced margin, not cash and not a landed-cost audit. ' +
+    'Draft invoices are included by default and flagged; untick Draft to see billed invoices only. Cancelled invoices and credit notes are never counted.</div>';
+  var body = G('shr-body'); if (body) body.innerHTML = h;
+  return b;
+}
+function shrToggle(id) { if (_shrOpen[id]) delete _shrOpen[id]; else _shrOpen[id] = true; renderShipmentBreakdown(); }
+function shrSortBy(k) {
+  if (_shrSortKey === k) _shrSortDir = _shrSortDir === 'asc' ? 'desc' : 'asc';
+  else { _shrSortKey = k; _shrSortDir = (k === 'ref' || k === 'bucket' || k === 'status') ? 'asc' : 'desc'; }
+  renderShipmentBreakdown();
+}
+function shrClick(ev) {
+  var t = ev && ev.target; if (!t || !t.closest) return;
+  var th = t.closest('th[data-sort]'); if (th) { shrSortBy(th.getAttribute('data-sort')); return; }
+  var tr = t.closest('tr[data-k]'); if (tr) shrToggle(tr.getAttribute('data-k'));
+}
+function shrFilterRows(o) {
+  var st = Object.keys(o.statuses).filter(function(k){ return o.statuses[k]; }).join(' | ');
+  return [['Filter', 'Statuses', st], ['Filter', 'Container', o.bucket], ['Filter', 'Currency', o.cur], ['Filter', 'Search', o.q], []];
+}
+function exportShipmentBreakdown() {
+  var b = shrBuild(), rows = shrFilterRows(b.opts), cur = b.notes.cur;
+  rows.push(['Shipment', 'Container type', 'Container group', 'Container no.', 'Status', 'Route', 'Invoices', 'Currency', 'Price', 'Cost', 'Profit', 'Margin %', 'Markup %', 'Goods price', 'Goods cost', 'Goods margin %', 'Pass-through price', 'Other lines price', 'Charges and credits', 'Draft invoices', 'Flags']);
+  b.rows.forEach(function(r) {
+    var has = r.invCount > 0, L = r.layers;
+    rows.push([r.ref, r.containerType, r.bucket, r.containerNum, r.status, r.route, r.invCount, cur, has ? imrNum(r.price) : '', has ? imrNum(r.cost) : '', has ? imrNum(r.profit) : '', imrNum(r.margin), imrNum(r.markup),
+      has ? imrNum(L.goods.price) : '', has ? imrNum(L.goods.cost) : '', imrNum(r.goodsMargin), has ? imrNum(L.pass.price) : '', has ? imrNum(L.other.price) : '', has ? imrNum(L.extras.price) : '', r.drafts, r.flags.join('; ')]);
+  });
+  dlText('shipment-breakdown-' + today() + '.csv', '\uFEFF' + rows.map(csvRow).join('\n'), 'text/csv');
+}
+function exportShipmentBreakdownInvoices() {
+  var b = shrBuild(), rows = shrFilterRows(b.opts), cur = b.notes.cur;
+  rows.push(['Shipment', 'Invoice', 'Status', 'Currency', 'Goods price', 'Goods cost', 'Pass-through price', 'Other lines price', 'Charges and credits', 'Price', 'Cost', 'Profit', 'Margin %', 'Markup %', 'Flags']);
+  b.rows.forEach(function(r) {
+    r.invs.forEach(function(m) {
+      var L = m.layers;
+      rows.push([r.ref, m.num, m.status, cur, imrNum(L.goods.price), imrNum(L.goods.cost), imrNum(L.pass.price), imrNum(L.other.price), imrNum(L.extras.price), imrNum(m.price), imrNum(m.cost), imrNum(m.profit),
+        imrNum(rptMarginPct(m.price, m.cost)), imrNum(rptMarkupPct(m.price, m.cost)), m.flags.join('; ')]);
+    });
+  });
+  dlText('shipment-breakdown-invoices-' + today() + '.csv', '\uFEFF' + rows.map(csvRow).join('\n'), 'text/csv');
+}
+
 // ── BUYERS ──────────────────────────────────────────────────────
 function seedAdHocBuyer() {
   if (!DB.buy) DB.buy = [];
@@ -14127,7 +14439,7 @@ function prevCNDoc(inv) {
 // ── SETTINGS ──────────────────────────────────────────────────
 // ── AI ASSISTANT ───────────────────────────────────────────────
 var AI_SYSTEM_PROMPT = [
-  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.132).',
+  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.133).',
   'You have access to tools that can query the user\'s live portal data (invoices, invoice lines, payments, purchase orders, KPIs, suppliers, buyers, line items, quotes, shipments, order requests). Use them whenever a question is about specific records, balances, or figures — do not guess or say the data is unavailable. Call the appropriate tool, then answer based on the result.',
   'Answer questions about how to use the portal concisely and practically. Refer to tabs, buttons, and fields by their exact names. If something is not covered below, say so clearly.',
   '',
@@ -14173,6 +14485,7 @@ var AI_SYSTEM_PROMPT = [
   'Insurance Rate % override (v2.9.89, REQ/SPEC-QTE-003): insurance (default 0.5% of cost+freight per line, set in Settings → Rates & FX) is editable per quote AND per line, the same two-tier cascade as Margin %. The quote form has an "Insurance % Override" field (blank = inherit the global default). Each line in the editor grid also has its own "Ins %" field (blank = inherit the quote-level value, which itself may be inheriting the global default) — a line-level value always wins over the quote-level value. The editor grid and the PDF preview both show the computed Insurance $ amount as its own column/row, separate from Landed, so it is never a silent, unexplained jump between Cost and Landed. Since v2.9.108 a NEW quote starts with the Insurance % Override at 0, so a new quote adds no insurance unless a rate is entered; existing quotes are unchanged, and clearing the field means use the global rate.',
   'Quotes list Margin column (v2.9.131): each quote shows its whole-quote margin on selling price (overhead and a separate freight line count as unmarked cost; the same figure as the editor Whole-quote margin), red when below the Settings minimum quote margin, n/a when the quote has no positive selling price. Display only, nothing is stored or blocked.',
   'Settings Email and Phone (v2.9.132): these start blank until the operator saves their own; the app no longer fills in a default address or number. Cloud Data completion markers now persist after the 30-day pre-migration backups are deleted.',
+  'Shipment breakdown (v2.9.133): Shipments tab, Shipment breakdown button. Read-only report, one row per shipment with a reference, adding up its linked invoices (matched by invoice id, so a renamed invoice still counts): price (grand total less tax less applied credit notes), cost, profit (the invoice net profit the dashboard uses), margin on selling price and markup on cost, plus Goods margin (product lines only) and Pass-through (freight and fees billed at cost, which dilute the shipment margin). Expanding a row shows each invoice split into goods, pass-through, other lines and charges less credits. A second table groups shipments by container type (20GP, 40GP, 40HQ, Reefer, LCL, Other, Not set) with averages per shipment. Draft invoices are included by default and flagged as not yet billed; Cancelled invoices and credit notes are never counted; an invoice linked to two shipments is counted in each; currencies are never added together. It is invoiced margin, not cash and not a landed-cost audit: Shipment records have no freight-cost field, and no forwarder or supplier bills are linked. You cannot yet ask the assistant for this figure: get_invoice_lines still returns no cost or margin, so do not quote line margins for a shipment from it; point the operator to the Shipment breakdown or Item margin report instead. Container type values 40GP, 20RF and 40RF were added in v2.9.133.',
   'Quote margin guard (v2.9.128, REQ/SPEC-QTE-010): Settings has a Minimum quote margin % (default 10; margin on selling price, so a 10 percent floor needs at least 11.12 percent markup on landed cost; 0 means only zero and negative margins are flagged). Every quote line shows a live badge in its Markup cell and the totals show a whole-quote margin (information only). A line is flagged when it is not Pass-through and its margin is below the floor, zero or negative, or it has no landed cost or price. A flagged line is justified by clicking Justify on the line and typing a reason of 10 to 200 characters (do not enter personal data; it is stored with the quote and in the activity log), tied to the markup it justified, so changing the markup or the quote-level Markup % needs a fresh reason. A line priced below cost is justified only by the existing below-cost reason, never by the low-margin reason, and Pass-through does not exempt a below-cost line. The guard blocks saving a quote as Sent or Accepted (new quotes, Draft to Sent or Accepted, new or changed lines; untouched lines on an already Sent or Accepted quote are not rechecked) and blocks generating the customer document; Draft, Declined and Expired saves are never blocked. This replaces the old tick-box acknowledgement for no margin and below cost on the customer document. It is a speed bump, not an approval: nothing stops a meaningless reason, and it does not gate converting to a Purchase Order. It changes no price.',
   'Item margin report (v2.9.129, REQ/SPEC-RPT-004): Invoices tab, Item margin button next to P&L. Read-only report of margin and markup per line item from invoice line items. Margin is on selling price, ex tax: (revenue minus cost) divided by revenue; markup is profit divided by cost. Only product lines with a usable cost are in the figures. Default invoices are Sent, Partially Paid and Paid; Draft, Pro-forma and other or blank status are tick-boxes; Cancelled and credit notes are never included. Cost is the live catalogue cost, the same rule as the P&L (so it can differ from the cost saved on the invoice, flagged as catalogue cost changed). A line with no catalogue link and no unit cost, or linked to a catalogue item with zero cost, has no usable cost and is excluded and flagged, never shown as 100 percent margin. A catalogue cost in a different currency to the invoice is excluded as a cost-currency mismatch. Pass-through, charge, other-type and returned or zero-quantity lines are shown separately and never netted. Rows are per currency and never converted or added together. Items not in the catalogue are grouped by description and supplier. Invoice-level charges, tax and credit notes are not allocated to items. A reconciliation block ties revenue and cost back to the invoice totals and lists where the P&L cost differs. It writes nothing and sends nothing; there is no AI tool for it. Two CSV exports (items; lines with buyer names).',
   'Quote pricing safety net (v2.9.108, REQ/SPEC-QTE-007): the customer quote dialog warns about lines with no margin or priced below cost; from v2.9.128 the acknowledgement tick-boxes are replaced by the margin guard (a line under the minimum margin blocks document generation until it has a typed justification or is marked Pass-through). It never changes a price and applies to every quote including old ones. Each quote line has a Pass-through checkbox in its Markup cell, for a cost passed on at cost such as customs or fees: ticking it sets the line markup to 0 and exempts a line at 0 or positive margin from the margin guard (a below-cost line is never exempt); unticking a line linked under v2.9.109 re-derives its markup from the catalogue snapshot (or leaves it blank, and saving asks for a value), while a plain line goes back to inheriting the quote-level markup. Pass-through lines are never queued as catalogue promotion candidates and the flag never prints on the customer document (the internal costing sheet shows it). A blank quote-level Markup % is now an error when saving, so enter 0 if none is intended. If asked why a quote shows prices equal to supplier cost, check the quote-level Markup %, any per-line Markup overrides, and the freight treatment; the AI create_quote action and RFQ-derived lines have no catalogue margin and use the quote-level markup.',
@@ -14385,7 +14698,7 @@ var AI_SYSTEM_PROMPT = [
   'Dashboard Net Profit is invoiced margin: grand total minus sales tax minus product cost (and separately billed charges), summed over every non-cancelled invoice whatever its status, converted at current rates. It does NOT deduct real freight, duty, overhead or credit notes. For invoices with line items it is always calculated live; stored calc_ values are used only for invoices with no lines.',
   'Applied credit notes (status CN Applied) linked to an invoice reduce that invoice gross profit, net profit and margin by the credit amount excluding tax; draft or issued credit notes do not. Revenue and the invoice total are not changed.',
   'Invoice re-save (v2.9.125): editing and saving an existing invoice keeps every field the invoice form does not own (notes, demo flag, created-at, deposit-recovery date, FPM-funded flag, source quote, shipment link, paid-at, imported or custom fields); fields on the form take the form value. Stored calc_* profit snapshots are NOT carried forward on a save that has line items (INV-GAP-013 part 1 is still open), so a re-save is still not a safe way to correct reported profit.',
-  '## Tools and data (v2.9.132)',
+  '## Tools and data (v2.9.133)',
   'The portal tabs, in the top navigation bar, are: Dashboard, Contacts, Orders, Suppliers, Line Items, Buyers, Quotes, Purchase Orders, Invoices, Shipments, Import Data, Settings. The Invoices tab toolbar has Accounting Export, VAT Return, Aging, P&L and Export CSV.',
   'The create_* names (create_invoice, create_po, create_quote, create_shipment, create_contact, create_supplier, create_buyer, create_line_item, create_credit_note) and update_order_line are NOT tools. Never call them. They are action keys you write inside an action block in your reply, as described under ACTION BLOCKS. To raise an invoice: call get_buyers for the buyer id, then write the action block in your reply (AI-GAP-028, v2.9.116). Never tell the user you cannot raise or create a record when it is one of those supported actions. An action block is only a PROPOSAL: nothing exists until the user clicks its button and confirms. So never write that a record has been created, added, raised or saved, and never write that you are creating it now. Say instead that here is the draft for their review and nothing is saved until they confirm (AI-GAP-029, v2.9.117).',
   'Tools (read only): get_invoices (invoices, balances, profit), get_invoice_lines (the lines of an invoice, or of every invoice linked to a shipment via shipment_ref), get_payments, get_kpis, get_pos, get_suppliers, get_buyers (names and ids only), get_line_items (catalogue with cost, price, margin), get_quotes (live total vs saved total), get_shipments (ports, dates, linked invoices, documents checklist), get_order_requests (orders and their lines, with the ids needed for update_order_line).',

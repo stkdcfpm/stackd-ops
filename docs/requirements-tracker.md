@@ -134,6 +134,7 @@ All active requirements have FM-1 clearance. See STACKD_CONTEXT.md for full exce
 
 | v2.9.126 | FX-GAP-001 (no REQ; small fix, lighter process; SEC-GAP-024 part) — Live Rates: ECB-based primary source, fallbacks, validation, all-or-nothing, BBD from the peg, 10% confirm, provenance. Tests 1453 → 1460. | `docs/known-gaps.md` | Done |
 | v2.9.131 | Quotes list Margin column (small feature, no REQ; operator chose scope 2026-12-24) | Built on the working branch, self-reviewed | tests 1507 to 1510; 6 mutations killed |
+| v2.9.133 | Shipment breakdown (operator request 2026-12-27; scope agreed in chat: read-only rollup first, freight-cost field and AI tool deferred; no REQ/SPEC gate run, lighter process, disclosed) | Built on the working branch, self-reviewed only | tests 1511 to 1527; 20 mutations killed |
 | v2.9.132 | Remove personal e-mail/phone Settings fallbacks (`SEC-GAP-032`); keep Cloud Data completion markers (`CLOUD-GAP-004`); history rewrite | Built on the working branch, self-reviewed; no REQ (operator chose a one-paragraph fix) | tests 1510 to 1511; 1 mutation killed |
 | v2.9.130 | DASH-GAP-001 (small fix, no REQ) — dashboard Margin tile and `get_kpis` use one weighted ex-tax calculation; `AI-GAP-025` Settled-PO exclusion | Built on the working branch, self-reviewed | tests 1503 to 1507; 5 mutations killed |
 | v2.9.129 | REQ-RPT-004 v6 / SPEC-RPT-004 v2 — item margin & markup report (read-only, per-currency, live catalogue cost, no-usable-cost exclusion, reconciliation). Gaps: RPT-GAP-005; CLOUD-GAP-004 logged. Tests 1484 → 1503. |
