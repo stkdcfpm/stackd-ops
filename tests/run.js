@@ -9282,7 +9282,7 @@ test('cleanupExpiredMigrationArchive — archived keys persist at day 29, remove
   ctx.localStorage.setItem('st_cloud_migration_ts', day31);
   ctx.cleanupExpiredMigrationArchive();
   assertEqual(ctx.localStorage.getItem('st_s_pre_migration'), null, 'archive removed at day 31');
-  assertEqual(ctx.localStorage.getItem('st_cloud_migration_ts'), null, 'timestamp key removed at day 31');
+  assertEqual(ctx.localStorage.getItem('st_cloud_migration_ts'), day31, 'CLOUD-GAP-004: completion marker kept at day 31');
 });
 
 testAsync('ensureSbAuth — cached session resolves true without opening the login modal; no session opens it and resolves on outcome', async function() {
@@ -9683,6 +9683,21 @@ test('restoreLIMigrationArchive / restoreConMigrationArchive — each restores i
   assertEqual(ctx.SS.supabaseUrl, '', 'supabaseUrl cleared');
 
   ctx.location.reload = origReload; ctx.setTimeout = origSetTimeout; ctx.confirm = function(){ return false; };
+});
+
+test('CLOUD-GAP-004 — expired archive cleanup removes every pre-migration copy but never a completion marker', function() {
+  var ents = ['s','li','con','ord','qt','po','inv','sh','pmt','spm'];
+  var mk = function(e) { return e === 's' ? 'st_cloud_migration_ts' : 'st_' + e + '_cloud_migration_ts'; };
+  var day31 = new Date(Date.now() - 31*86400000).toISOString();
+  ents.forEach(function(e) { ctx.localStorage.setItem(mk(e), day31); ctx.localStorage.setItem('st_' + e + '_pre_migration', '[]'); });
+  ctx.localStorage.setItem('st_bu_pre_migration', '[]');
+  ctx.cleanupExpiredMigrationArchive();
+  ents.forEach(function(e) {
+    assertEqual(ctx.localStorage.getItem('st_' + e + '_pre_migration'), null, e + ' archive removed');
+    assertEqual(ctx.localStorage.getItem(mk(e)), day31, e + ' marker kept');
+  });
+  assertEqual(ctx.localStorage.getItem('st_bu_pre_migration'), null, 'buyer archive removed');
+  ents.forEach(function(e) { ctx.localStorage.removeItem(mk(e)); });
 });
 
 test('cleanupExpiredMigrationArchive — Line Item and Contact archives expire independently of Supplier/Buyer\'s and of each other', function() {
@@ -20146,8 +20161,41 @@ test('INV-GAP-017 T-2: P&L report gross and net both reflect an applied credit n
   const csv = plCsv('buyer')[0];
   assertEqual(num(csv[3]), num(after[3]), 'CSV gross equals screen'); assertEqual(num(csv[4]), num(after[4]), 'CSV net equals screen');
 });
+// ── v2.9.131: Quotes list Margin column, one whole-quote margin calculation ──
+test('QTE list margin T-1: qteWholeMarginPct maths, null cases, shared with the editor display', () => {
+  assertEqual(ctx.qteWholeMarginPct(200, 100, 0, 0), 50);
+  assertEqual(ctx.qteWholeMarginPct(200, 80, 20, 20), 40, 'overhead and separate freight are unmarked cost');
+  assertEqual(ctx.qteWholeMarginPct(100, 120, 0, 0), -20, 'below cost is negative, not clamped');
+  assertEqual(ctx.qteWholeMarginPct(0, 10, 0, 0), null); assertEqual(ctx.qteWholeMarginPct(-5, 1, 0, 0), null);
+  assertEqual(ctx.qteWholeMarginPct(Infinity, 1, 0, 0), null); assertEqual(ctx.qteWholeMarginPct(NaN, 1, 0, 0), null);
+  assertEqual(ctx.qteWholeMarginPct(100, NaN, 0, 0), null);
+  qsEditor([{ cost: 100, markup: 25 }], 15, 'Draft'); ctx.calcQte();
+  const shown = mockEl('qt-margin-disp').textContent; assert(/^-?[0-9.]+%$/.test(shown), 'editor still shows a percentage');
+});
+test('QTE list margin T-2: Quotes list shows the margin per quote, red below the floor, n/a with no price', () => {
+  qsWithQR(() => {
+    resetDB(); const hi = Object.assign(qsLegacyAtCost(), { id: 'qh', num: 'QTE-9101', markup: 100 }); const lo = Object.assign(qsLegacyAtCost(), { id: 'ql', num: 'QTE-9102', markup: 0 });
+    const zero = Object.assign(qsLegacyAtCost(), { id: 'qz', num: 'QTE-9103', lines: [] });
+    ctx.DB.qt = [hi, lo, zero]; const savedMin = ctx.AS.minMarginPct; ctx.AS.minMarginPct = 10;
+    try {
+      const ch = ctx.qteListMarginCell(ctx.cQte(hi)), cl = ctx.qteListMarginCell(ctx.cQte(lo)), cz = ctx.qteListMarginCell(ctx.cQte(zero));
+      assertContains(ch, '50.0%'); assertNotContains(ch, '#b00020');
+      assertContains(cl, '0.0%'); assertContains(cl, '#b00020'); assertContains(cl, 'Below your 10% minimum margin');
+      assertContains(cz, 'n/a');
+      ctx.AS.minMarginPct = 0; assertNotContains(ctx.qteListMarginCell(ctx.cQte(lo)), '#b00020', 'at the floor of 0, a 0% quote is not flagged');
+      ctx.AS.minMarginPct = 10; ctx.rQte(); const body = mockEl('qt-tb').innerHTML;
+      assertContains(body, '50.0%'); assertContains(body, '0.0%'); assert(body.split('<tr>').length - 1 === 3, 'one row per quote');
+    } finally { ctx.AS.minMarginPct = savedMin; }
+  });
+});
+test('QTE list margin T-3: the list header has the Margin column and the row cell count matches', () => {
+  assertContains(html, '<th title="Whole-quote margin on selling price; overhead and a separate freight line count as unmarked cost">Margin</th>');
+  const th = html.match(/<table class="tbl" id="qt-tbl"[\s\S]*?<\/thead>/)[0]; const heads = (th.match(/<th[ >]/g) || []).length;
+  resetDB(); ctx.DB.qt = [qsLegacyAtCost()]; ctx.rQte(); const row = mockEl('qt-tb').innerHTML; assertEqual((row.match(/<td[ >]/g) || []).length, heads, 'a cell for every header');
+});
+
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.130</title>'); assertContains(html, '>v2.9.130</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.130)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.132</title>'); assertContains(html, '>v2.9.132</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.132).'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
