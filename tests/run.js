@@ -20195,7 +20195,7 @@ test('QTE list margin T-3: the list header has the Margin column and the row cel
 });
 
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.131</title>'); assertContains(html, '>v2.9.131</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.131)'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.132</title>'); assertContains(html, '>v2.9.132</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.132).'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
