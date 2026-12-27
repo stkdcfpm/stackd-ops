@@ -1196,5 +1196,7 @@ The Shipment breakdown adds up the cost saved on linked invoices. Ocean freight,
 ## SHIP-GAP-006 — An invoice linked to two shipments is counted in both *(Open, disclosed, v2.9.133)*
 The breakdown flags such an invoice and prints a banner, but the shipment totals include it in each shipment. There is no split of an invoice across shipments.
 
-## AI-GAP-033 — The assistant cannot give shipment or line-level margin *(Open, v2.9.133)*
+## AI-GAP-033 — The assistant cannot give shipment or line-level margin *(Shipment part fixed v2.9.134; line-level part open)*
+**Update v2.9.134:** the shipment part is fixed by the read tool `get_shipment_financials` (same calculation as the Shipment breakdown, invoiced margin only). Still open: per-line cost, margin and markup via `get_invoice_lines`. Original entry follows.
+
 `get_invoice_lines` (by invoice or shipment reference) returns description, quantity, unit price, supplier and line type, but no unit cost, margin or markup, and `get_shipments` returns no financials. The prompt says so. A fix would add cost, margin and markup to `get_invoice_lines` (reusing the Item margin calculation) and a per-shipment total to `get_shipments`, with their exact-key-set tests; it sends cost data to the model on request, the same disclosure as invoices.
