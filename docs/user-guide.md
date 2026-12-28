@@ -211,7 +211,9 @@ Use **Accounting Export** (Invoices tab) or **Export** (Payments view) to downlo
 - **Text safety.** Any exported text cell that starts with `=`, `+`, `-` or `@` (for example a line description pasted from an email) gets a leading apostrophe so a spreadsheet shows it as text instead of running it as a formula. Numbers, including negatives and percentages like `-12.3%`, are not changed. If you re-import an exported CSV, those cells keep the leading apostrophe (for example a phone number `+44...` becomes `'+44...`); remove it by hand if needed. This applies to the accounting exports and the other CSV exports (invoice list, price history, VAT, aging, P&L).
 - **Keep exports out of the repository.** The downloaded files contain supplier cost pricing and buyer details. This project's repository is publicly served: never commit or upload a downloaded export. `.gitignore` blocks the common export filenames as a safety net only.
 
-## Shipment breakdown (v2.9.133)
+## Shipment breakdown (v2.9.133, assistant access v2.9.134)
+
+**Ask the AI assistant.** "What did SHP-002 make?" now works: the assistant calls `get_shipment_financials`, which uses the same calculation as this report, so the numbers match. It gives invoiced margin only (state of Draft invoices flagged), and the answer includes price, cost, profit, margin, markup and the goods / pass-through split. It still cannot give per-line margins; use the Item margin report for those. The shipment figures it returns are sent to the Anthropic API like any other tool result.
 
 **Shipments tab → Shipment breakdown.** One row per shipment with a reference: the price, cost, profit, margin and markup of the invoices linked to it. Read-only: nothing is changed or saved.
 

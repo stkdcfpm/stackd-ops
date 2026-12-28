@@ -19904,10 +19904,58 @@ testAsync('Gate fixes: confirm stores the canonical value for a non-ai source to
   aiOrdFx(); var o = ctx.DB.ord[0], l = o.lines[0]; l.lineUpdates = [{ id: 'u1', source: 'buyer', field: 'qtyStatus', newValue: 'confirmed', confirmedBy: null }];
   assertEqual(await ctx.ordConfirmLineUpdate(o, 'l1', 'u1'), true); assertEqual(l.qtyStatus, 'Confirmed');
 });
+test('AI-GAP-033 T-S1: get_shipment_financials matches the Shipment breakdown, whitelisted keys, flags, filters', () => {
+  shFx();
+  ctx.DB.inv.push(shInv({ num: 'INV-A1', status: 'Paid', lineItems: [shGood(2, 50, 30), shPass('Freight', 40)] }));
+  ctx.DB.inv.push(shInv({ num: 'INV-A2', status: 'Draft', lineItems: [shGood(1, 100, 80)] }));
+  ctx.DB.sh.push(shShip({ ref: 'SHP-F1', linkedInvs: ['INV-A1', 'INV-A2'], linkedInvIds: ['INV-A1', 'INV-A2'], containerType: '40HQ' }));
+  ctx.DB.sh.push(shShip({ ref: 'SHP-F2', containerType: '20GP' }));
+  const b = shB({}); const row = shRow(b, 'SHP-F1');
+  const r = aiRaw('get_shipment_financials', { ref: 'SHP-F1' });
+  assertEqual(r.matchCount, 1); const rec = r.records[0];
+  // same numbers as the report (the assistant must never disagree with it)
+  shNear(rec.price, row.price, 'price'); shNear(rec.cost, row.cost, 'cost'); shNear(rec.profit, row.profit, 'profit');
+  shNear(rec.marginPct, +row.margin.toFixed(1), 'margin'); shNear(rec.markupPct, +row.markup.toFixed(1), 'markup');
+  shNear(rec.goodsMarginPct, +row.goodsMargin.toFixed(1), 'goods margin');
+  assertEqual(rec.currency, 'USD'); assertEqual(rec.containerBucket, '40HQ'); assertEqual(rec.invoiceCount, 2);
+  assertEqual(aiKeys(rec), 'containerBucket,containerType,cost,currency,flags,goodsMarginPct,invoiceCount,invoices,layers,marginPct,markupPct,price,profit,ref,route,status');
+  assertEqual(aiKeys(rec.layers), 'charges,goods,otherLines,passThrough'); assertEqual(aiKeys(rec.invoices[0]), 'cost,num,price,profit,status');
+  assert(rec.flags.some(f => f.indexOf('Draft') > -1), 'Draft invoice flagged as not yet billed');
+  assertContains(r.basis, 'invoiced only');
+  const j = JSON.stringify(r); assertNotContains(j, 'Example Buyer');
+  // no ref = every shipment with a ref; a shipment with no invoices has null figures, not 0
+  const all = aiRaw('get_shipment_financials'); assertEqual(all.matchCount, 2);
+  const f2 = all.records.find(x => x.ref === 'SHP-F2'); assertEqual(f2.price, null); assertEqual(f2.marginPct, null); assertEqual(f2.invoiceCount, 0);
+  assertEqual(aiRaw('get_shipment_financials', { ref: 'NOPE-9' }).notFound, true);
+});
+test('AI-GAP-033 T-S2: mixed currency gives no totals; blank-ref excluded; Cancelled and credit notes not counted; other currency still listed', () => {
+  shFx();
+  ctx.DB.inv.push(shInv({ num: 'INV-M1', cur: 'USD', lineItems: [shGood(1, 100, 60)] }));
+  ctx.DB.inv.push(shInv({ num: 'INV-M2', cur: 'GBP', lineItems: [shGood(1, 100, 60)] }));
+  ctx.DB.inv.push(shInv({ num: 'INV-X1', cur: 'USD', status: 'Cancelled', lineItems: [shGood(1, 999, 1)] }));
+  ctx.DB.inv.push(shInv({ num: 'INV-U1', cur: 'USD', lineItems: [shGood(1, 100, 60)] }));
+  ctx.DB.inv.push(shInv({ num: 'INV-G1', cur: 'GBP', lineItems: [shGood(1, 200, 100)] }));
+  ctx.DB.sh.push(shShip({ ref: 'SHP-MX', linkedInvs: ['INV-M1', 'INV-M2'], linkedInvIds: ['INV-M1', 'INV-M2'] }));
+  ctx.DB.sh.push(shShip({ ref: 'SHP-US', linkedInvs: ['INV-U1', 'INV-X1'], linkedInvIds: ['INV-U1', 'INV-X1'] }));
+  ctx.DB.sh.push(shShip({ ref: 'SHP-GB', linkedInvs: ['INV-G1'], linkedInvIds: ['INV-G1'] }));
+  ctx.DB.sh.push(shShip({ ref: '', linkedInvs: ['INV-U1'], linkedInvIds: ['INV-U1'] }));
+  const all = aiRaw('get_shipment_financials');
+  assertEqual(all.matchCount, 3, 'blank ref never listed');
+  const mx = all.records.find(x => x.ref === 'SHP-MX'); assertEqual(mx.price === undefined, true); assertContains(mx.note, 'different currencies');
+  const us = all.records.find(x => x.ref === 'SHP-US'); assertEqual(us.currency, 'USD'); assertEqual(us.price, 100); assertEqual(us.invoiceCount, 1, 'Cancelled not counted');
+  const gb = all.records.find(x => x.ref === 'SHP-GB'); assertEqual(gb.currency, 'GBP'); assertEqual(gb.price, 200); assertEqual(gb.profit, 100);
+});
+test('AI-GAP-033 T-S3: tool is offered, named in both prompts, and the prompt no longer says the assistant cannot give shipment margins', () => {
+  const t = ctx.AI_TOOLS.find(x => x.name === 'get_shipment_financials'); assert(!!t, 'tool offered');
+  assertEqual(Object.keys(t.input_schema.properties).join(), 'ref');
+  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'get_shipment_financials'); assertContains(String(ctx.AI_COMPLIANCE_PROMPT), 'get_shipment_financials');
+  assertNotContains(String(ctx.AI_SYSTEM_PROMPT), 'You cannot yet ask the assistant for this figure');
+  assertContains(String(ctx.AI_SYSTEM_PROMPT), 'invoiced margin only');
+});
 test('T-P2: prompts, tabs, disclosure, version strings', () => {
   var sys = String(ctx.AI_SYSTEM_PROMPT), comp = String(ctx.AI_COMPLIANCE_PROMPT);
   ctx.AI_TOOLS.forEach(function(t){ assertContains(sys, t.name, 'system prompt names ' + t.name); assertContains(comp, t.name, 'compliance prompt names ' + t.name); });
-  assertEqual(ctx.AI_TOOLS.length, 11);
+  assertEqual(ctx.AI_TOOLS.length, 12);
   var labels = Object.keys(ctx.AI_NAV_TABS).map(function(k){ return ctx.AI_NAV_TABS[k]; }); assertEqual(labels.length, 12);
   labels.forEach(function(l){ assertContains(sys, l, 'system prompt tab ' + l); });
   var dv = {}; var rx = /data-v="([a-z]+)"/g, mm; while ((mm = rx.exec(html)) !== null) dv[mm[1]] = 1;
@@ -20002,7 +20050,7 @@ testAsync('T-L1: sendAIMsg — tool round trip, trace, envelope, limits, message
     await ctx.sendAIMsg();
     var reply = fx.made.filter(function(e){ return aiTxt(e).indexOf('It is in transit.') === 0; })[0]; assert(reply, 'reply rendered');
     assertContains(aiTxt(reply), 'Looked up: get_shipments'); assertNotContains(aiTxt(reply), 'bogus_tool'); assertNotContains(aiTxt(reply), 'SHP-001|');
-    assertEqual(_anthropicBodies.length, 2); var b0 = _anthropicBodies[0]; assertEqual(b0.model, 'claude-haiku-4-5-20251001'); assertEqual(b0.max_tokens, 2048); assertEqual(b0.temperature, 0.2); assertEqual(b0.tools.length, 11);
+    assertEqual(_anthropicBodies.length, 2); var b0 = _anthropicBodies[0]; assertEqual(b0.model, 'claude-haiku-4-5-20251001'); assertEqual(b0.max_tokens, 2048); assertEqual(b0.temperature, 0.2); assertEqual(b0.tools.length, 12);
     assertContains(JSON.stringify(b0.system), 'Dashboard, Contacts, Orders, Suppliers, Line Items, Buyers, Quotes, Purchase Orders, Invoices, Shipments, Import Data, Settings'); assertContains(JSON.stringify(b0.system), 'Shipments tab');
     var ctxText = b0.system[1].text; ['Dashboard','Contacts','Orders','Suppliers','Line Items','Buyers','Quotes','Purchase Orders','Invoices','Shipments','Import Data','Settings'].forEach(function(l){ assertContains(ctxText, l, 'context line lists ' + l); });
     var tr = _anthropicBodies[1].messages[_anthropicBodies[1].messages.length - 1].content; assertEqual(tr.length, 2);
@@ -20355,7 +20403,7 @@ test('QTE list margin T-3: the list header has the Margin column and the row cel
 });
 
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.133</title>'); assertContains(html, '>v2.9.133</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.133).'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.134</title>'); assertContains(html, '>v2.9.134</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.134).'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
