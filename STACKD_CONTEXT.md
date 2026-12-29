@@ -310,8 +310,9 @@ var QR = { ...QR_DEFAULTS, ...ld('st_qr') }   // includes QR.displayCurrency (v2
 | FPM International Ltd | Registered May 2026 | Companies House. SIC 46190 + 62012 |
 | STACKD trade mark | Filed May 2026 | UKIPO Classes 35 + 42. £220. 4-6 months to grant |
 | EUIPO trade mark | Backlog | Apply after UK grant |
-| ICO registration | Backlog | Required before first external client |
-| T&Cs + Privacy Policy | Backlog | Before v3.0.0 launch |
+| ICO registration | **Done** (operator, 29 Dec 2026; not re-checked against the ICO register) | Was required before first external client |
+| Privacy Policy | **Outstanding** (operator, 29 Dec 2026) | Needed before a consultant/partner handles buyer contact data, and before v3.0.0 launch |
+| T&Cs | Backlog; FPM terms of sale first draft started 29 Dec 2026 (not adopted, needs solicitor review) | Stackd SaaS terms are separate and not started; before v3.0.0 launch |
 | getstackdops.com / app.getstackdops.com | Live | GitHub Pages, confirmed via `CNAME` in repo |
 
 ---
