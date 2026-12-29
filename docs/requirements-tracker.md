@@ -153,3 +153,4 @@ All active requirements have FM-1 clearance. See STACKD_CONTEXT.md for full exce
 | v2.9.116 | AI-GAP-028 (no REQ; small fix, lighter process) — `create_*` are action blocks, not tools: prompt, tool descriptions, corrective error | Shipped; closes AI-GAP-028 (confirmed 3/3 on a live eval run) | 1429 → 1431 tests |
 | v2.9.115 | AI-GAP-027 (no REQ; small fix, lighter process) — tool-result action markers neutralised; eval harness added | Shipped; closes AI-GAP-027 | 1427 → 1429 tests |
 | v2.9.114 | REQ-AI-AGENT-001 v6 / SPEC-AI-AGENT-001 v3 — AI assistant Phase 1a (five read tools, reference matcher, result envelope, parser errors, `update_order_line` hardening, disclosure) | Shipped; closes AI-GAP-023, AI-GAP-024, partly AI-GAP-022; opens AI-GAP-026 | 1406 → 1427 tests |
+| v2.9.135 | Data-loss guards (UI brief PR 1): second-tab guard + backup indicator (DLG-GAP-001 disclosed) | Shipped on branch; PR pending | 1530 → 1537 tests |
