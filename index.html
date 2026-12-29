@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='5' fill='%23B8283A'/><text x='16' y='23' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700' font-size='21'>S</text></svg>">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https:; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
-<title>Stackd Ops v2.9.134</title>
+<title>Stackd Ops v2.9.135</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&family=Rajdhani:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
 <!-- SPEC-CLOUD-001: vendored @supabase/supabase-js UMD client (per DASH-GAP-001 precedent) — same-origin static file, version-pinned, no auto-update. Only used for Suppliers/Buyers when Cloud Data is configured in Settings. -->
 <script src="vendor/supabase-js-v2.min.js"></script>
@@ -223,7 +223,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 </div>
 
 <div id="app-shell" style="display:none;">
-<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.134</button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
+<div id="banner" class="banner"><span>&#9889; Paste proxy URL to enable Sheets sync:</span><input type="text" id="url-in" placeholder="https://your-worker.workers.dev/macros/s/.../exec"><button onclick="setUrl()">Connect</button><button onclick="document.getElementById('banner').style.display='none'" style="background:transparent;border:none;cursor:pointer;color:var(--ink);">&#10005;</button></div><nav class="nav"><div class="logo"><div class="logo-wm"><div class="logo-text">STACK<span>D</span></div><hr class="logo-rule"><div class="logo-tag">SOURCE&nbsp;&middot;&nbsp;SUPPLY&nbsp;&middot;&nbsp;SHIP</div></div></div><button onclick="openChangelog()" style="font-family:'DM Mono',monospace;font-size:.42rem;color:#6A6060;border:1px solid #3A3537;background:transparent;padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;">v2.9.135</button><button id="bk-chip" onclick="expAll()" style="display:none;font-family:'DM Mono',monospace;font-size:.42rem;color:#fff;border:1px solid var(--cr);background:var(--cr);padding:2px 7px;border-radius:2px;cursor:pointer;margin-right:12px;flex-shrink:0;letter-spacing:.06em;" title="Click to export a backup now. This records when you exported, not that the browser saved the file."></button><div class="tabs"><button class="tab on" data-v="dash" onclick="showV('dash',this)">Dashboard</button><button class="tab" data-v="contacts" onclick="showV('contacts',this)">Contacts</button><button class="tab" data-v="ord" onclick="showV('ord',this)">Orders</button><button class="tab" data-v="sup" onclick="showV('sup',this)" data-en="Suppliers" data-zh="供应商">Suppliers</button><button class="tab" data-v="li" onclick="showV('li',this)" data-en="Line Items" data-zh="商品目录">Line Items</button><button class="tab" data-v="buy" onclick="showV('buy',this)">Buyers</button><button class="tab" data-v="qt" onclick="showV('qt',this)" data-en="Quotes" data-zh="报价单">Quotes</button><button class="tab" data-v="po" onclick="showV('po',this)" data-en="Purchase Orders" data-zh="采购订单">Purchase Orders</button><button class="tab" data-v="inv" onclick="showV('inv',this)" data-en="Invoices" data-zh="发票">Invoices</button><button class="tab" data-v="sh" onclick="showV('sh',this)" data-en="Shipments" data-zh="货运追踪">Shipments</button><button class="tab" data-v="import" onclick="showV('import',this)" data-en="Import Data" data-zh="导入数据">Import Data</button><button class="tab" data-v="cfg" onclick="showV('cfg',this)" data-en="Settings" data-zh="设置">Settings</button></div><div id="lang-toggle" style="display:flex;align-items:center;gap:0;margin-right:10px;flex-shrink:0;"><button id="lt-en" onclick="setLang('en')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-right:none;border-radius:2px 0 0 2px;">EN</button><button id="lt-zh" onclick="setLang('zh')" style="font-family:'DM Mono',monospace;font-size:.42rem;letter-spacing:.08em;border:1px solid #3A3537;background:transparent;padding:2px 8px;cursor:pointer;border-radius:0 2px 2px 0;">ZH</button></div><button class="syncb" id="sbtn" onclick="syncAll()">&#8635; Sync</button><div class="sdot" id="sdot"></div><button class="syncb" id="pmode-btn" onclick="togglePresentationMode()" title="Presentation Mode — larger text for screen/projector" style="margin-left:8px;">&#128225; Present</button></nav>
 <!-- ONBOARDING BANNER -->
 <div id="onboarding-bar" style="display:none;background:var(--ink);border-left:3px solid var(--gold);padding:14px 18px;margin-bottom:14px;position:relative;">
   <button onclick="dismissOnboarding()" style="position:absolute;top:8px;right:10px;background:none;border:none;color:var(--m);font-size:.7rem;cursor:pointer;line-height:1;" title="Skip">&#10005;</button>
@@ -705,6 +705,7 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
       <div class="ct">Data</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-s" onclick="expAll()">&#8595; Backup All JSON</button>
+        <span id="bk-line" style="font-size:.5rem;color:var(--m);align-self:center;"></span>
         <button class="btn btn-g" onclick="impAll()">&#8593; Restore from JSON</button>
         <button class="btn btn-g" onclick="expCSV()">&#8595; Export invoices CSV</button>
         <button class="btn btn-g" style="border-color:#c00;color:#c00;" onclick="clearData()">Clear local data</button>
@@ -1439,8 +1440,18 @@ body.presentation-mode .nav,body.presentation-mode .banner{zoom:.7692;}
 
       <div style="margin-bottom:16px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.134</span>
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--cr);">v2.9.135</span>
           <span style="font-size:.5rem;color:var(--m);">Current release</span>
+        </div>
+        <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
+          <li>New: <strong>second-tab guard</strong>. If Stackd Ops is open in two tabs and one saves, the other tab now stops saving and shows a Reload message, so it can no longer overwrite the newer data. Unsaved typing in the stale tab is lost on reload.</li>
+          <li>New: <strong>backup reminder</strong>. Settings shows when you last exported a backup; a red chip appears in the header if you never have or it is 7 or more days ago. Clicking it exports. It records when you exported, not that the browser saved the file.</li>
+        </ul>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.1em;color:var(--m);">v2.9.134</span>
         </div>
         <ul style="font-size:.58rem;color:var(--m);line-height:1.9;margin:0;padding-left:16px;">
           <li>New: the <strong>AI assistant can answer shipment margins</strong>. A new read tool, <code>get_shipment_financials</code>, gives price, cost, profit, margin and markup per shipment (or for one reference), using the same calculation as the Shipment breakdown, so the two always agree. Invoiced margin only; Draft invoices are included and flagged. Per-line margins are still not available to the assistant (use the Item margin report).</li>
@@ -3674,6 +3685,38 @@ function ld(k) {
 function ldArr(k) { var v = ld(k); return Array.isArray(v) ? v : []; }
 
 let DB = { sup: ldArr(K.s), li: ldArr(K.l), inv: ldArr(K.i), po: ldArr(K.p), payments: ldArr(K.pm), sh: ldArr(K.sh), qt: ldArr(K.qt), con: ldArr(K.co), events: ldArr(K.ev), buy: ldArr(K.bu), ord: ldArr(K.ord), supPayments: ldArr(K.spm), liPending: ldArr(K.lip) };
+// ── Second-tab guard (data-loss guard) ─────────────────────────────
+// Every data key's last known stored string in THIS tab. sv() refuses to write a data key
+// whose stored value no longer matches (another tab changed it), so a stale tab can never
+// overwrite newer records. SS/AS/AI-key etc. are deliberately not guarded.
+var _svDataKeys = [K.s,K.l,K.i,K.p,K.pm,K.sh,K.qt,K.co,K.ev,K.bu,K.ord,K.spm,K.lip];
+var _svSeen = {};
+var _staleTab = false;
+(function(){ _svDataKeys.forEach(function(k){ try { _svSeen[k] = _storageOK ? localStorage.getItem(k) : null; } catch(e) { _svSeen[k] = null; } }); })();
+function svIsDataKey(k) { return _svDataKeys.indexOf(k) > -1; }
+function svRaw(k, v) { localStorage.setItem(k, v); if (svIsDataKey(k)) _svSeen[k] = v; }
+function markStaleTab() {
+  if (_staleTab) return;
+  _staleTab = true;
+  try {
+    var d = document.createElement('div');
+    d.id = 'stale-tab-modal';
+    d.setAttribute('role', 'alertdialog');
+    d.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(15,12,13,.92);display:flex;align-items:center;justify-content:center;padding:20px;';
+    d.innerHTML = '<div style="background:#fff;max-width:440px;padding:26px;border-top:4px solid #B8283A;font-family:\'DM Mono\',monospace;">'
+      + '<div style="font-size:.8rem;font-weight:700;margin-bottom:10px;">Data changed in another tab</div>'
+      + '<div style="font-size:.62rem;line-height:1.6;margin-bottom:16px;">Stackd Ops was changed in another tab or window. To protect that newer data, saving is switched off in this tab. <strong>Anything you typed here and have not saved will be lost when you reload.</strong></div>'
+      + '<button class="btn btn-p" onclick="location.reload()">Reload</button></div>';
+    document.body.appendChild(d);
+  } catch(e) {}
+}
+function svOnStorage(e) {
+  if (!e || !_storageOK) return;
+  if (e.key === null) { markStaleTab(); return; }               // another tab cleared storage
+  if (!svIsDataKey(e.key)) return;
+  if (e.newValue !== _svSeen[e.key]) markStaleTab();            // ignore echoes of identical content
+}
+try { window.addEventListener('storage', svOnStorage); } catch(e) {}
 let SS = ld(K.ss) || { url:'', auto:true, pol:true, token:'' };
 let AS = ld(K.as) || { name:'', tag:'Source \u00b7 Supply \u00b7 Ship', addr:'', email:'', phone:'', web:'', bank:'', terms:'Payment due within 30 days of invoice date. All prices have been adjusted for tax, local shipping and any resulting FX fees incurred.' };
 let EI = { s:null, l:null, i:null, cn:null, p:null, sh:null, qt:null, co:null, bu:null, ord:null };
@@ -5535,7 +5578,12 @@ function ordAdminOverrideFromForm() {
 }
 function sv(k, d) {
   if (!_storageOK) { toast('⚠ Storage unavailable — data will not persist', 5000); return; }
-  try { localStorage.setItem(k, JSON.stringify(d)); }
+  if (svIsDataKey(k)) {
+    var curStored = null;
+    try { curStored = localStorage.getItem(k); } catch(e) {}
+    if (_staleTab || curStored !== _svSeen[k]) { markStaleTab(); return; }   // another tab changed this key: never overwrite it
+  }
+  try { var str = JSON.stringify(d); localStorage.setItem(k, str); if (svIsDataKey(k)) _svSeen[k] = str; }
   catch(e) {
     if (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014) {
       showQuotaModal();
@@ -8896,8 +8944,8 @@ function restoreFromMigrationArchive() {
   var archS = localStorage.getItem('st_s_pre_migration'), archB = localStorage.getItem('st_bu_pre_migration');
   if (!archS || !archB) { toast('No migration archive available to restore.'); return; }
   if (!confirm('Restore Suppliers and Buyers to their state immediately before the Supabase migration, and disconnect Cloud Data?\n\nThis does not affect Quotes, POs, Line Items, Invoices, or Contacts, which keep their current (remapped) references. Cloud Data (Supabase) will be disconnected — re-enter your Supabase URL/key in Settings → Cloud Data if you want to reconnect later.')) return;
-  localStorage.setItem(K.s, archS);
-  localStorage.setItem(K.bu, archB);
+  svRaw(K.s, archS);
+  svRaw(K.bu, archB);
   SS.supabaseUrl = ''; SS.supabaseAnonKey = '';
   sv(K.ss, SS);
   localStorage.removeItem('st_cloud_migration_ts'); // the restore undid the migration this marker attests to — a fresh Supplier migration (to this or any other project) must re-earn it
@@ -8909,7 +8957,7 @@ function restoreLIMigrationArchive() {
   var arch = localStorage.getItem('st_li_pre_migration');
   if (!arch) { toast('No Line Item migration archive available to restore.'); return; }
   if (!confirm('Restore Line Items to their state immediately before the Supabase migration?\n\nThis does not change Suppliers, Buyers, Contacts, or any document data, which keep their current (remapped) references. Cloud Data (Supabase) will be disconnected for ALL entities, not just Line Items — re-enter your Supabase URL/key in Settings → Cloud Data if you want to reconnect any of them afterwards.')) return;
-  localStorage.setItem(K.l, arch);
+  svRaw(K.l, arch);
   SS.supabaseUrl = ''; SS.supabaseAnonKey = '';
   sv(K.ss, SS);
   localStorage.removeItem('st_li_cloud_migration_ts'); // the restore undid this device's Line Item migration — re-earning it prevents a stale marker from later letting refreshLIFromSupabase() overwrite the just-restored data against a different/reconfigured project
@@ -8921,7 +8969,7 @@ function restoreConMigrationArchive() {
   var arch = localStorage.getItem('st_con_pre_migration');
   if (!arch) { toast('No Contact migration archive available to restore.'); return; }
   if (!confirm('Restore Contacts to their state immediately before the Supabase migration?\n\nThis does not change Suppliers, Buyers, Line Items, or any document data, which keep their current (remapped) references. Cloud Data (Supabase) will be disconnected for ALL entities, not just Contacts — re-enter your Supabase URL/key in Settings → Cloud Data if you want to reconnect any of them afterwards.')) return;
-  localStorage.setItem(K.co, arch);
+  svRaw(K.co, arch);
   SS.supabaseUrl = ''; SS.supabaseAnonKey = '';
   sv(K.ss, SS);
   localStorage.removeItem('st_con_cloud_migration_ts'); // same reasoning as the Line Item restore above
@@ -8933,7 +8981,7 @@ function restoreOrdMigrationArchive() {
   var arch = localStorage.getItem('st_ord_pre_migration');
   if (!arch) { toast('No Order Request migration archive available to restore.'); return; }
   if (!confirm('Restore Order Requests to their state immediately before the Supabase migration?\n\nThis does not change Suppliers, Buyers, Line Items, Contacts, or any document data, which keep their current (remapped) references. Cloud Data (Supabase) will be disconnected for ALL entities, not just Order Requests — re-enter your Supabase URL/key in Settings → Cloud Data if you want to reconnect any of them afterwards.')) return;
-  localStorage.setItem(K.ord, arch);
+  svRaw(K.ord, arch);
   SS.supabaseUrl = ''; SS.supabaseAnonKey = '';
   sv(K.ss, SS);
   localStorage.removeItem('st_ord_cloud_migration_ts');
@@ -8945,7 +8993,7 @@ function restoreQteMigrationArchive() {
   var arch = localStorage.getItem('st_qt_pre_migration');
   if (!arch) { toast('No Quote migration archive available to restore.'); return; }
   if (!confirm('Restore Quotes to their state immediately before the Supabase migration?\n\nThis does not change Suppliers, Buyers, Line Items, Contacts, Order Requests, or any other document data, which keep their current (remapped) references. Cloud Data (Supabase) will be disconnected for ALL entities, not just Quotes — re-enter your Supabase URL/key in Settings → Cloud Data if you want to reconnect any of them afterwards.')) return;
-  localStorage.setItem(K.qt, arch);
+  svRaw(K.qt, arch);
   SS.supabaseUrl = ''; SS.supabaseAnonKey = '';
   sv(K.ss, SS);
   localStorage.removeItem('st_qt_cloud_migration_ts');
@@ -8957,7 +9005,7 @@ function restorePOMigrationArchive() {
   var arch = localStorage.getItem('st_po_pre_migration');
   if (!arch) { toast('No Purchase Order migration archive available to restore.'); return; }
   if (!confirm('Restore Purchase Orders to their state immediately before the Supabase migration?\n\nThis does not change Suppliers, Buyers, Line Items, Contacts, Order Requests, Quotes, or any other document data, which keep their current (remapped) references. Cloud Data (Supabase) will be disconnected for ALL entities, not just Purchase Orders — re-enter your Supabase URL/key in Settings → Cloud Data if you want to reconnect any of them afterwards.')) return;
-  localStorage.setItem(K.p, arch);
+  svRaw(K.p, arch);
   SS.supabaseUrl = ''; SS.supabaseAnonKey = '';
   sv(K.ss, SS);
   localStorage.removeItem('st_po_cloud_migration_ts');
@@ -8969,7 +9017,7 @@ function restoreInvMigrationArchive() {
   var arch = localStorage.getItem('st_inv_pre_migration');
   if (!arch) { toast('No Invoice/Credit Note migration archive available to restore.'); return; }
   if (!confirm('Restore Invoices and Credit Notes to their state immediately before the Supabase migration?\n\nThis does not change Suppliers, Buyers, Line Items, Contacts, Order Requests, Quotes, Purchase Orders, or any other document data, which keep their current (remapped) references. Cloud Data (Supabase) will be disconnected for ALL entities, not just Invoices/Credit Notes — re-enter your Supabase URL/key in Settings → Cloud Data if you want to reconnect any of them afterwards.')) return;
-  localStorage.setItem(K.i, arch);
+  svRaw(K.i, arch);
   SS.supabaseUrl = ''; SS.supabaseAnonKey = '';
   sv(K.ss, SS);
   localStorage.removeItem('st_inv_cloud_migration_ts');
@@ -8981,7 +9029,7 @@ function restoreShMigrationArchive() {
   var arch = localStorage.getItem('st_sh_pre_migration');
   if (!arch) { toast('No Shipment migration archive available to restore.'); return; }
   if (!confirm('Restore Shipments to their state immediately before the Supabase migration?\n\nThis does not change Suppliers, Buyers, Line Items, Contacts, Order Requests, Quotes, Purchase Orders, Invoices, Credit Notes, or any other document data, which keep their current (remapped) references. Cloud Data (Supabase) will be disconnected for ALL entities, not just Shipments — re-enter your Supabase URL/key in Settings → Cloud Data if you want to reconnect any of them afterwards.')) return;
-  localStorage.setItem(K.sh, arch);
+  svRaw(K.sh, arch);
   SS.supabaseUrl = ''; SS.supabaseAnonKey = '';
   sv(K.ss, SS);
   localStorage.removeItem('st_sh_cloud_migration_ts');
@@ -8993,7 +9041,7 @@ function restorePmtMigrationArchive() {
   var arch = localStorage.getItem('st_pmt_pre_migration');
   if (!arch) { toast('No Payment migration archive available to restore.'); return; }
   if (!confirm('Restore Payments to their state immediately before the Supabase migration?\n\nThis does not change Suppliers, Buyers, Line Items, Contacts, Order Requests, Quotes, Purchase Orders, Invoices/Credit Notes, or Supplier Payments, which keep their current (remapped) references. Cloud Data (Supabase) will be disconnected for ALL entities, not just Payments — re-enter your Supabase URL/key in Settings → Cloud Data if you want to reconnect any of them afterwards.')) return;
-  localStorage.setItem(K.pm, arch);
+  svRaw(K.pm, arch);
   SS.supabaseUrl = ''; SS.supabaseAnonKey = '';
   sv(K.ss, SS);
   localStorage.removeItem('st_pmt_cloud_migration_ts');
@@ -9005,7 +9053,7 @@ function restoreSupPmtMigrationArchive() {
   var arch = localStorage.getItem('st_spm_pre_migration');
   if (!arch) { toast('No Supplier Payment migration archive available to restore.'); return; }
   if (!confirm('Restore Supplier Payments to their state immediately before the Supabase migration?\n\nThis does not change Suppliers, Buyers, Line Items, Contacts, Order Requests, Quotes, Purchase Orders, Invoices/Credit Notes, or Payments, which keep their current (remapped) references. Cloud Data (Supabase) will be disconnected for ALL entities, not just Supplier Payments — re-enter your Supabase URL/key in Settings → Cloud Data if you want to reconnect any of them afterwards.')) return;
-  localStorage.setItem(K.spm, arch);
+  svRaw(K.spm, arch);
   SS.supabaseUrl = ''; SS.supabaseAnonKey = '';
   sv(K.ss, SS);
   localStorage.removeItem('st_spm_cloud_migration_ts');
@@ -14447,7 +14495,7 @@ function prevCNDoc(inv) {
 // ── SETTINGS ──────────────────────────────────────────────────
 // ── AI ASSISTANT ───────────────────────────────────────────────
 var AI_SYSTEM_PROMPT = [
-  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.134).',
+  'You are the built-in AI assistant for Stackd Ops, FPM International\'s browser-based trade operations portal (v2.9.135).',
   'You have access to tools that can query the user\'s live portal data (invoices, invoice lines, payments, purchase orders, KPIs, suppliers, buyers, line items, quotes, shipments, order requests). Use them whenever a question is about specific records, balances, or figures — do not guess or say the data is unavailable. Call the appropriate tool, then answer based on the result.',
   'Answer questions about how to use the portal concisely and practically. Refer to tabs, buttons, and fields by their exact names. If something is not covered below, say so clearly.',
   '',
@@ -14706,7 +14754,10 @@ var AI_SYSTEM_PROMPT = [
   'Dashboard Net Profit is invoiced margin: grand total minus sales tax minus product cost (and separately billed charges), summed over every non-cancelled invoice whatever its status, converted at current rates. It does NOT deduct real freight, duty, overhead or credit notes. For invoices with line items it is always calculated live; stored calc_ values are used only for invoices with no lines.',
   'Applied credit notes (status CN Applied) linked to an invoice reduce that invoice gross profit, net profit and margin by the credit amount excluding tax; draft or issued credit notes do not. Revenue and the invoice total are not changed.',
   'Invoice re-save (v2.9.125): editing and saving an existing invoice keeps every field the invoice form does not own (notes, demo flag, created-at, deposit-recovery date, FPM-funded flag, source quote, shipment link, paid-at, imported or custom fields); fields on the form take the form value. Stored calc_* profit snapshots are NOT carried forward on a save that has line items (INV-GAP-013 part 1 is still open), so a re-save is still not a safe way to correct reported profit.',
-  '## Tools and data (v2.9.134)',
+  '## Data safety (v2.9.135)',
+  'If the operator has Stackd Ops open in two browser tabs and one saves, the other tab stops saving and shows a Reload message (this protects the newer data; unsaved typing in the stale tab is lost). Settings shows the last backup export time, and a red chip appears in the header if there has never been a backup or the last one is 7 or more days old; it records the export, it cannot confirm the file was saved. The guard only sees tabs in the same browser profile, not other browsers or devices.',
+  '',
+  '## Tools and data (v2.9.135)',
   'The portal tabs, in the top navigation bar, are: Dashboard, Contacts, Orders, Suppliers, Line Items, Buyers, Quotes, Purchase Orders, Invoices, Shipments, Import Data, Settings. The Invoices tab toolbar has Accounting Export, VAT Return, Aging, P&L and Export CSV.',
   'The create_* names (create_invoice, create_po, create_quote, create_shipment, create_contact, create_supplier, create_buyer, create_line_item, create_credit_note) and update_order_line are NOT tools. Never call them. They are action keys you write inside an action block in your reply, as described under ACTION BLOCKS. To raise an invoice: call get_buyers for the buyer id, then write the action block in your reply (AI-GAP-028, v2.9.116). Never tell the user you cannot raise or create a record when it is one of those supported actions. An action block is only a PROPOSAL: nothing exists until the user clicks its button and confirms. So never write that a record has been created, added, raised or saved, and never write that you are creating it now. Say instead that here is the draft for their review and nothing is saved until they confirm (AI-GAP-029, v2.9.117).',
   'Tools (read only): get_invoices (invoices, balances, profit), get_invoice_lines (the lines of an invoice, or of every invoice linked to a shipment via shipment_ref), get_payments, get_kpis, get_pos, get_suppliers, get_buyers (names and ids only), get_line_items (catalogue with cost, price, margin), get_quotes (live total vs saved total), get_shipments (ports, dates, linked invoices, documents checklist), get_shipment_financials (price, cost, profit, margin and markup per shipment, as in the Shipment breakdown), get_order_requests (orders and their lines, with the ids needed for update_order_line).',
@@ -15637,6 +15688,7 @@ async function sendAIMsg() {
 }
 
 function rCfg() {
+  updBackupUI();
   G('cfg-url').value=SS.url||''; if(G('cfg-token')) G('cfg-token').value=SS.token||''; G('auto-s').checked=SS.auto!==false; G('pol').checked=SS.pol!==false;
   G('c-name').value=AS.name||'Stackd'; G('c-tag').value=AS.tag||'Source - Supply - Ship';
   G('c-addr').value=AS.addr||'Brighton, UK'; G('c-email').value=AS.email||'';
@@ -16135,6 +16187,30 @@ function storageHealth() {
   return { ok: true, kb: kb, pct: pct };
 }
 
+var BK_KEY = 'st_last_backup';
+var BK_WARN_DAYS = 7;
+function bkDaysSince() {
+  var t = null; try { t = localStorage.getItem(BK_KEY); } catch(e) {}
+  var ms = t ? Date.parse(t) : NaN;
+  if (!isFinite(ms)) return null;
+  return Math.max(0, Math.floor((Date.now() - ms) / 86400000));
+}
+function bkText() {
+  var d = bkDaysSince();
+  if (d === null) return 'Last backup: never';
+  return 'Last backup: ' + (d === 0 ? 'today' : d + (d === 1 ? ' day ago' : ' days ago'));
+}
+function updBackupUI() {
+  var d = bkDaysSince();
+  var chip = G('bk-chip');
+  if (chip) {
+    var warn = d === null || d >= BK_WARN_DAYS;
+    chip.style.display = warn ? '' : 'none';
+    chip.textContent = bkText();
+  }
+  var line = G('bk-line');
+  if (line) line.textContent = bkText() + ' (records the last time you exported; it cannot confirm the file was saved).';
+}
 function expAll() {
   var snap = {
     _version: 2,
@@ -16166,6 +16242,8 @@ function expAll() {
   a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(snap, null, 2));
   a.download = 'Stackd-Backup-' + today() + '.json';
   a.click();
+  try { localStorage.setItem(BK_KEY, new Date().toISOString()); } catch(e) {}   // local-only; never synced
+  updBackupUI();
   toast('Backup downloaded — store this file safely');
 }
 
@@ -19947,6 +20025,7 @@ function initApp() {
     G('auto-s').checked = SS.auto !== false;
     G('pol').checked = SS.pol !== false;
     renderAll();
+    updBackupUI();
     initCloudDataLayer().catch(function(){}); // fire-and-forget, mirrors the pullAll() pattern above — never blocks app startup
     checkOnboarding();
     window.currentTab = 'dash';

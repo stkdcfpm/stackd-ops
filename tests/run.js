@@ -167,8 +167,17 @@ try {
 let _pass = 0, _fail = 0;
 const _results = [];
 
+// Second-tab guard harness: tests edit mockStorage directly (that is "another tab" to the guard),
+// so re-baseline the app's last-seen values before every test. Guard tests set up staleness AFTER this.
+function _syncGuard() {
+  try {
+    (ctx._svDataKeys || []).forEach(function(k){ ctx._svSeen[k] = (k in mockStorage) ? mockStorage[k] : null; });
+    ctx._staleTab = false;
+  } catch (e) {}
+}
 function test(name, fn) {
   try {
+    _syncGuard();
     fn();
     _pass++;
     _results.push({ ok: true, name });
@@ -186,6 +195,7 @@ async function _runAsyncTests() {
   for (var i = 0; i < _asyncTests.length; i++) {
     var t = _asyncTests[i];
     try {
+      _syncGuard();
       await t.fn();
       _pass++;
       _results.push({ ok: true, name: t.name });
@@ -20403,7 +20413,7 @@ test('QTE list margin T-3: the list header has the Margin column and the row cel
 });
 
 test('T-D1: docs — version strings, changelog, user guide', () => {
-  assertContains(html, '<title>Stackd Ops v2.9.134</title>'); assertContains(html, '>v2.9.134</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.134).'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
+  assertContains(html, '<title>Stackd Ops v2.9.135</title>'); assertContains(html, '>v2.9.135</button>'); assertContains(String(ctx.AI_SYSTEM_PROMPT), '(v2.9.135).'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'Item margin report'); assertContains(html, 'REQ/SPEC-RPT-004'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'amber warning'); assertContains(html, 'CUR-GAP-002'); assertContains(html, 'AI-GAP-031'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-027'); assertContains(String(ctx.AI_SYSTEM_PROMPT), 'AI-GAP-028');
   assertContains(html, 'AI-GAP-022'); var ug = fs.readFileSync(path.join(__dirname, '../docs/user-guide.md'), 'utf8');
   assertContains(ug, 'get_shipments'); assertContains(ug, 'sent to the Anthropic API');
 });
@@ -20707,6 +20717,83 @@ testAsync('QTE-010 T-G11/12: qlJustify — positive line stores both keys (0 kep
 
 
 // ── SUMMARY ────────────────────────────────────────────────────
+
+// ── DATA-LOSS GUARDS (PR 1): second-tab guard + backup indicator ───────────────
+function dlFx() { resetDB(); ctx.DB.inv = [{ id: 'a1', num: 'T-1' }]; ctx.saveAll(); _syncGuard(); }
+test('DLG T-1 (reproduction): a stale tab cannot overwrite a record another tab saved', function() {
+  dlFx();
+  // "another tab" saves a newer record straight into storage (no event delivered here)
+  var newer = JSON.stringify([{ id: 'a1', num: 'T-1' }, { id: 'a2', num: 'T-2-from-other-tab' }]);
+  mockStorage[ctx.K.i] = newer;
+  ctx.DB.inv.push({ id: 'a3', num: 'T-3-stale-tab' });
+  ctx.sv(ctx.K.i, ctx.DB.inv);
+  assertEqual(mockStorage[ctx.K.i], newer, 'other tab data untouched');
+  assertEqual(ctx._staleTab, true, 'tab flagged stale');
+});
+test('DLG T-2: once stale, every data key is blocked, but non-data keys still save', function() {
+  dlFx();
+  mockStorage[ctx.K.i] = '[]';
+  ctx.sv(ctx.K.i, [{ id: 'x' }]);                       // trips the guard
+  var before = mockStorage[ctx.K.s] || null;
+  ctx.sv(ctx.K.s, [{ id: 'sup-late' }]);                  // a different, unchanged key
+  assertEqual(mockStorage[ctx.K.s] || null, before, 'unchanged data key also blocked');
+  ctx.sv('st_qr', { fx: 1 });
+  assertEqual(mockStorage['st_qr'], JSON.stringify({ fx: 1 }), 'non-data key still saved');
+  ctx.saveAll();
+  assertEqual(mockStorage[ctx.K.i], '[]', 'saveAll cannot overwrite either');
+});
+test('DLG T-3: storage event — foreign data change flags stale; echo, settings keys and unrelated keys do not', function() {
+  dlFx();
+  ctx.svOnStorage({ key: ctx.K.as, newValue: 'x' });
+  ctx.svOnStorage({ key: 'stackd_lang', newValue: 'zh' });
+  assertEqual(ctx._staleTab, false, 'non-data keys ignored');
+  ctx.svOnStorage({ key: ctx.K.i, newValue: ctx._svSeen[ctx.K.i] });
+  assertEqual(ctx._staleTab, false, 'identical content ignored');
+  ctx.svOnStorage({ key: ctx.K.i, newValue: '[{"id":"z"}]' });
+  assertEqual(ctx._staleTab, true, 'foreign change flags stale');
+  dlFx(); ctx.svOnStorage({ key: null, newValue: null });
+  assertEqual(ctx._staleTab, true, 'storage cleared elsewhere flags stale');
+});
+test('DLG T-4: normal saves are never blocked (repeated saves, restore writes via svRaw)', function() {
+  dlFx();
+  for (var n = 0; n < 3; n++) { ctx.DB.inv.push({ id: 'n' + n }); ctx.sv(ctx.K.i, ctx.DB.inv); }
+  assertEqual(JSON.parse(mockStorage[ctx.K.i]).length, 4, 'all three saves landed');
+  ctx.svRaw(ctx.K.s, '[{"id":"restored"}]');
+  ctx.sv(ctx.K.s, [{ id: 'restored' }, { id: 'next' }]);
+  assertEqual(JSON.parse(mockStorage[ctx.K.s]).length, 2, 'save after a raw restore write is not mistaken for another tab');
+  assertEqual(ctx._staleTab, false, 'never flagged');
+});
+test('DLG T-5: guard key list is exactly the entity data keys, no settings/credentials', function() {
+  var want = ['s','l','i','p','pm','sh','qt','co','ev','bu','ord','spm','lip'].map(function(k){ return ctx.K[k]; }).sort();
+  assertEqual(JSON.stringify(ctx._svDataKeys.slice().sort()), JSON.stringify(want), 'data keys');
+  ['ss','as','au','ai'].forEach(function(k){ assertEqual(ctx.svIsDataKey(ctx.K[k]), false, k + ' not guarded'); });
+});
+test('DLG T-6: backup text — never / today / days, and chip shows only when never or >= 7 days', function() {
+  delete mockStorage['st_last_backup']; ctx.updBackupUI();
+  assertEqual(ctx.bkText(), 'Last backup: never', 'never');
+  assertEqual(mockEl('bk-chip').style.display, '', 'chip shown when never');
+  var dAgo = function(n){ return new Date(Date.now() - n * 86400000 - 60000).toISOString(); };
+  mockStorage['st_last_backup'] = dAgo(0); ctx.updBackupUI();
+  assertEqual(ctx.bkText(), 'Last backup: today', 'today'); assertEqual(mockEl('bk-chip').style.display, 'none', 'hidden today');
+  mockStorage['st_last_backup'] = dAgo(1); assertEqual(ctx.bkText(), 'Last backup: 1 day ago', '1 day');
+  mockStorage['st_last_backup'] = dAgo(6); ctx.updBackupUI(); assertEqual(mockEl('bk-chip').style.display, 'none', 'hidden at 6 days');
+  mockStorage['st_last_backup'] = dAgo(7); ctx.updBackupUI();
+  assertEqual(mockEl('bk-chip').style.display, '', 'shown at 7 days'); assertEqual(ctx.bkText(), 'Last backup: 7 days ago', '7 days');
+  mockStorage['st_last_backup'] = 'garbage'; assertEqual(ctx.bkText(), 'Last backup: never', 'corrupt value reads as never');
+  delete mockStorage['st_last_backup'];
+});
+test('DLG T-7: expAll records the export time under a local-only key that is not synced or exported', function() {
+  dlFx(); delete mockStorage['st_last_backup'];
+  var realCreate = mockDoc.createElement; var clicked = 0;
+  mockDoc.createElement = function(t){ var o = realCreate.call(mockDoc, t) || {}; o.click = function(){ clicked++; }; return o; };
+  try { ctx.expAll(); } finally { mockDoc.createElement = realCreate; }
+  assertEqual(clicked, 1, 'download triggered');
+  assert(!isNaN(Date.parse(mockStorage['st_last_backup'])), 'timestamp stored');
+  assertEqual(Object.keys(ctx.K).some(function(k){ return ctx.K[k] === 'st_last_backup'; }), false, 'not in K');
+  assertEqual(JSON.stringify(ctx.FIELD_MAPS).indexOf('st_last_backup'), -1, 'no sync mapping');
+  delete mockStorage['st_last_backup'];
+});
+
 _runAsyncTests().then(function() {
   console.log('\n' + '─'.repeat(48));
   _results.forEach(r => {
